@@ -54,6 +54,7 @@
   "文件仅在端到端传输，断开后清理临时文件。": ["Direct transfer · Temporary files cleared on disconnect", "檔案僅在端到端傳輸，斷開後清理臨時檔案。", "端末間で直接転送。切断後に一時ファイルを削除", "기기 간 직접 전송 · 연결 해제 시 임시 파일 삭제", "Direktübertragung · Temporäre Dateien werden beim Trennen gelöscht", "Transfert direct · Fichiers temporaires effacés à la déconnexion", "Прямая передача · Временные файлы удаляются при отключении"],
   "退出应用": ["Quit", "退出應用", "終了", "종료", "Beenden", "Quitter", "Выйти"],
   "打开窗口": ["Open Portal", "開啟視窗", "ウインドウを開く", "창 열기", "Portal öffnen", "Ouvrir Portal", "Открыть Portal"],
+  "配对请求过多，请稍后重试。": ["Too many pairing requests. Please try again later.", "配對請求過多，請稍後再試。", "ペアリングのリクエストが多すぎます。しばらくしてから再試行してください。", "페어링 요청이 너무 많습니다. 잠시 후 다시 시도하세요.", "Zu viele Kopplungsanfragen. Bitte später erneut versuchen.", "Trop de demandes d’appairage. Réessayez plus tard.", "Слишком много запросов на сопряжение. Повторите попытку позже."],
   "两台设备必须连接到同一局域网。": ["Both devices must be on the same local network.", "兩台裝置必須連接到同一個區域網路。", "両方の端末を同じローカルネットワークに接続してください。", "두 기기가 같은 로컬 네트워크에 연결되어 있어야 합니다.", "Beide Geräte müssen im selben lokalen Netzwerk sein.", "Les deux appareils doivent être connectés au même réseau local.", "Оба устройства должны быть в одной локальной сети."],
   "端到端直连": ["Direct connection", "端到端直連", "端末間で直接接続", "기기 간 직접 연결", "Direktverbindung", "Connexion directe", "Прямое соединение"],
   "已连接": ["Connected", "已連線", "接続済み", "연결됨", "Verbunden", "Connecté", "Подключено"],

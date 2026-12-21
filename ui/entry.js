@@ -201,7 +201,7 @@ function guide() {
       }
     }catch(e){
       if(link===current)connectionLog.error('answer',e)
-      fail(tr('无法建立连接，请检查本地网络访问权限后重试。'))
+      fail(e.status===429?e.message:tr('无法建立连接，请检查本地网络访问权限后重试。'))
     }
   }
 

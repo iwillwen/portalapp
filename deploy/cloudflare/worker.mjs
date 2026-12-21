@@ -8,6 +8,22 @@ function respond(status, body = '', type = 'text/plain') {
 const ok = (value = '') => respond(200, JSON.stringify(value), 'application/json')
 const valid = s => typeof s === 'string' && /^[a-f0-9]{64}$/i.test(s)
 
+const issueLimit = 60
+async function sourceKey(request) {
+  // Only use Cloudflare's edge header. Group rotating IPv6 addresses by /64.
+  const ip = request.headers.get('CF-Connecting-IP') || 'unknown'
+  let network = ip
+  if (ip.includes(':')) {
+    const [left,right=''] = ip.split('::')
+    const head = left ? left.split(':') : []
+    const tail = right ? right.split(':') : []
+    const groups = [...head, ...Array(8-head.length-tail.length).fill('0'), ...tail]
+    network = groups.slice(0,4).map(v=>parseInt(v,16).toString(16)).join(':')
+  }
+  const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(network))
+  return Array.from(new Uint8Array(hash), b=>b.toString(16).padStart(2,'0')).join('')
+}
+
 async function pair(request, db, scope) {
   if (request.method !== 'POST') return respond(405)
   if (!/^application\/json(?:;|$)/i.test(request.headers.get('content-type'))) return respond(415)
@@ -32,14 +48,27 @@ async function pair(request, db, scope) {
   const stmt = (sql, ...args) => db.prepare(sql).bind(...args)
   const live = 'id=? AND expires>unixepoch()'
   if (op === 'create' || op === 'reply') {
-    const [,insert] = await db.batch([
+    const source = await sourceKey(request)
+    const nonce = crypto.randomUUID()
+    // One atomic D1 batch across all store paths and both mailbox creation modes.
+    const [,,,insert] = await db.batch([
       db.prepare('DELETE FROM rooms WHERE expires<=unixepoch()'),
-      stmt(`INSERT OR IGNORE INTO rooms(id,owner,offer,reply,expires)
-        SELECT ?,?,?,?,unixepoch()+300 WHERE (SELECT count(*) FROM rooms)<1024`,
-        id, owner, op === 'create' ? envelope : '', op === 'reply' ? envelope : null)
+      db.prepare('DELETE FROM pair_issues WHERE expires<=unixepoch()'),
+      stmt(`INSERT INTO pair_issues(nonce,source,expires)
+        SELECT ?,?,unixepoch()+300
+        WHERE (SELECT count(*) FROM pair_issues WHERE source=?) < ?
+          AND NOT EXISTS (SELECT 1 FROM rooms WHERE id=?)
+          AND (SELECT count(*) FROM rooms)<1024`, nonce, source, source, issueLimit, id),
+      stmt(`INSERT INTO rooms(id,owner,offer,reply,expires)
+        SELECT ?,?,?,?,expires FROM pair_issues WHERE nonce=?`,
+        id, owner, op === 'create' ? envelope : '', op === 'reply' ? envelope : null, nonce)
     ])
     if (insert.meta.changes) return ok()
-    return respond(await stmt('SELECT 1 FROM rooms WHERE '+live, id).first() ? 409 : 429)
+    if (await stmt('SELECT 1 FROM rooms WHERE '+live, id).first()) return respond(409)
+    const oldest = await stmt('SELECT min(expires)-unixepoch() AS wait FROM pair_issues WHERE source=?',source).first()
+    const limited = respond(429)
+    limited.headers.set('Retry-After',String(Math.max(1,oldest?.wait || 30)))
+    return limited
   }
   if (op === 'answer') {
     const result = await stmt('UPDATE rooms SET reply=? WHERE '+live+' AND reply IS NULL', envelope, id).run()

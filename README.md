@@ -46,7 +46,7 @@ QD_RTC_MIB=8 npm run smoke
 
 ## Cloudflare Pages
 
-Pages 入口与 Rust 公网端共用网页。Worker 处理路由和配对，D1 只存短期配对记录。连接 ID 在 5 分钟后失效，领取或取消会删除对应记录。下次创建记录时清理过期行。有效期不代表数据库备份的保留期。文件仍在设备间传输。
+Pages 入口与 Rust 公网端共用网页。Worker 处理路由和配对，D1 存储短期配对和限流记录。连接 ID 在 5 分钟后失效，领取或取消会删除对应记录。下次创建记录时清理过期行。有效期不代表数据库备份的保留期。文件仍在设备间传输。
 
 在项目根目录启动本地环境，本地模拟使用独立数据。
 
@@ -58,6 +58,8 @@ npx wrangler pages dev --port 8788
 ```
 
 另开终端运行 `node test/pages.cjs` 和 `node test/browser.cjs http://127.0.0.1:8788/`。
+
+Cloudflare Pages 按公网 IPv4 地址或 IPv6 /64 网段限流。所有站点路径合计每滚动 5 分钟最多创建 60 条记录（浏览器 create 和原生端 reply 共用），共享出口的设备共用额度。取消和领取不退还额度，轮询和传输不计入。超过限额返回 HTTP 429 和 Retry-After。D1 限流表只记录随机标识、网络地址的 SHA-256 摘要和过期时间，过期行随下次创建请求清理。升级前先执行下方幂等 schema.sql。
 
 首次部署时在目标 Cloudflare 账号创建 D1 和 Pages 项目。已有资源可直接复用，先核对归属。
 

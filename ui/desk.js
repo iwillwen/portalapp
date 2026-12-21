@@ -78,7 +78,7 @@ async function invite(){
     }
     poll()
   }catch(e){
-    if(s===session)reset(e.message===tr('没有可用的局域网地址，请检查网络权限。')?e.message:tr('无法生成连接 ID，请检查网络与浏览器权限。'))
+    if(s===session)reset(e.status===429||e.message===tr('没有可用的局域网地址，请检查网络权限。')?e.message:tr('无法生成连接 ID，请检查网络与浏览器权限。'))
   }
 }
 $('renew').onclick=invite
