@@ -28,7 +28,7 @@ async function run(){
    assert.ok(info.url.includes('/s/Portal-Agent#1~')&&fs.readFileSync(svg,'utf8').includes('<svg'))
    if(bg)assert.equal((await exit)[0],0)
    assert.ok(qr.includes('█'))
-   const page=await b.newPage({viewport:{width:390,height:844},acceptDownloads:true})
+   const page=await b.newPage({locale:'zh-CN',viewport:{width:390,height:844},acceptDownloads:true})
    page.setDefaultTimeout(17000)
    if(engine===chromium)await page.context().grantPermissions(['local-network-access'],{origin:new URL(info.url).origin})
    try{

@@ -7,7 +7,7 @@ const engine=process.env.WEBKIT?webkit:chromium
 const size=Number(process.env.QD_RTC_MIB||2)*1024*1024+17
 ;(async()=>{
  const browser=await engine.launch({executablePath:process.env.QD_BROWSER})
- const p=await browser.newPage({viewport:{width:392,height:850},hasTouch:true,acceptDownloads:true,serviceWorkers:"block"})
+ const p=await browser.newPage({locale:'zh-CN',viewport:{width:392,height:850},hasTouch:true,acceptDownloads:true,serviceWorkers:"block"})
  if (engine===chromium && base.startsWith('https:')) {
    await p.context().grantPermissions(['local-network-access'],{origin:new URL(base).origin})
  }
@@ -21,7 +21,7 @@ const size=Number(process.env.QD_RTC_MIB||2)*1024*1024+17
  p.on('request',r=>{if(new URL(r.url()).pathname.includes('/rtc/'))errors.push('public signal')})
  p.on('request',r=>{if(new URL(r.url()).hostname.endsWith('.local'))errors.push('mDNS')})
  try{
-  const wx=await browser.newPage({userAgent:'MicroMessenger/8'})
+  const wx=await browser.newPage({locale:'zh-CN',userAgent:'MicroMessenger/8'})
   await wx.goto(second)
   assert.equal(await wx.locator('script,button,input').count(),0)
   await wx.close()

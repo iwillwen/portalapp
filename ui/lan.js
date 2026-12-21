@@ -4,7 +4,7 @@ function lanUrl(value) {
   const url = new URL(value)
   if (url.protocol!=='http:' || !lanHosts?.includes(url.hostname) || !url.port ||
       url.username || url.password || url.search || url.hash ||
-      !/^\/f\/[a-f0-9]{64}$/.test(url.pathname)) throw Error('无效的设备地址')
+      !/^\/f\/[a-f0-9]{64}$/.test(url.pathname)) throw Error(tr('无效的设备地址'))
   return url.href
 }
 function clearDirect() {
@@ -19,8 +19,8 @@ function updateDirect() {
 $('copyDirect').onclick=async()=>{
   try {
     await navigator.clipboard.writeText($('direct').href)
-    toast('已复制，仅限本机本次连接使用。')
-  } catch { toast('请长按「直接下载」复制链接。') }
+    toast(tr('已复制，仅限本机本次连接使用。'))
+  } catch { toast(tr('请长按「直接下载」复制链接。')) }
 }
 // Only close an untouched window opened by this click. A browser download
 // manager or a tab the user navigated elsewhere never belongs to Portal.
@@ -41,7 +41,7 @@ function startDownloadTab(job){
     job.tab=tab
     const doc=job.doc=tab.document
     tab.opener=null
-    doc.title='Portal · 准备下载'
+    doc.title=tr('Portal · 准备下载')
     const viewport=doc.createElement('meta')
     viewport.name='viewport'
     viewport.content='width=device-width, initial-scale=1'
@@ -49,7 +49,7 @@ function startDownloadTab(job){
     style.rel='stylesheet'
     style.href=new URL('../style.css',location.href).href
     doc.head.append(viewport,style)
-    doc.documentElement.lang='zh-CN'
+    doc.documentElement.lang=document.documentElement.lang
     doc.body.className='mobile'
     const main=doc.createElement('main')
     const card=doc.createElement('section')
@@ -57,11 +57,11 @@ function startDownloadTab(job){
     const logo=doc.createElement('span')
     logo.className='logo'
     const title=doc.createElement('h1')
-    title.textContent='正在准备下载…'
+    title.textContent=tr('正在准备下载…')
     const note=doc.createElement('p')
-    note.textContent='下载开始后，此页会自动关闭。'
+    note.textContent=tr('下载开始后，此页会自动关闭。')
     const back=doc.createElement('button')
-    back.textContent='返回共享文件夹'
+    back.textContent=tr('返回共享文件夹')
     back.onclick=()=>{if(downloadJob===job)clearDownload();else closeDownloadTab(job)}
     card.append(logo,title,note,back)
     main.append(card)
@@ -87,22 +87,22 @@ function lanDownload(event) {
     $('linkHelp').hidden=false
     directTimer=setTimeout(clearDirect,180000)
     connectionLog.note('native download requested')
-    if(job.tab?.closed)return clearDownload('请点「直接下载」继续。')
+    if(job.tab?.closed)return clearDownload(tr('请点「直接下载」继续。'))
     if(job.tab && job.doc===job.tab.document && event.request===job.request){
       const link=job.doc.createElement('a')
       link.href=url
       link.rel='noreferrer'
-      link.textContent='未开始？点击重试'
+      link.textContent=tr('未开始？点击重试')
       job.doc.querySelector('p').after(link)
       job.navigating=true
       clearTimeout(job.timer)
       job.timer=setTimeout(()=>{
-        if(downloadJob===job)clearDownload('未收到下载确认，请用「直接下载」重试。')
+        if(downloadJob===job)clearDownload(tr('未收到下载确认，请用「直接下载」重试。'))
       },30000)
       link.click()
       return
     }
     clearDownload()
     $('direct').click()
-  }catch{clearDownload('无效的下载地址，请重新连接。')}
+  }catch{clearDownload(tr('无效的下载地址，请重新连接。'))}
 }

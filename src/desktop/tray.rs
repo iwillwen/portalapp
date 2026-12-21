@@ -1,3 +1,4 @@
+use super::language::tr;
 use anyhow::{Context, Result, ensure};
 use gpui_kit::{App, Global};
 use std::{io::Cursor, sync::Arc};
@@ -33,8 +34,8 @@ fn portal_icon() -> Result<Icon> {
 }
 
 pub(super) fn install(hostname: &str, cx: &mut App) -> Result<UnboundedReceiver<Command>> {
-    let show = MenuItem::with_id("portal-open", "打开窗口", true, None);
-    let quit = MenuItem::with_id("portal-quit", "退出应用", true, None);
+    let show = MenuItem::with_id("portal-open", tr("打开窗口"), true, None);
+    let quit = MenuItem::with_id("portal-quit", tr("退出应用"), true, None);
     let menu = Menu::with_items(&[&show, &PredefinedMenuItem::separator(), &quit])?;
     let icon = TrayIconBuilder::new()
         .with_icon(portal_icon()?)

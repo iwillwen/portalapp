@@ -6,7 +6,7 @@ const engine=process.env.WEBKIT?webkit:chromium
 ;(async()=>{
  const browser=await engine.launch({executablePath:process.env.QD_BROWSER})
  try {
-  const page=await browser.newPage({hasTouch:true,isMobile:true,viewport:{width:375,height:812}})
+  const page=await browser.newPage({locale:'zh-CN',hasTouch:true,isMobile:true,viewport:{width:375,height:812}})
   page.setDefaultTimeout(4500)
   const errors=[]
   page.on('pageerror',e=>errors.push(e.name))

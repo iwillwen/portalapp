@@ -46,6 +46,18 @@ pub fn denied(status: u16, msg: &str) -> Response {
         .into_response()
 }
 pub fn asset(path: &str) -> Response {
+    if path == "i18n.js" {
+        return (
+            [("content-type", "text/javascript")],
+            concat!(
+                "const catalog=",
+                include_str!("../ui/locales.json"),
+                ";\n",
+                include_str!("../ui/i18n.js")
+            ),
+        )
+            .into_response();
+    }
     if path == "portal.png" {
         return (
             [("content-type", "image/png")],

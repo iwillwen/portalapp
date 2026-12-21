@@ -5,8 +5,8 @@ const base=process.argv[2]||'http://127.0.0.1:18381/'
 ;(async()=>{
  const browser=await engine.launch({executablePath:process.env.QD_BROWSER})
  try{
-  const host=await browser.newPage()
-  const mobile=await browser.newPage({isMobile:true,hasTouch:true,viewport:{width:390,height:844}})
+  const host=await browser.newPage({locale:'zh-CN'})
+  const mobile=await browser.newPage({locale:'zh-CN',isMobile:true,hasTouch:true,viewport:{width:390,height:844}})
   for(const p of [host,mobile]){
     p.setDefaultTimeout(14000)
     p.on('pageerror',e=>console.log('error',e.name))

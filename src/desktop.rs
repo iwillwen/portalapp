@@ -1,3 +1,5 @@
+mod language;
+use language::tr;
 extern crate gpui_kit as gpui;
 mod identity;
 mod tray;
@@ -64,7 +66,7 @@ impl Desk {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
-        window.set_window_title("Portal · 文件互传");
+        window.set_window_title(tr("Portal · 文件互传"));
         let invite = station.invite_url();
         let qr = invite
             .as_ref()
@@ -163,7 +165,7 @@ impl Desk {
                 .child(
                     control(
                         "minimize",
-                        "最小化",
+                        tr("最小化"),
                         IconName::WindowMinimize,
                         0xd3eefb,
                         0xb4e4fc,
@@ -174,7 +176,7 @@ impl Desk {
                 .child(
                     control(
                         "close",
-                        "关闭",
+                        tr("关闭"),
                         IconName::WindowClose,
                         0xd72d43,
                         0xaf162b,
@@ -201,9 +203,9 @@ impl Desk {
                     .gap_3()
                     .bg(rgb(0xe4f5fc))
                     .child(img(self.transfer.clone()).w(px(300.)).h(px(155.)))
-                    .child(title("手机电脑，轻松互传"))
-                    .child(caption("用手机相机或 Portal 扫一扫"))
-                    .child(caption("核对配对码，在电脑上允许连接"))
+                    .child(title(tr("手机电脑，轻松互传")))
+                    .child(caption(tr("用手机相机或 Portal 扫一扫")))
+                    .child(caption(tr("核对配对码，在电脑上允许连接")))
                     .child(
                         v_flex()
                             .w(px(306.))
@@ -219,7 +221,8 @@ impl Desk {
                                     .gap_2()
                                     .child(div().size(px(8.)).rounded_full().bg(rgb(0xff831f)))
                                     .child(caption(format!(
-                                        "附近的电脑  ·  {}",
+                                        "{}  ·  {}",
+                                        tr("附近的电脑"),
                                         self.nearby.len()
                                     ))),
                             )
@@ -230,7 +233,7 @@ impl Desk {
                                     .min_h_0()
                                     .overflow_y_scroll()
                                     .when(self.nearby.is_empty(), |d| {
-                                        d.child(caption("正在查找局域网中的 Portal…"))
+                                        d.child(caption(tr("正在查找局域网中的 Portal…")))
                                     })
                                     .children(
                                         self.nearby
@@ -267,19 +270,19 @@ impl Desk {
                             .child(
                                 Button::new("copy")
                                     .primary()
-                                    .label("复制连接地址")
+                                    .label(tr("复制连接地址"))
                                     .on_click(cx.listener(|this, _, _, cx| {
                                         let Some(url) = this.station.invite_url() else {
                                             return;
                                         };
                                         cx.write_to_clipboard(ClipboardItem::new_string(url));
-                                        this.note = "地址已复制".into();
+                                        this.note = tr("地址已复制").into();
                                         cx.notify()
                                     })),
                             )
                     })
                     .when(self.qr.is_none(), |panel| {
-                        panel.child(caption("正在准备连接码，请确认已连接局域网"))
+                        panel.child(caption(tr("正在准备连接码，请确认已连接局域网")))
                     }),
             )
             .into_any_element()
@@ -292,13 +295,13 @@ impl Desk {
             .gap_3()
             .child(
                 Button::new("reject")
-                    .label("拒绝")
+                    .label(tr("拒绝"))
                     .on_click(move |_, _, _| station.end(&id)),
             )
             .child(
                 Button::new("accept")
                     .primary()
-                    .label("允许连接")
+                    .label(tr("允许连接"))
                     .on_click(move |_, _, _| accept.approve(&key)),
             );
         v_flex()
@@ -308,8 +311,8 @@ impl Desk {
             .gap_5()
             .bg(rgb(0xffffff))
             .rounded_2xl()
-            .child(title("手机请求连接"))
-            .child(caption("请核对两端配对码，一致后再允许连接"))
+            .child(title(tr("手机请求连接")))
+            .child(caption(tr("请核对两端配对码，一致后再允许连接")))
             .child(
                 div()
                     .text_size(px(46.))
@@ -326,13 +329,15 @@ impl Desk {
                     ),
             )
             .child(buttons)
-            .child(caption(format!("{} 秒后失效", self.snapshot["seconds"])))
+            .child(caption(
+                tr("{} 秒后失效").replace("{}", &self.snapshot["seconds"].to_string()),
+            ))
             .into_any_element()
     }
     fn selected(&mut self, id: &str, paths: Vec<PathBuf>, cx: &mut Context<Self>) {
         self.note = match self.station.share(id, paths) {
-            Ok(_) => "已添加到共享文件夹".into(),
-            Err(e) => e.to_string(),
+            Ok(_) => tr("已添加到共享文件夹").into(),
+            Err(e) => tr(&e.to_string()).to_owned(),
         };
         cx.notify()
     }
@@ -346,7 +351,7 @@ impl Desk {
             .min_h_0()
             .overflow_y_scroll()
             .gap_2();
-        for (key, label) in [("receiving", "接收中"), ("sending", "发送中")] {
+        for (key, label) in [("receiving", tr("接收中")), ("sending", tr("发送中"))] {
             let p = &self.snapshot[key];
             if let Some(name) = p["name"].as_str() {
                 let percent = p["bytes"].as_f64().unwrap_or(0.)
@@ -376,9 +381,9 @@ impl Desk {
                             .truncate()
                             .text_lg()
                             .font_weight(FontWeight::SEMIBOLD)
-                            .child("拖入文件或点击「添加文件」"),
+                            .child(tr("拖入文件或点击「添加文件」")),
                     )
-                    .child(caption("手机和电脑添加的文件都会出现在这里")),
+                    .child(caption(tr("手机和电脑添加的文件都会出现在这里"))),
             );
         }
         for (n, item) in files.iter().enumerate().rev() {
@@ -397,7 +402,7 @@ impl Desk {
             let desc = format!(
                 "{amount}{}",
                 if !from_phone && item["done"] == true {
-                    " · 已下载"
+                    tr(" · 已下载")
                 } else {
                     ""
                 }
@@ -405,7 +410,7 @@ impl Desk {
             let name2 = name.clone();
             let action = if from_phone {
                 Button::new(("save", n))
-                    .label("另存为")
+                    .label(tr("另存为"))
                     .on_click(cx.listener(move |this, _, w, cx| {
                         let (sid, file, d) = (sid.clone(), file.clone(), this.station.clone());
                         let prompt = cx.prompt_for_new_path(
@@ -420,8 +425,8 @@ impl Desk {
                                     .await;
                                 let _ = view.update_in(cx, |this, _, cx| {
                                     this.note = match result {
-                                        Ok(_) => "已另存，副本将在断开后保留".into(),
-                                        Err(e) => e.to_string(),
+                                        Ok(_) => tr("已另存，副本将在断开后保留").into(),
+                                        Err(e) => tr(&e.to_string()).to_owned(),
                                     };
                                     cx.notify()
                                 });
@@ -431,13 +436,13 @@ impl Desk {
                     }))
             } else {
                 Button::new(("revoke", n))
-                    .label("撤回")
+                    .label(tr("撤回"))
                     .on_click(cx.listener(move |this, _, _, cx| {
                         this.note = this
                             .station
                             .revoke(&sid, &file)
                             .err()
-                            .map(|e| e.to_string())
+                            .map(|e| tr(&e.to_string()).to_owned())
                             .unwrap_or_default();
                         cx.notify()
                     }))
@@ -457,7 +462,11 @@ impl Desk {
                             .child(Icon::new(IconName::File)),
                     )
                     .child(div().flex_1().min_w_0().truncate().child(name))
-                    .child(caption(if from_phone { "手机" } else { "电脑" }))
+                    .child(caption(if from_phone {
+                        tr("手机")
+                    } else {
+                        tr("电脑")
+                    }))
                     .child(caption(desc).w(px(144.)))
                     .child(div().w(px(80.)).child(action)),
             )
@@ -479,15 +488,17 @@ impl Desk {
                         div()
                             .text_xl()
                             .font_weight(FontWeight::BOLD)
-                            .child("共享文件夹"),
+                            .child(tr("共享文件夹")),
                     )
-                    .child(caption(format!("{} 个文件", files.len())))
+                    .child(caption(
+                        tr("{} 个文件").replace("{}", &files.len().to_string()),
+                    ))
                     .child(div().flex_1())
                     .child(
                         Button::new("select")
                             .icon(IconName::Plus)
                             .primary()
-                            .label("添加文件")
+                            .label(tr("添加文件"))
                             .on_click(cx.listener(move |_, _, w, cx| {
                                 let sid = pick.clone();
                                 let prompt = cx.prompt_for_paths(PathPromptOptions {
@@ -508,14 +519,14 @@ impl Desk {
                     )
                     .child(
                         Button::new("disconnect")
-                            .label("断开连接")
+                            .label(tr("断开连接"))
                             .on_click(move |_, _, _| station.end(&end)),
                     ),
             )
             .child(list)
-            .child(caption(
+            .child(caption(tr(
                 "断开后共享文件夹会清空。需要保留的文件请先下载或另存。",
-            ))
+            )))
             .into_any_element()
     }
 }
@@ -553,11 +564,9 @@ impl Render for Desk {
                             .pl(px(if cfg!(target_os = "macos") { 76. } else { 0. }))
                             .child(img(self.logo.clone()).w(px(136.)).h(px(32.)))
                             .child(div().flex_1())
-                            .child(
-                                div().truncate().text_sm().text_color(rgb(0x00588e)).child(
-                                    format!("{}  ·  {}", self.station.hostname(), self.status),
-                                ),
-                            ),
+                            .child(div().truncate().text_sm().text_color(rgb(0x00588e)).child(
+                                format!("{}  ·  {}", self.station.hostname(), tr(self.status)),
+                            )),
                     )
                     .children(self.window_controls(cx)),
             )
@@ -568,7 +577,7 @@ impl Render for Desk {
                     .gap_2()
                     .mt_2()
                     .min_h(px(36.))
-                    .child(caption("文件仅在端到端传输，断开后清理临时文件。").flex_shrink_0())
+                    .child(caption(tr("文件仅在端到端传输，断开后清理临时文件。")).flex_shrink_0())
                     .child(
                         div()
                             .flex_1()
@@ -578,9 +587,20 @@ impl Render for Desk {
                             .child(self.note.clone()),
                     )
                     .child(
+                        Button::new("language")
+                            .ghost()
+                            .label(language::NAMES[language::current()])
+                            .on_click(cx.listener(|this, _, window, cx| {
+                                language::next();
+                                this.note.clear();
+                                window.set_window_title(tr("Portal · 文件互传"));
+                                cx.notify()
+                            })),
+                    )
+                    .child(
                         Button::new("quit")
                             .ghost()
-                            .label("退出应用")
+                            .label(tr("退出应用"))
                             .on_click(|_, _, cx| cx.quit()),
                     ),
             )
@@ -613,7 +633,7 @@ fn open(station: Station, auto_close: bool, cx: &mut App) {
         app_owns_titlebar_drag: cfg!(target_os = "macos"),
         // Integrate macOS traffic lights into the header, with native drag and hover.
         titlebar: Some(TitlebarOptions {
-            title: Some("Portal · 文件互传".into()),
+            title: Some(tr("Portal · 文件互传").into()),
             appears_transparent: true,
             traffic_light_position: Some(point(px(20.), px(27.))),
             ..Default::default()

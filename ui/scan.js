@@ -28,11 +28,11 @@
       const {native}=Pair.unpack(offer,'offer')
       if(extra.length||(native?code!==undefined:!code||!/^[A-Z2-9]{12}$/.test(code)))throw Error()
       if(code&&code===$('code').textContent.replaceAll(' ','')){
-        hint.textContent='这是本机的二维码，请扫描另一台设备。'
+        hint.textContent=tr('这是本机的二维码，请扫描另一台设备。')
         return
       }
     }catch{
-      hint.textContent='请使用本站生成的 Portal 连接二维码。'
+      hint.textContent=tr('请使用本站生成的 Portal 连接二维码。')
       return
     }
     close()
@@ -49,12 +49,12 @@
     const frame=ctx.getImageData(0,0,canvas.width,canvas.height)
     const code=decoder(frame.data,frame.width,frame.height,{inversionAttempts:'attemptBoth'})
     if(code)join(code.data)
-    else if(source!==video)hint.textContent='未识别到二维码，请选择更清晰的图片。'
+    else if(source!==video)hint.textContent=tr('未识别到二维码，请选择更清晰的图片。')
   }
   async function camera(){
     release()
     const id=generation
-    hint.textContent='请允许相机访问，或从相册选择图片。'
+    hint.textContent=tr('请允许相机访问，或从相册选择图片。')
     try{
       const media=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280}},audio:false})
       if(!current(id)){media.getTracks().forEach(t=>t.stop());return}
@@ -62,21 +62,21 @@
       video.srcObject=media
       await video.play()
       if(!current(id))return
-      hint.textContent='将对方的二维码放入框内'
+      hint.textContent=tr('将对方的二维码放入框内')
       async function frame(){
         if(!current(id))return
         try{
           if(video.readyState>=2)await read(video,video.videoWidth,video.videoHeight,900,id)
           if(current(id))timer=setTimeout(frame,200)
         }catch{
-          if(current(id)){release();hint.textContent='无法识别画面，请尝试从相册选择。'}
+          if(current(id)){release();hint.textContent=tr('无法识别画面，请尝试从相册选择。')}
         }
       }
       frame()
     }catch{
       if(current(id)){
         release()
-        hint.textContent='相机不可用，请检查相机权限，或从相册选择图片。'
+        hint.textContent=tr('相机不可用，请检查相机权限，或从相册选择图片。')
       }
     }
   }
@@ -93,13 +93,13 @@
     if(!file||!dialog.open)return
     release()
     const id=generation
-    hint.textContent='正在识别…'
+    hint.textContent=tr('正在识别…')
     let image
     try{
       image=await createImageBitmap(file)
       await read(image,image.width,image.height,1800,id)
     }catch{
-      if(current(id))hint.textContent='图片无法识别，请选择二维码截图。'
+      if(current(id))hint.textContent=tr('图片无法识别，请选择二维码截图。')
     }finally{image?.close()}
   }
   document.addEventListener('visibilitychange',()=>{

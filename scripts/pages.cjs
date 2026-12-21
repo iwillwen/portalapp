@@ -6,10 +6,35 @@ const assets = 'portal.png style.css mark.svg transfer.svg lan.js phone.js ui.js
 for (const name of assets) fs.copyFileSync('ui/'+name, dir+name)
 const html = name => fs.readFileSync('ui/'+name+'.html','utf8')
 const folder = html('folder')
+const catalog = require('../ui/locales.json')
+assets.push('i18n.js')
+fs.writeFileSync(dir+'i18n.js','const catalog='+JSON.stringify(catalog)+';\n'+fs.readFileSync('ui/i18n.js','utf8'))
+const release = require('../deploy/cloudflare/release.json')
+const checksums = []
+let download = html('download').replace('{{signing}}',release.notarized?'已通过 Apple 公证':'应用已签名，尚未通过 Apple 公证。')
+for(const platform of ['mac','win']){
+  const name=release[platform]
+  const file=fs.readFileSync('dist/'+name)
+  const hash=require('node:crypto').createHash('sha256').update(file).digest('hex')
+  if(hash!==release.sha256[name]) throw Error('Unexpected release checksum for '+name)
+  checksums.push(hash+'  '+name)
+  assets.push(name)
+  fs.writeFileSync(dir+name,file)
+  download=download.replace('{{'+platform+'}}',name).replace('{{'+platform+'Size}}',(file.length/1048576).toFixed(1)+' MiB')
+}
+assets.push('SHA256SUMS.txt')
+fs.writeFileSync(dir+'SHA256SUMS.txt',checksums.join('\n')+'\n')
+const guides=['zh-CN','zh-TW','en','ja','ko'].map((code,i)=>{
+  let page=html('wechat').replace('lang="zh-CN"','lang="'+code+'"')
+  if(i) for(const key of Object.keys(catalog).sort((a,b)=>b.length-a.length)){
+    if(page.includes(key))page=page.replaceAll(key,catalog[key][i-1])
+  }
+  return page
+})
 const templates = {
   assets, home:html('index').replace('{{folder}}',folder),
   entry:html('entry').replace('{{folder}}',folder.replaceAll('./transfer.svg','../transfer.svg')),
-  guide:html('wechat')
+  guides,download
 }
 fs.writeFileSync(dir+'_worker.js/templates.mjs', Object.entries(templates)
   .map(([k,v])=>'export const '+k+' = '+JSON.stringify(v)).join('\n'))

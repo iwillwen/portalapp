@@ -8,7 +8,7 @@
     "test": "cargo test --release",
     "smoke": "cargo test --release --test store store_smoke -- --ignored --nocapture",
     "build:web": "node scripts/web.cjs",
-    "build:pages": "node scripts/web.cjs && node scripts/pages.cjs"
+    "build:pages": "node scripts/fetch-release.cjs && node scripts/web.cjs && node scripts/pages.cjs"
   },
   "devDependencies": {
     "esbuild": "0.25.12",

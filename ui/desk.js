@@ -28,7 +28,7 @@ function reset(message){
   $('renew').hidden=false
 }
 async function invite(){
-  reset('正在生成连接 ID…')
+  reset(tr('正在生成连接 ID…'))
   $('renew').hidden=true
   const s=session={}
   try{
@@ -50,19 +50,19 @@ async function invite(){
     $('invite').hidden=$('code').hidden=false
     $('code').textContent=code.match(/..../g).join(' ')
     $('code').onclick=async()=>{
-      try{await navigator.clipboard.writeText(code);toast('已复制连接 ID')}
+      try{await navigator.clipboard.writeText(code);toast(tr('已复制连接 ID'))}
       catch{window.getSelection()?.selectAllChildren($('code'))}
     }
     const end=Date.now()+300000
     function tick(){
       const left=Math.ceil((end-Date.now())/1000)
-      if(left<=0)return reset('连接 ID 已过期')
-      $('time').textContent='本机连接 ID  ·  '+Math.floor(left/60)+':'+String(left%60).padStart(2,'0')+' 后失效'
+      if(left<=0)return reset(tr('连接 ID 已过期'))
+      $('time').textContent=tr('本机连接 ID  ·  ')+Math.floor(left/60)+':'+String(left%60).padStart(2,'0')+tr(' 后失效')
     }
     tick()
     s.tick=setInterval(tick,1000)
     dc.onopen=()=>{if(session===s)pair(s)}
-    dc.onclose=()=>{if(session===s)reset('连接已结束')}
+    dc.onclose=()=>{if(session===s)reset(tr('连接已结束'))}
     async function poll(){
       try{
         const answer=await mail('take')
@@ -70,15 +70,15 @@ async function invite(){
         if(!answer){s.poll=setTimeout(poll,1400);return}
         s.mail=null
         clearInterval(s.tick)
-        $('time').textContent='正在建立端到端连接…'
+        $('time').textContent=tr('正在建立端到端连接…')
         $('code').hidden=$('invite').hidden=true
-        s.timer=setTimeout(()=>reset('请确认双方在同一局域网，并允许访问本地网络。'),20000)
+        s.timer=setTimeout(()=>reset(tr('请确认双方在同一局域网，并允许访问本地网络。')),20000)
         await pc.setRemoteDescription(Pair.unpack(answer,'answer').description)
-      }catch{if(session===s)reset('连接 ID 已失效，请重新生成。')}
+      }catch{if(session===s)reset(tr('连接 ID 已失效，请重新生成。'))}
     }
     poll()
   }catch(e){
-    if(s===session)reset(e.message.startsWith('没有可用')?e.message:'无法生成连接 ID，请检查网络与浏览器权限。')
+    if(s===session)reset(e.message===tr('没有可用的局域网地址，请检查网络权限。')?e.message:tr('无法生成连接 ID，请检查网络与浏览器权限。'))
   }
 }
 $('renew').onclick=invite
@@ -97,7 +97,7 @@ $('join').onsubmit=async e=>{
     stop()
     location.assign(url.href)
   }catch{
-    $('error').textContent='请检查对方的 12 位连接 ID，或请对方重新生成。'
+    $('error').textContent=tr('请检查对方的 12 位连接 ID，或请对方重新生成。')
     $('submit').disabled=false
   }
 }
@@ -112,18 +112,18 @@ function pair(s){
   const expires=Date.now()+60000
   function pending(){
     const seconds=Math.ceil((expires-Date.now())/1000)
-    if(seconds<=0)return reset('配对请求已超时')
+    if(seconds<=0)return reset(tr('配对请求已超时'))
     send('state',{phase:'pending',code,seconds})
   }
   pending()
   s.tick=setInterval(pending,1000)
-  $('reject').onclick=()=>reset('连接已结束')
-  dc.onmessage=({data})=>{if(data!=='{"op":"ping"}')reset('连接已取消')}
+  $('reject').onclick=()=>reset(tr('连接已结束'))
+  dc.onmessage=({data})=>{if(data!=='{"op":"ping"}')reset(tr('连接已取消'))}
   $('accept').onclick=()=>{
-    if(Date.now()>=expires)return reset('配对请求已超时')
+    if(Date.now()>=expires)return reset(tr('配对请求已超时'))
     clearInterval(s.tick)
     send('state',{phase:'ready'})
-    openPeerFolder(dc,()=>reset('连接已结束'))
+    openPeerFolder(dc,()=>reset(tr('连接已结束')))
   }
 }
 window.addEventListener('pagehide',stop)

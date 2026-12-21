@@ -1,0 +1,29 @@
+const {chromium,webkit}=require('playwright')
+const assert=require('node:assert/strict')
+const base=process.argv[2] || 'http://127.0.0.1:8788/'
+const catalog=require('../ui/locales.json')
+;(async()=>{
+ const b=await (process.env.WEBKIT?webkit:chromium).launch({executablePath:process.env.QD_BROWSER})
+ try{
+  for(const [i,locale] of ['zh-CN','zh-TW','en','ja','ko'].entries()){
+   const p=await b.newPage({locale,viewport:{width:375,height:812}})
+   const errors=[]
+   p.on('pageerror',e=>errors.push(e.message))
+   for(const [path,key] of [['download','下载 Portal'],['','连接另一台设备'],['s/Browser','请扫描对方最新的 Portal 二维码。']]){
+    await p.goto(new URL(path,base).href)
+    await p.waitForSelector('.language',{timeout:5000})
+    const expected=i?catalog[key][i-1]:key
+    assert.equal(await p.getAttribute('html','lang'),locale)
+    assert.ok((await p.innerText('body')).includes(expected),locale+' '+path)
+    assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),locale+' overflow')
+    if(path==='download'){
+      assert.equal(await p.locator('[download]').count(),2)
+      if(process.env.SCREENSHOTS)await p.screenshot({path:'build/release/'+locale+'.png',fullPage:true})
+    }
+   }
+   assert.deepEqual(errors,[])
+   await p.close()
+   console.log('PASS',locale)
+  }
+ }finally{await b.close()}
+})()

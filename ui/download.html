@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>下载 Portal</title>
+<link rel="icon" href="./portal.png">
+<link rel="stylesheet" href="./style.css">
+<script defer src="./i18n.js"></script>
+</head>
+<body class="portal downloads">
+<header><a class="brand" href="./" aria-label="Portal"><span class="logo"></span></a><a href="./">返回网页版</a></header>
+<main>
+<div class="cover"><span class="version">PORTAL &nbsp; / &nbsp; 0.5.0</span>
+<h1>下载 Portal</h1>
+<p>用手机扫码，在同一局域网内与电脑互传文件。</p>
+</div>
+<div class="platforms">
+<article>
+<svg viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="28" height="20" rx="3"/><path d="M16 24v4m-7 1h14"/></svg>
+<h2>macOS</h2><small>Apple Silicon &nbsp; · &nbsp; DMG &nbsp; · &nbsp; {{macSize}}</small>
+<p>打开磁盘映像，将 Portal 拖入「应用程序」。</p>
+<a class="release" href="./{{mac}}" download><span>下载</span> macOS <span aria-hidden="true">↓</span></a>
+<small>{{signing}}</small>
+</article>
+<article>
+<svg viewBox="0 0 32 32" aria-hidden="true" fill="currentColor"><path d="M2 3h13v12H2zM17 3h13v12H17zM2 17h13v12H2zM17 17h13v12H17z"/></svg>
+<h2>Windows</h2><small>x64 &nbsp; · &nbsp; EXE &nbsp; · &nbsp; {{winSize}}</small>
+<p>运行安装程序，从开始菜单打开 Portal。</p>
+<a class="release" href="./{{win}}" download><span>下载</span> Windows <span aria-hidden="true">↓</span></a>
+<small>安装包未签名</small>
+</article>
+</div>
+</main>
+<footer><a href="./SHA256SUMS.txt"><span>校验文件</span> · SHA-256</a></footer>
+</body></html>

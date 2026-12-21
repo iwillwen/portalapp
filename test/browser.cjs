@@ -4,8 +4,8 @@ const engine=process.env.WEBKIT?webkit:chromium
 const url=process.argv[2]||'http://127.0.0.1:18381/'
 ;(async()=>{
  const b=await engine.launch({executablePath:process.env.QD_BROWSER})
- const a=await b.newPage({viewport:{width:1024,height:760}})
- const c=await b.newPage()
+ const a=await b.newPage({locale:'zh-CN',viewport:{width:1024,height:760}})
+ const c=await b.newPage({locale:'zh-CN'})
  try{
   for(const p of [a,c]){
    p.on('pageerror',e=>console.log('page error',e.name))

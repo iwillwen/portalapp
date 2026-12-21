@@ -76,3 +76,12 @@ npx wrangler pages deploy build/cloudflare-pages --project-name portalapp --bran
 ```
 
 用实际部署的 HTTPS 根地址作为 `node test/pages.cjs` 和 `node test/browser.cjs` 的第一个参数，保留末尾斜杠。确认通过后再切换客户端的 publicBase。
+
+## 桌面版与语言
+
+[独立下载页](https://portalapp.pages.dev/download) 提供 Apple Silicon DMG、Windows x64 安装程序和 SHA-256 校验值。桌面窗口底部的语言按钮可循环切换，重启后托盘菜单跟随所选语言。网页在页脚选择语言，连接期间隐藏选择器。支持简体中文、繁體中文、English、日本語、한국어。翻译在 ui/locales.json 中，以简中原文为键，其余四个译文按以上顺序排列。
+
+安装包在 dist 中生成，不提交到 Git。干净工作区执行 npm run build:pages 时会下载缺失的发布文件，按 deploy/cloudflare/release.json 校验后再打包。发布新版本前同步更新文件名、版本号、校验值和公证状态。
+
+- macOS 在 Apple Silicon 上执行 sh scripts/mac.sh 构建，使用安装了 Pillow 与 dmgbuild 的 Python 运行 scripts/dmg.py 完成签名及磁盘映像布局。通过 Xcode 的 Developer ID 流程公证后，将已带票据的应用放回 dist/Portal.app，再运行 PORTAL_SIGNED_APP=1 python3 scripts/dmg.py，避免重新签署应用。签名本身不会提交公证。
+- Windows 使用 scripts/windows-cross.py 构建 x64 应用，再运行 makensis scripts/installer.nsi 创建当前用户安装包。安装路径为用户的本地应用目录，卸载保留用户配置。

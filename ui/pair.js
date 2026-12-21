@@ -15,7 +15,7 @@ const Pair=(()=>{
       const paths=lines.filter(l=>l.startsWith('a=candidate:')).map(l=>l.split(/\s+/))
         .filter(f=>f[2].toLowerCase()==='udp'&&f[7]==='host'&&address(f[4],true))
         .slice(0,4).map(f=>f[4]+':'+f[5])
-      if(!paths.length)throw Error('没有可用的局域网地址，请检查网络权限。')
+      if(!paths.length)throw Error(tr('没有可用的局域网地址，请检查网络权限。'))
       auth.push(paths.join(','))
     }
     return auth.join('~')
@@ -60,7 +60,7 @@ const Exchange=(()=>{
     let secret
     if(native)secret=code
     else{
-      if(!/^[A-Z2-9]{12}$/.test(code))throw Error('请填写 12 位连接 ID')
+      if(!/^[A-Z2-9]{12}$/.test(code))throw Error(tr('请填写 12 位连接 ID'))
       const key=await crypto.subtle.importKey('raw',text.encode(code),'PBKDF2',false,['deriveBits'])
       secret=hex(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:text.encode('Portal Web v1'),iterations:150000},key,256))
     }
@@ -76,7 +76,7 @@ const Exchange=(()=>{
         payload.envelope=hex(iv)+hex(await crypto.subtle.encrypt({name:'AES-GCM',iv},key,text.encode(value)))
       }
       const r=await fetch(url,{method:'POST',redirect:'error',credentials:'omit',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),keepalive:op==='cancel'})
-      if(!r.ok)throw Error('连接 ID 已失效或已被使用，请重新生成。')
+      if(!r.ok)throw Error(tr('连接 ID 已失效或已被使用，请重新生成。'))
       const data=await r.json()
       if(!data||op==='cancel')return ''
       if(typeof data!=='string'||!/^[0-9a-f]{56,3000}$/.test(data))throw Error()

@@ -183,3 +183,36 @@ dialog button{width:100%}
 #scanHint{line-height:1.5;min-height:22px}
 #scanner small{margin-top:12px}
 @media(max-width:700px){#scanOpen{margin-top:6px;width:100%;max-width:310px}.portal .intro h1{margin-top:8px}}
+
+.language{font:inherit;color:var(--ink);padding:6px 9px;border:1px solid var(--line);border-radius:8px;background:white;cursor:pointer}
+footer{flex-wrap:wrap;gap:14px;padding:10px 0}
+footer a,.downloads header a{color:var(--primary);font-weight:600;text-decoration:none}
+footer a:hover,.downloads header a:hover{text-decoration:underline}
+body:has(#ready:not([hidden]),#pending:not([hidden]),#confirm:not([hidden])) .language{display:none}
+.downloads main{gap:18px}
+.cover{padding:40px;border-radius:24px;overflow:hidden;position:relative;background:radial-gradient(#c0dfed 1px,transparent 1.2px) 0 0/16px 16px,#e6f6ff}
+.cover:before,.cover:after{content:"";width:136px;height:260px;position:absolute;right:110px;top:-65px;border:12px solid #0295ff;border-radius:50%;transform:rotate(42deg)}
+.cover:after{right:34px;top:0;border-color:#ff9900}
+.cover h1{font-size:clamp(30px,5vw,44px);letter-spacing:-1.6px}
+.cover p{max-width:58%;color:#344f60}
+.version{font:600 12px ui-monospace,monospace;letter-spacing:2px;color:#006fac}
+.platforms{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.platforms article{padding:30px;background:white;border:1px solid var(--line);border-radius:22px;display:flex;flex-direction:column;gap:8px;align-items:start}
+.platforms svg{width:32px;height:32px;color:#0075bb}
+.platforms article+article svg{color:#ea8000}
+.platforms h2{font-size:26px;line-height:1.2}
+.platforms p{flex:1;margin:9px 0;color:#405667}
+.platforms small{color:var(--muted);font-size:13px}
+.release{display:flex;align-items:center;gap:6px;width:100%;border-radius:12px;background:#0075bb;color:white;padding:10px 18px;font-weight:600;text-decoration:none}
+.release span:last-child{margin-left:auto;font-size:20px}
+article+article .release{background:#ffab32;color:var(--ink)}
+.release:hover{filter:brightness(.94)}
+@media(max-width:720px){
+ .platforms{grid-template-columns:1fr}
+ .platforms article,.cover{padding:22px}
+ .cover:before,.cover:after{transform:scale(.47) rotate(42deg);top:-96px;right:-11px}
+ .cover:after{right:-46px;top:-64px}
+ .cover p{max-width:67%}
+ .cover h1{max-width:65%;line-height:1.1}
+ .portal footer,.mobile footer{gap:10px}
+}

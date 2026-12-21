@@ -13,7 +13,7 @@ const el = id => document.getElementById(id)
 const hostname = location.pathname.split('/').pop()
 const invitation = location.hash.slice(1)
 const go = el('go')
-el('hostname').textContent = hostname==='Browser'?'端到端直连':hostname
+el('hostname').textContent = hostname==='Browser'?tr('端到端直连'):hostname
 
 // Only explicit Wi-Fi reports count. effectiveType describes speed, not transport.
 function networkType() {
@@ -81,7 +81,7 @@ const connectionLog = (() => {
     const log=[info,...events,'current network='+networkType()].join('\n')
     try {
       await navigator.clipboard.writeText(log)
-      toast('连接日志已复制')
+      toast(tr('连接日志已复制'))
     } catch {
       text.value=log
       panel.hidden=false
@@ -114,8 +114,8 @@ function guide() {
     phase({phase:'idle'})
     retryOnReturn = retry
     go.disabled = false
-    go.textContent = '重新连接'
-    el('title').textContent = '连接 ' + el('hostname').textContent
+    go.textContent = tr('重新连接')
+    el('title').textContent = tr('连接 ') + el('hostname').textContent
     el('message').textContent = message
   }
 
@@ -123,7 +123,7 @@ function guide() {
     if (link || document.hidden) return
     connectionLog.begin(manual)
     if (!window.isSecureContext || !window.RTCPeerConnection) {
-      return idle('当前浏览器无法使用端到端传输，请用支持 WebRTC的系统浏览器打开。')
+      return idle(tr('当前浏览器无法使用端到端传输，请用支持 WebRTC的系统浏览器打开。'))
     }
     let pc, offer
     try {
@@ -131,17 +131,17 @@ function guide() {
       pc=new RTCPeerConnection({iceServers:[]})
     }catch{
       connectionLog.note('invalid invitation')
-      return idle('请扫描对方最新的 Portal 二维码。',true)
+      return idle(tr('请扫描对方最新的 Portal 二维码。'),true)
     }
     const current=link={pc,hosts:offer.native?[offer.host]:null}
     go.disabled=true
-    go.textContent='正在连接…'
-    el('title').textContent='正在连接 '+el('hostname').textContent
-    el('message').textContent='正在建立端到端连接…'
+    go.textContent=tr('正在连接…')
+    el('title').textContent=tr('正在连接 ')+el('hostname').textContent
+    el('message').textContent=tr('正在建立端到端连接…')
     const fail=(message,retry=true)=>{if(link===current)idle(message,retry)}
-    current.timeout=setTimeout(()=>fail('连接超时，请检查网络并重新扫码。'),offer.native?20000:180000)
+    current.timeout=setTimeout(()=>fail(tr('连接超时，请检查网络并重新扫码。')),offer.native?20000:180000)
     pc.onconnectionstatechange=()=>{
-      if(['failed','closed'].includes(pc.connectionState))fail('连接已结束，请重新扫码。',false)
+      if(['failed','closed'].includes(pc.connectionState))fail(tr('连接已结束，请重新扫码。'),false)
     }
     pc.ondatachannel=({channel:dc})=>{
       if(link!==current||current.dc||dc.label!=='portal-v1'||dc.protocol!==(offer.native?'portal-http-v1':'portal-rtc-v1'))return dc.close()
@@ -149,13 +149,13 @@ function guide() {
       dc.binaryType='arraybuffer'
       connectionLog.monitor(pc,dc,()=>link===current)
       if(dc.readyState==='open')connectionLog.note('channel open')
-      dc.onclose=()=>fail('连接已结束，请重新扫码。',false)
+      dc.onclose=()=>fail(tr('连接已结束，请重新扫码。'),false)
       dc.onmessage=({data})=>{
         if(link!==current)return
         try{
           if(typeof data!=='string')throw Error()
           const event=JSON.parse(data)
-          if(event.op==='ended')return fail('连接已结束，请重新扫码。',false)
+          if(event.op==='ended')return fail(tr('连接已结束，请重新扫码。'),false)
           if(event.op==='state'){
             if(!['pending','ready'].includes(event.phase))throw Error()
             event.http=offer.native
@@ -164,14 +164,14 @@ function guide() {
             clearTimeout(current.timeout)
             if(!offer.native && event.phase==='ready'){
               clearInterval(current.ping)
-              return openPeerFolder(dc,()=>fail('连接已结束，请重新配对。',false))
+              return openPeerFolder(dc,()=>fail(tr('连接已结束，请重新配对。'),false))
             }
             if(!current.ping)current.ping=setInterval(()=>{
               if(dc.readyState==='open')dc.send('{"op":"ping"}')
             },15000)
           }
           receiveControl(dc,event,current.hosts)
-        }catch(e){connectionLog.error('control',e);fail('传输出现错误，请重新扫码。',false)}
+        }catch(e){connectionLog.error('control',e);fail(tr('传输出现错误，请重新扫码。'),false)}
       }
     }
     try{
@@ -201,18 +201,18 @@ function guide() {
       }
     }catch(e){
       if(link===current)connectionLog.error('answer',e)
-      fail('无法建立连接，请检查本地网络访问权限后重试。')
+      fail(tr('无法建立连接，请检查本地网络访问权限后重试。'))
     }
   }
 
   function disconnect() {
     if (link) connectionLog.note('local disconnect')
     if (link?.dc?.readyState === 'open') link.dc.send('{"op":"end"}')
-    idle('已结束连接，可重新发起配对。')
+    idle(tr('已结束连接，可重新发起配对。'))
   }
   el('cancel').onclick = disconnect
   el('end').onclick = () => {
-    if (confirm('断开后共享文件夹会清空。确定断开？')) disconnect()
+    if (confirm(tr('断开后共享文件夹会清空。确定断开？'))) disconnect()
   }
   go.onclick = () => connect(true)
   const refresh = () => { if (retryOnReturn && !link) connect() }

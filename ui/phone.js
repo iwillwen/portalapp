@@ -1,6 +1,6 @@
 let channel, uploadJob, downloadJob, list, count, active = false
 function command(op, fields = {}) {
-  if (channel?.readyState !== 'open') throw Error('已断开连接')
+  if (channel?.readyState !== 'open') throw Error(tr('已断开连接'))
   channel.send(JSON.stringify({op,...fields}))
 }
 function stopTransfers() {
@@ -14,8 +14,8 @@ function stopTransfers() {
   channel = undefined
   active = false
   discardSaved()
-  uploadJob?.fail('传输中断')
-  clearDownload('连接已结束')
+  uploadJob?.fail(tr('传输中断'))
+  clearDownload(tr('连接已结束'))
   $('upload').replaceChildren()
   $('send').disabled = false
 }
@@ -41,11 +41,11 @@ function download(id) {
   if(peerFolder)return webDownload(list.find(f=>f.id===id))
   clearDirect()
   const request=downloadEvents?crypto.randomUUID():undefined
-  downloadJob={id,request,archive:archiveKey(),timer:setTimeout(()=>clearDownload('获取下载链接超时，请重试。'),15000)}
+  downloadJob={id,request,archive:archiveKey(),timer:setTimeout(()=>clearDownload(tr('获取下载链接超时，请重试。')),15000)}
   startDownloadTab(downloadJob)
   buttons()
   connectionLog.note('request download')
-  try{command('download',{id,request})}catch{clearDownload('连接已结束')}
+  try{command('download',{id,request})}catch{clearDownload(tr('连接已结束'))}
 }
 function receiveControl(dc,event,hosts) {
   channel = dc
@@ -58,7 +58,7 @@ function receiveControl(dc,event,hosts) {
       active = event.phase === 'ready'
       phase(event)
       $('progress').replaceChildren()
-      if (event.sending) progress($('progress'),'下载中',event.sending)
+      if (event.sending) progress($('progress'),tr('下载中'),event.sending)
       break
     case 'list':
       list = []
@@ -77,8 +77,8 @@ function receiveControl(dc,event,hosts) {
     case 'downloadUrl': lanDownload(event); break
     case 'uploadCredit': uploadJob?.grant(event.n); break
     case 'uploaded': uploadJob?.done(); break
-    case 'uploadError': connectionLog.note('peer upload error'); uploadJob?.fail(event.error); break
-    case 'downloadError': connectionLog.note('peer download error'); clearDownload(event.error); break
+    case 'uploadError': connectionLog.note('peer upload error'); uploadJob?.fail(tr(event.error)); break
+    case 'downloadError': connectionLog.note('peer download error'); clearDownload(tr(event.error)); break
   }
 }
 $('zip').onclick = () => download('all')
@@ -115,7 +115,7 @@ function upload(file,position) {
         }
       } catch {
         if (uploadJob===job) {
-          job.fail('读取或发送文件失败')
+          job.fail(tr('读取或发送文件失败'))
           if (dc.readyState==='open') command('abortUpload')
         }
       } finally {running=false}
@@ -137,9 +137,9 @@ $('files').onchange = async event => {
       await upload(file,(count+1)+'/'+files.length)
       count++
     }
-    toast('已添加 '+count+' 个文件')
+    toast(tr('已添加 ')+count+tr(' 个文件'))
   } catch(e) {
-    if(channel===owner) toast('已添加 '+count+' 个。'+e.message)
+    if(channel===owner) toast(tr('已添加 ')+count+tr(' 个。')+e.message)
   } finally {
     if(channel===owner) {
       $('send').disabled=false
@@ -151,7 +151,7 @@ $('files').onchange = async event => {
 // The browser-to-browser path uses 16 KiB frames and a bounded credit window.
 async function webDownload(file){
   if(!file||file.source!=='computer')return
-  if(savedFile)return toast('请先保存已接收的文件。')
+  if(savedFile)return toast(tr('请先保存已接收的文件。'))
   const job=downloadJob={web:true,id:file.id,file,queue:Promise.resolve(),credit:8,cancel(){
     this.sink?.cancel()
     if(channel?.readyState==='open')command('abortDownload',{id:this.id})
@@ -169,7 +169,7 @@ async function webDownload(file){
 }
 function watchWeb(job){
   clearTimeout(job.timer)
-  job.timer=setTimeout(()=>{if(job===downloadJob)clearDownload('下载超时')},45000)
+  job.timer=setTimeout(()=>{if(job===downloadJob)clearDownload(tr('下载超时'))},45000)
 }
 function webChunk(data){
   const job=downloadJob
@@ -183,8 +183,8 @@ function webChunk(data){
     job.credit++
     command('credit',{id:job.id})
     $('progress').replaceChildren()
-    progress($('progress'),'下载中',{...job.file,bytes:job.sink.bytes})
-  }).catch(()=>{if(job===downloadJob)clearDownload('文件写入失败')})
+    progress($('progress'),tr('下载中'),{...job.file,bytes:job.sink.bytes})
+  }).catch(()=>{if(job===downloadJob)clearDownload(tr('文件写入失败'))})
 }
 function webEnd(event){
   const job=downloadJob
@@ -199,7 +199,7 @@ function webEnd(event){
     $('progress').replaceChildren()
     buttons()
     presentSave(result,toast)
-  }).catch(()=>{if(job===downloadJob)clearDownload('文件接收不完整')})
+  }).catch(()=>{if(job===downloadJob)clearDownload(tr('文件接收不完整'))})
 }
 
 // Browser peers share the same folder. File handles always stay on the owner.
@@ -216,7 +216,7 @@ function openPeerFolder(dc,disconnect){
   document.body.className='mobile'
   phase({phase:'ready'})
   $('end').onclick=()=>{
-    if(!confirm('断开后共享文件夹会清空。确定断开？'))return
+    if(!confirm(tr('断开后共享文件夹会清空。确定断开？')))return
     command('end')
     disconnect()
   }
@@ -233,9 +233,9 @@ function openPeerFolder(dc,disconnect){
     $('end').onclick=null
   },add(files){
     for(const file of files){
-      if(local.size>=1000){toast('最多共享 1000 个文件');break}
+      if(local.size>=1000){toast(tr('最多共享 1000 个文件'));break}
       const info={id:crypto.randomUUID(),name:file.name,size:file.size}
-      if(file.name.length>255){toast('文件名过长');continue}
+      if(file.name.length>255){toast(tr('文件名过长'));continue}
       command('add',info)
       local.set(info.id,file)
       list.push({...info,source:'phone'})
@@ -260,7 +260,7 @@ function openPeerFolder(dc,disconnect){
       if(job.pos===job.file.size){
         command('webEnd',{id:job.id})
         output=null
-      }else progress($('upload'),'发送中',{name:job.file.name,size:job.file.size,bytes:job.pos})
+      }else progress($('upload'),tr('发送中'),{name:job.file.name,size:job.file.size,bytes:job.pos})
     }catch{
       if(live()&&job===output){
         output=null
@@ -303,7 +303,7 @@ function openPeerFolder(dc,disconnect){
           if(output?.id===m.id){output=null;$('upload').replaceChildren()}
           break
         case 'downloadError':
-          if(downloadJob?.id===m.id)clearDownload('文件暂不可用')
+          if(downloadJob?.id===m.id)clearDownload(tr('文件暂不可用'))
           break
         case 'webEnd':webEnd(m);break
         case 'ended':case 'end':disconnect();break

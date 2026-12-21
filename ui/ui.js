@@ -31,7 +31,7 @@ function phase(state) {
   const digits = document.querySelector('.digits')
   if (state.phase === 'pending') {
     if (digits.textContent !== state.code) digits.replaceChildren(...[...state.code].map(n => element('span', n)))
-    $('timer').textContent = state.seconds + ' 秒后请求失效'
+    $('timer').textContent = tr('{} 秒后失效').replace('{}',state.seconds)
   } else digits.replaceChildren()
   if (state.phase !== 'ready') {
     for (const id of ['folder', 'progress']) $(id).replaceChildren()
@@ -62,11 +62,11 @@ function renderFolder(files, download) {
     const name = element('div', file.name)
     name.dir = 'auto'
     name.title = file.name
-    const source=lanHosts?(computer?'电脑':'手机'):(computer?'对方':'本机')
-    details.append(name, element('small', source + ' · ' + bytes(file.size) + (computer && file.done ? ' · 已传输' : '')))
+    const source=lanHosts?(computer?tr('电脑'):tr('手机')):(computer?tr('对方'):tr('本机'))
+    details.append(name, element('small', source + ' · ' + bytes(file.size) + (computer && file.done ? tr(' · 已传输') : '')))
     row.append(icon('file'), details)
     if (computer) {
-      const button = element('button', '下载')
+      const button = element('button', tr('下载'))
       button.className = 'text'
       button.dataset.file = file.id
       button.onclick = () => download(file.id)
