@@ -35,6 +35,11 @@ function closeDownloadTab(job){
 }
 function startDownloadTab(job){
   if(!downloadEvents)return
+  // Safari handles attachment responses in the current tab.
+  if(/AppleWebKit/i.test(navigator.userAgent)&&!/Chrome\/|Chromium\/|Android/i.test(navigator.userAgent)){
+    job.sameTab=true
+    return
+  }
   try{
     const tab=window.open('about:blank','_blank')
     if(!tab||tab===window||tab.closed)return
@@ -88,12 +93,15 @@ function lanDownload(event) {
     directTimer=setTimeout(clearDirect,180000)
     connectionLog.note('native download requested')
     if(job.tab?.closed)return clearDownload(tr('请点「直接下载」继续。'))
-    if(job.tab && job.doc===job.tab.document && event.request===job.request){
-      const link=job.doc.createElement('a')
-      link.href=url
-      link.rel='noreferrer'
-      link.textContent=tr('未开始？点击重试')
-      job.doc.querySelector('p').after(link)
+    if((job.sameTab || (job.tab && job.doc===job.tab.document)) && event.request===job.request){
+      let link=$('direct')
+      if(!job.sameTab){
+        link=job.doc.createElement('a')
+        link.href=url
+        link.rel='noreferrer'
+        link.textContent=tr('未开始？点击重试')
+        job.doc.querySelector('p').after(link)
+      }
       job.navigating=true
       clearTimeout(job.timer)
       job.timer=setTimeout(()=>{

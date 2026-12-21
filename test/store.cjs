@@ -39,11 +39,12 @@ const size=Number(process.env.QD_RTC_MIB||2)*1024*1024+17
   if (process.env.QD_PREVIEW) await p.screenshot({path:'dist/界面预览/共享文件夹.png',fullPage:true})
   assert.equal(uploads,0)
   console.log('PASS RTC uploads')
+  if(engine===webkit)p.on('popup',()=>errors.push('unexpected download tab'))
   const download=async name=>{
     const button=name==='zip'?p.locator('#zip'):p.locator('.file').filter({hasText:name}).first().locator('button')
     const original=p.url()
-    const popup=p.waitForEvent('popup')
-    const started=popup.then(tab=>tab.waitForEvent('download',{timeout:16000}))
+    const popup=engine===webkit?null:p.waitForEvent('popup')
+    const started=(popup||Promise.resolve(p)).then(tab=>tab.waitForEvent('download',{timeout:16000}))
     await button.click()
     {
       const file=await started
@@ -59,7 +60,7 @@ const size=Number(process.env.QD_RTC_MIB||2)*1024*1024+17
       if(name==='empty.txt')assert.equal(fs.statSync(path).size,0)
     }
     const tab=await popup
-    if(!tab.isClosed())await tab.waitForEvent('close',{timeout:5000})
+    if(tab&&!tab.isClosed())await tab.waitForEvent('close',{timeout:5000})
     assert.equal(p.url(),original)
     assert.equal(p.context().pages().length,1)
     if (name==='报告.txt') {

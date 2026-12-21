@@ -44,11 +44,11 @@ sequenceDiagram
     M->>D: 局域网 WebRTC 握手
     D->>D: 弹窗核对配对码
     M->>D: WebRTC 上传
-    M->>M: 点击时打开临时下载页，被拦截时使用原页
+    M->>M: Safari 在当前页下载，其他浏览器尝试打开临时下载页
     M->>D: WebRTC 请求下载
     D-->>M: 返回限时局域网 URL
     M->>D: HTTP GET，可带 Range
     D-->>M: 单文件附件或流式 ZIP
     D-->>M: 首个数据块开始发送，WebRTC 通知对应请求
-    M->>M: 关闭该临时页，保留共享文件夹
+    M->>M: 仅关闭由 Portal 创建的临时页，保留共享文件夹
 ```
