@@ -1,0 +1,14 @@
+services:
+  signaling:
+    image: ghcr.io/iwillwen/portal-signaling:0.1.0
+    build: .
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      PORTAL_ORIGINS: "${PORTAL_ORIGINS:-}"
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 96m
+    pids_limit: 64

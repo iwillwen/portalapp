@@ -1,5 +1,5 @@
 pub mod hub;
-mod pair;
+use portal_signaling as pair;
 
 #[cfg(feature = "agent")]
 pub mod station;

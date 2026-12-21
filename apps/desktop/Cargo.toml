@@ -23,6 +23,7 @@ desktop = ["dep:semver","dep:sys-locale","dep:mdns-sd","dep:gethostname","dep:tr
 embed-resource = {version="3.0.12", optional=true}
 
 [dependencies]
+portal-signaling = { path = "../../services/signaling/rust", default-features = false }
 semver={version="1",optional=true}
 sys-locale={version="0.3",optional=true}
 sha2={version="0.10",optional=true}

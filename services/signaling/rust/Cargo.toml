@@ -1,0 +1,26 @@
+[workspace]
+
+[package]
+name = "portal-signaling"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+axum = "0.8"
+serde = { version = "1", features = ["derive"] }
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "signal", "net", "time"] }
+tower-http = { version = "0.6", features = ["cors", "timeout"], optional = true }
+
+[features]
+default = ["server"]
+server = ["dep:tower-http"]
+
+[[bin]]
+name = "portal-signaling"
+path = "src/main.rs"
+required-features = ["server"]
+
+[profile.release]
+strip = true
+opt-level = "s"
