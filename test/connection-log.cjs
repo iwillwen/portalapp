@@ -20,10 +20,17 @@ const engine=process.env.WEBKIT?webkit:chromium
   await page.goto(new URL('s/LogQA?lan=FixtureURL',base).href)
   await page.waitForSelector('#message:has-text("请扫描对方")')
   const tap=async n=>{for(let i=0;i<n;i++) await page.tap('#hostname')}
+  await page.evaluate(()=>{
+    console.warn('Fixture https://example.org/private',new DOMException('192.168.1.1','QuotaExceededError'))
+    console.error('Fixture',new TypeError('not a function'))
+    dispatchEvent(new ErrorEvent('error',{error:new RangeError('Fixture'),filename:location.origin+'/save.js',lineno:42,colno:7}))
+    dispatchEvent(new PromiseRejectionEvent('unhandledrejection',{promise:Promise.resolve(),reason:new ReferenceError('Fixture')}))
+  })
   await tap(4)
   assert.equal(await page.evaluate(()=>copies.length),0)
   await tap(1)
   await page.waitForFunction(()=>copies.length===1)
+  assert.ok(await page.evaluate(()=>['console.warn QuotaExceededError','console.error TypeError not callable','JS error RangeError save.js:42:7','JS rejection ReferenceError'].every(v=>copies[0].includes(v))))
   await page.evaluate(()=>{navigator.connection.type='wifi'; navigator.connection.dispatchEvent(new Event('change'))})
   await page.waitForSelector('#message:has-text("请扫描对方")')
   await page.click('#copyLog')

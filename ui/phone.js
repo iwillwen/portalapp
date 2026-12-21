@@ -23,6 +23,7 @@ function stopTransfers() {
   uploadJob?.fail(tr('传输中断'))
   clearDownload(tr('连接已结束'))
   $('upload').replaceChildren()
+  if($('copyTransferLog'))$('copyTransferLog').hidden=true
   $('send').disabled = false
 }
 let httpProgress
@@ -38,6 +39,11 @@ function showMeter(el,file,sending=false) {
   const shown=sending?Math.min(percent,99):percent
   let value=shown+'%'
   if(file.web || file.info){
+    const step=Math.floor(percent/10)
+    if(step!==file.logStep){
+      file.logStep=step
+      connectionLog.note((sending?'tx':'rx')+' progress='+percent+'% bytes='+file.bytes)
+    }
     const now=performance.now()
     file.sample??={time:now,bytes:file.bytes}
     const elapsed=now-file.sample.time
@@ -62,7 +68,7 @@ function buttons() {
     const id=b.dataset.file
     b.disabled=!!job
     b.hidden=current?.id===id
-    b.textContent=tr(savedFile?.id===id?'分享或保存':'下载')
+    b.textContent=tr(savedFile?.id===id?(savedFile.share?'分享或保存':'保存文件'):'下载')
     showMeter(b.nextElementSibling,b.hidden?current:null)
     if(b.hidden&&job?.web)job.meter=b.nextElementSibling
   }
@@ -76,8 +82,14 @@ function clearDownload(message) {
   clearTimeout(job.timer)
   downloadJob=undefined
   closeDownloadTab(job)
-  if(job.web)job.cancel()
-  if(message)toast(message)
+  if(job.web){
+    connectionLog.note('rx stopped bytes='+job.bytes+'/'+job.size)
+    job.cancel()
+  }
+  if(message){
+    if($('copyTransferLog')&&active)$('copyTransferLog').hidden=false
+    toast(message)
+  }
   buttons()
 }
 function download(id) {
@@ -245,6 +257,7 @@ async function sendFiles(files) {
     }
     toast(tr('已添加 ')+count+tr(' 个文件'))
   } catch(e) {
+    connectionLog.error('upload',e)
     if(channel===owner) toast(tr('已添加 ')+count+tr(' 个。')+e.message)
   } finally {
     if(channel===owner) {
@@ -258,6 +271,7 @@ async function sendFiles(files) {
 async function webDownload(file){
   if(!file||file.source!=='computer')return
   if(savedFile)return toast(tr('请先保存已接收的文件。'))
+  connectionLog.note('rx start bytes='+file.size)
   const job=downloadJob={web:true,id:file.id,file,size:file.size,bytes:0,queue:Promise.resolve(),credit:8,cancel(){
     this.sink?.cancel()
     if(this.requested&&channel?.readyState==='open')command('abortDownload',{id:this.id})
@@ -277,15 +291,17 @@ async function webDownload(file){
       }
     }
     command('download',{id:file.id,receipt:true,token:job.token,ranges:!!job.written})
+    connectionLog.note('rx request ranges='+!!job.written+' paths='+channel.paths(file.size).length)
     job.requested=true
     watchWeb(job)
   }catch(e){
+    if(e.name!=='AbortError')connectionLog.error('rx setup',e)
     if(job===downloadJob)clearDownload(e.name==='AbortError'?'':e.message)
   }
 }
 function watchWeb(job){
   clearTimeout(job.timer)
-  job.timer=setTimeout(()=>{if(job===downloadJob)clearDownload(tr('下载超时'))},45000)
+  job.timer=setTimeout(()=>{if(job===downloadJob){connectionLog.note('rx timeout');clearDownload(tr('下载超时'))}},45000)
 }
 function webChunk(data,lane){
   const job=downloadJob
@@ -302,7 +318,7 @@ function webChunk(data,lane){
     command('credit',{id:job.id})
     job.bytes=job.sink.bytes
     if(job.meter)showMeter(job.meter,job)
-  }).catch(e=>{if(job===downloadJob)clearDownload(writeFailure(e))})
+  }).catch(e=>{connectionLog.error('rx write',e);if(job===downloadJob)clearDownload(writeFailure(e))})
 }
 function webEnd(event){
   const job=downloadJob
@@ -315,10 +331,11 @@ function webEnd(event){
     clearTimeout(job.timer)
     downloadJob=undefined
     if(event.receipt===true)command('received',{id:job.id})
+    connectionLog.note('rx complete bytes='+job.size)
     if(result)savedFile={...result,id:job.id}
     else toast(tr('文件已保存'))
     buttons()
-  }).catch(e=>{if(job===downloadJob)clearDownload(writeFailure(e,'文件接收不完整'))})
+  }).catch(e=>{connectionLog.error('rx close',e);if(job===downloadJob)clearDownload(writeFailure(e,'文件接收不完整'))})
 }
 
 // Browser peers share the same folder. File handles always stay on the owner.
@@ -351,6 +368,8 @@ function openPeerFolder(primary,pc,disconnect,host=false){
     const job=output
     clearTimeout(job.timer)
     job.stripes?.close()
+    if(!done&&$('copyTransferLog'))$('copyTransferLog').hidden=false
+    connectionLog.note('tx '+(done?'complete':'stopped')+' bytes='+job.bytes+'/'+job.size)
     output=null
     delete job.info.sending
     job.info.done=done
@@ -399,7 +418,8 @@ function openPeerFolder(primary,pc,disconnect,host=false){
         // Older receivers acknowledge writes but have no final close notification.
         if(!job.receipt && !job.size)finishOutput(true)
       }
-    }catch{
+    }catch(e){
+      connectionLog.error('tx read/send',e)
       if(live()&&job===output){
         finishOutput(false)
         command('downloadError',{id:job.id})
@@ -411,6 +431,7 @@ function openPeerFolder(primary,pc,disconnect,host=false){
     clearTimeout(job.timer)
     job.timer=setTimeout(()=>{
       if(output!==job||!live())return
+      connectionLog.note('tx timeout')
       finishOutput(false)
       command('downloadError',{id:job.id})
     },60000)
@@ -440,6 +461,7 @@ function openPeerFolder(primary,pc,disconnect,host=false){
           if(!file||output)return command('downloadError',{id:m.id})
           const info=list.find(f=>f.id===m.id)
           info.done=false
+          connectionLog.note('tx start bytes='+file.size+' paths='+dc.paths(file.size).length)
           output=info.sending={file,info,id:m.id,size:file.size,pos:0,bytes:0,credit:8,receipt:m.receipt===true}
           refresh()
           watchOutput(output)
@@ -489,6 +511,6 @@ function openPeerFolder(primary,pc,disconnect,host=false){
         case 'webEnd':webEnd(m);break
         case 'ended':case 'end':ended=true;disconnect();break
       }
-    }catch{disconnect()}
+    }catch(e){connectionLog.error('peer message',e);disconnect()}
   }
 }

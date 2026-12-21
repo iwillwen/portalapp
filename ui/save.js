@@ -41,7 +41,7 @@ function sinkWorker(i){
     }
     pending.clear()
   }
-  worker.onerror=e=>{e.preventDefault();stop()}
+  worker.onerror=e=>{connectionLog.error('writer worker',e.error);e.preventDefault();stop()}
   worker.onmessageerror=stop
   worker.onmessage=({data})=>{
     const p=pending.get(data.id)
@@ -77,6 +77,7 @@ async function openWritePool(handle,size){
     const opened=await Promise.allSettled(pool.map(w=>w.call('open',{handle})))
     if(opened.some(r=>r.status==='rejected'))throw Error()
   }catch{
+    connectionLog.note('writer pool unavailable')
     await abort()
     return null
   }
@@ -139,6 +140,7 @@ async function checkSpace(size){
   let estimate
   try{estimate=await navigator.storage.estimate()}catch{return}
   const {quota,usage}=estimate||{}
+  if(Number.isFinite(quota)&&Number.isFinite(usage))connectionLog.note('OPFS free MiB='+Math.floor((quota-usage)/1048576))
   if(Number.isFinite(quota)&&Number.isFinite(usage)&&size>Math.max(0,quota-usage))throw storageError()
 }
 
@@ -147,20 +149,17 @@ async function openSink(name,size,parallel=false) {
   if(!Number.isSafeInteger(size)||size<0||typeof name!=='string'||!name||
     name.length>255||/[\\/\x00-\x1f]/.test(name)||/^\.{1,2}$/.test(name))throw Error(tr('无效的文件信息'))
   let handle,root,lease,writer,parts,pool
+  const picker=!!window.showSaveFilePicker
   const remove=async()=>{
     if(!lease)return
     const {key,release}=lease
     lease=null
     try{await root.removeEntry(key,{recursive:true})}catch{}finally{release()}
   }
-  if(window.showSaveFilePicker) {
+  if(picker) {
     handle=await window.showSaveFilePicker({suggestedName:name})
     writer=await handle.createWritable()
   } else {
-    if(!navigator.canShare||!navigator.share)
-      throw Error(tr('请使用支持保存文件或系统分享的浏览器。'))
-    if(!navigator.canShare({files:[new File([],name)]}))
-      throw Error(tr('此浏览器无法分享这种文件。'))
     try{
       await cleanupReady
       root=await navigator.storage.getDirectory()
@@ -171,10 +170,11 @@ async function openSink(name,size,parallel=false) {
       if(parallel)pool=await openWritePool(handle,size)
       if(!pool)writer=await handle.createWritable()
     }catch(e){
+      connectionLog.error('OPFS open',e)
       await remove()
       if(e?.name==='QuotaExceededError')throw Error(writeFailure(e))
       // Some private sessions cannot open OPFS. Keep only one small file
-      // for the native Share sheet. Never construct an object URL.
+      // for export without an unbounded memory fallback.
       if(size>memoryLimit)throw Error(tr('浏览器临时存储不可用，只能分享 32 MiB 以内的文件。请切换到普通窗口或使用桌面端。'))
       root=null
       if(parallel)pool=await openWritePool(null,size)
@@ -183,7 +183,7 @@ async function openSink(name,size,parallel=false) {
       handle={getFile:()=>new File(parts,name)}
     }
   }
-  const share=!window.showSaveFilePicker
+  connectionLog.note('sink='+(picker?'picker':parts?'memory':'OPFS')+' writers='+(pool?3:1))
   let bytes=0
   return {
     get bytes(){return bytes},
@@ -207,10 +207,16 @@ async function openSink(name,size,parallel=false) {
         const blobs=await pool.close()
         if(blobs)parts=blobs
       }else await writer.close()
-      if(!share)return null
+      if(picker)return null
       const file=await handle.getFile()
       if(file.size!==size)throw Error()
-      return {name,remove,share:()=>navigator.share({files:[file]})}
+      // Sharing policy depends on both type and size. Test the completed
+      // file only, and keep the next user gesture for the actual export.
+      let share=false
+      try{share=!!navigator.share&&!!navigator.canShare?.({files:[file]})}
+      catch(e){connectionLog.error('canShare',e)}
+      connectionLog.note('save='+(share?'share':'download'))
+      return {name,remove,file,share:share?()=>navigator.share({files:[file]}):null}
     },
     async cancel(){
       if(pool)await pool.abort()
@@ -230,9 +236,32 @@ async function shareSaved(){
   if(result.busy)return
   result.busy=true
   try{
+    if(!result.share){
+      const link=document.createElement('a')
+      link.download=result.name
+      link.href=URL.createObjectURL(result.file)
+      try{
+        document.body.append(link)
+        link.click()
+        connectionLog.note('browser download requested')
+        // Keep the backing file alive while the download manager reads it.
+        savedFile=null
+        buttons()
+        setTimeout(result.remove,60000)
+      }finally{
+        link.remove()
+        setTimeout(()=>URL.revokeObjectURL(link.href),60000)
+      }
+      return
+    }
     await result.share()
     if(savedFile===result)discardSaved()
-  }catch{
+  }catch(e){
+    connectionLog.error(result.share?'share':'download',e)
+    if(result.share&&e.name!=='AbortError'){
+      result.share=null
+      buttons()
+    }
     if(savedFile===result)toast(tr('尚未保存，可再次点击。'))
   }finally{result.busy=false}
 }

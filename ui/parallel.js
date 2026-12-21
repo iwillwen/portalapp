@@ -85,6 +85,7 @@ function peerTransport(primary,primaryPC,host,disconnect){
   function drop(lane,notify=true){
     if(closed||!lane.live)return
     lane.live=false
+    connectionLog.note('RTC path dropped '+lane.id)
     clearTimeout(lane.timer)
     lane.pc?.close()
     connectionLog.note('lane '+lane.id+' closed')
@@ -286,7 +287,7 @@ function stripedReceive(job,data){
       if(job.next%4===0||job.bytes===job.size)command('written',{token:job.token,n:job.next})
     }
     job.writing=false
-  }).catch(e=>{if(job===downloadJob)clearDownload(writeFailure(e))})
+  }).catch(e=>{connectionLog.error('rx write',e);if(job===downloadJob)clearDownload(writeFailure(e))})
 }
 
 // Range mode: one independent reader and credit window per connection.
@@ -358,7 +359,7 @@ function rangeSend(link,job,complete,failed){
     }
     try{
       r.worker=new Worker(rangeScript,{name:'portal-reader-'+path.id})
-      r.worker.onerror=e=>{e.preventDefault();fallback()}
+      r.worker.onerror=e=>{connectionLog.error('reader worker',e.error);e.preventDefault();fallback()}
       r.worker.onmessageerror=fallback
       r.worker.onmessage=({data})=>ready(r,data.index,data.frames)
       r.worker.postMessage({file:job.file,token:job.token})
@@ -464,5 +465,5 @@ function rangeReceive(job,data,lane){
     watchWeb(job)
     if(job.meter)showMeter(job.meter,job)
     ack()
-  }).catch(e=>{if(job===downloadJob)clearDownload(writeFailure(e))})
+  }).catch(e=>{connectionLog.error('rx write',e);if(job===downloadJob)clearDownload(writeFailure(e))})
 }

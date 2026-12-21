@@ -112,10 +112,47 @@ const connectionLog = (() => {
     events.push('+'+((performance.now()-start)/1000).toFixed(2)+'s #'+attempt+' '+event)
     if (events.length>120) events.shift()
   }
-  function error(stage, e) {
-    const known = ['TypeError','SyntaxError','NotAllowedError','InvalidStateError','AbortError',
-      'NotSupportedError','OperationError','SecurityError','NetworkError','TimeoutError','RTCError']
-    note(stage+' failed '+(known.includes(e?.name)?e.name:'Error'))
+  const known=['TypeError','SyntaxError','ReferenceError','RangeError','NotAllowedError','InvalidStateError','AbortError',
+    'NotSupportedError','OperationError','SecurityError','NetworkError','TimeoutError','RTCError','DataCloneError',
+    'NotReadableError','NotFoundError','InvalidModificationError','NoModificationAllowedError','QuotaExceededError']
+  function error(stage,e){diagnostic(stage+' failed',e)}
+  // Only include known code locations and diagnostic categories. Console
+  // arguments, stack strings and rejection reasons may contain invitations.
+  function locationOf(stack){
+    const frame=typeof stack==='string'&&stack.match(/\/(phone|parallel|save|lan|desk|entry|ui|pair|scan|i18n|language|decoder|qr)\.js:(\d{1,7})(?::(\d{1,7}))?/)
+    return frame?' '+frame[1]+'.js:'+frame[2]+(frame[3]?':'+frame[3]:''):''
+  }
+  function diagnostic(stage,e,source='',message=''){
+    if(!$('ready')?.hidden&&$('copyTransferLog'))$('copyTransferLog').hidden=false
+    try{
+      const name=known.includes(e?.name)?e.name:stage==='console.warn'?'Warning':'Error'
+      const text=e?.message||(typeof message==='string'?message:'')
+      const category=typeof text==='string'&&[
+        [/quota|disk full/i,'quota'],[/out of memory|allocation failed/i,'memory'],
+        [/not a function/i,'not callable'],[/not defined/i,'undefined'],
+        [/cannot read propert/i,'property access'],[/permission|not allowed/i,'permission'],
+        [/failed to fetch/i,'fetch'],[/Language menu unavailable/,'language menu']
+      ].find(([pattern])=>pattern.test(text))?.[1]
+      note(stage+' '+name+(category?' '+category:'')+(locationOf(e?.stack)||locationOf(source)))
+    }catch{note(stage)}
+  }
+  window.addEventListener('error',event=>{
+    if(event.target instanceof HTMLScriptElement){
+      note('script load failed'+locationOf(event.target.src+':0'))
+    }else if(event.target===window){
+      diagnostic('JS error',event.error,event.filename+':'+event.lineno+':'+event.colno,event.message)
+    }
+  },true)
+  window.addEventListener('unhandledrejection',event=>diagnostic('JS rejection',event.reason))
+  for(const level of ['error','warn']){
+    const original=console[level]
+    console[level]=function(...args){
+      try{
+        const err=args.find(v=>v instanceof Error||v instanceof DOMException)
+        diagnostic('console.'+level,err,new Error().stack?.split('\n').slice(2).join('\n'),args[0])
+      }catch{note('console.'+level)}
+      return original.apply(console,args)
+    }
   }
   function begin(manual) {
     attempt++
@@ -144,7 +181,8 @@ const connectionLog = (() => {
   const platform = /HarmonyOS|OpenHarmony|Android|iPhone|iPad|Macintosh|Windows/i
   const info = ['Portal · '+($('go')?'join':'host')+' · '+started,
     (ua.match(platform)?.[0]||'unknown')+' '+(ua.match(browser)||['unknown']).join(' '),
-    'secure='+window.isSecureContext+' webrtc='+!!window.RTCPeerConnection].join('\n')
+    'secure='+window.isSecureContext+' webrtc='+!!window.RTCPeerConnection,
+    'picker='+!!window.showSaveFilePicker+' opfs='+!!navigator.storage?.getDirectory+' share='+!!navigator.share+' canShare='+!!navigator.canShare].join('\n')
   const panel=$('logPanel')
   const text=$('logText')
   let trigger
@@ -161,7 +199,7 @@ const connectionLog = (() => {
     taps=0
     copy($('hostname'))
   })
-  for(const button of [$('copyLog'),$('copyJoinLog')]){
+  for(const button of [$('copyLog'),$('copyJoinLog'),$('copyTransferLog')]){
     if(button)button.onclick=()=>copy(button)
   }
   async function copy(button){
