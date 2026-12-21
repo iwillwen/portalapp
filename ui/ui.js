@@ -63,7 +63,7 @@ function renderFolder(files, download) {
     name.dir = 'auto'
     name.title = file.name
     const source=lanHosts?(computer?tr('电脑'):tr('手机')):(computer?tr('对方'):tr('本机'))
-    details.append(name, element('small', source + ' · ' + bytes(file.size) + (computer && file.done ? tr(' · 已传输') : '')))
+    details.append(name, element('small', source + ' · ' + bytes(file.size) + (file.done ? tr(' · 已传输') : '')))
     row.append(icon('file'), details)
     if (computer) {
       const button = element('button', tr('下载'))
@@ -74,6 +74,11 @@ function renderFolder(files, download) {
       meter.className = 'meter'
       meter.hidden = true
       row.append(button, meter)
+    } else if (peerFolder && file.sending) {
+      const meter = file.sending.meter = document.createElement('span')
+      meter.className = 'meter'
+      row.append(meter)
+      showMeter(meter,file.sending,true)
     }
     list.append(row)
   }
@@ -82,7 +87,9 @@ function progress(el, title, file) {
   const bar = document.createElement('progress')
   bar.max = file.size || 1
   bar.value = file.bytes
-  el.append(element('small', title + ' · ' + file.name + ' · ' + bytes(file.bytes)), bar)
+  const percent=file.size?Math.floor(file.bytes/file.size*100):0
+  bar.setAttribute('aria-label',tr('发送中'))
+  el.append(element('small', tr('发送中')+' '+percent+'% · '+title+' · '+file.name+' · '+bytes(file.bytes)+' / '+bytes(file.size)),bar)
 }
 
 // Only explicit Wi-Fi reports count. effectiveType describes speed, not transport.

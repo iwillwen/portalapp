@@ -405,10 +405,30 @@ impl Desk {
                 let percent = p["bytes"].as_f64().unwrap_or(0.)
                     / p["size"].as_f64().unwrap_or(1.).max(1.)
                     * 100.;
-                list = list.child(caption(format!(
-                    "{label}  {:.0}%  {name}",
-                    percent.min(100.)
-                )))
+                let fraction = (percent / 100.).clamp(0., 1.) as f32;
+                list = list
+                    .child(
+                        caption(format!(
+                            "{label}  {}%  {name}",
+                            percent.min(100.).floor() as u32
+                        ))
+                        .truncate(),
+                    )
+                    .child(
+                        div()
+                            .w_full()
+                            .h(px(6.))
+                            .flex_none()
+                            .rounded_full()
+                            .bg(rgb(0xe4f5fc))
+                            .child(
+                                div()
+                                    .w(relative(fraction))
+                                    .h_full()
+                                    .rounded_full()
+                                    .bg(rgb(0x0075bb)),
+                            ),
+                    )
             }
         }
         let files = self.snapshot["files"].as_array().unwrap();

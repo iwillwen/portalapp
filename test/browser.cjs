@@ -86,6 +86,10 @@ const url=process.argv[2]||'http://127.0.0.1:18381/'
     await c.screenshot({path:'build/portal/peer-mobile.png'})
     await a.screenshot({path:'build/portal/peer-desktop.png'})
   }
+  for(const p of [a,c])await p.evaluate(()=>{
+    const poll=()=>{if(document.querySelector('#folder [data-source="phone"] progress')?.value>0)window.sentProgress=true}
+    new MutationObserver(poll).observe(document.querySelector('#folder'),{attributes:true,childList:true,subtree:true})
+  })
   await a.click('#folder button')
   await a.waitForSelector('#folder .meter progress:visible')
   assert.ok(await a.isHidden('#folder button'))
@@ -121,6 +125,12 @@ const url=process.argv[2]||'http://127.0.0.1:18381/'
   })
   assert.deepEqual(await a.evaluate(()=>window.saved),{size:f.buffer.length,valid:true})
   console.log('PASS browser RTC upload')
+  for(const p of [a,c]){
+    await p.waitForSelector('#folder [data-source="phone"] small:has-text("已传输")')
+    assert.ok(await p.evaluate(()=>window.sentProgress))
+    assert.equal(await p.locator('#folder [data-source="phone"] progress').count(),0)
+  }
+  console.log('PASS confirmed sender progress in both directions')
   a.once('dialog',d=>d.dismiss())
   await a.click('header .brand')
   assert.ok(await a.isVisible('#ready'))

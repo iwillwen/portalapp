@@ -26,17 +26,20 @@ function stopTransfers() {
   $('send').disabled = false
 }
 let httpProgress
-function showMeter(el,file) {
+function showMeter(el,file,sending=false) {
   el.hidden=!file
   if(!file)return
   if(!el.firstChild){
     const bar=document.createElement('progress')
-    bar.setAttribute('aria-label',tr('下载中'))
+    bar.setAttribute('aria-label',sending?tr('发送中'):tr('下载中'))
     el.append(document.createElement('small'),bar)
   }
   const percent=file.size?Math.min(100,Math.floor(100*file.bytes/file.size)):0
-  el.firstChild.textContent=percent+'%'
-  el.lastChild.value=percent/100
+  const shown=sending?Math.min(percent,99):percent
+  const value=shown+'%'
+  if(el.firstChild.textContent===value)return
+  el.firstChild.textContent=value
+  el.lastChild.value=shown/100
 }
 function buttons() {
   const job=downloadJob
@@ -87,6 +90,7 @@ function receiveControl(dc,event,hosts) {
       lanHosts = event.http ? hosts : undefined
       $('send').hidden = event.sendOnly===true
 
+      if(uploadJob && event.receiving?.size===uploadJob.size)uploadJob.report(event.receiving.bytes)
       active = event.phase === 'ready'
       phase(event)
       if(event.sending){
@@ -127,9 +131,27 @@ function upload(file,position) {
     const dc = channel
     let offset=0, credit=0, running=false, finished=false
     const job = uploadJob = {
+      size:file.size, confirmed:-1, blocks:0,
+      report(bytes) {
+        if(!Number.isSafeInteger(bytes)||bytes<=this.confirmed||bytes>offset)return
+        const previous=this.confirmed
+        this.confirmed=bytes
+        if(previous>=0 && Math.floor(previous*100/file.size)===Math.floor(bytes*100/file.size))return
+        $('upload').replaceChildren()
+        progress($('upload'),position,{name:file.name,size:file.size,bytes})
+      },
       fail(message) { uploadJob=undefined; reject(Error(message)) },
       done() { uploadJob=undefined; resolve() },
-      grant(n) { credit+=n; pump() }
+      grant(n) {
+        // The initial grant opens the window. Further grants acknowledge written blocks.
+        if(this.started){
+          this.blocks+=n
+          this.report(Math.min(file.size,this.blocks*16384))
+        }
+        this.started=true
+        credit+=n
+        pump()
+      }
     }
     dc.bufferedAmountLowThreshold = 256*1024
     dc.onbufferedamountlow = () => {if (uploadJob===job) pump()}
@@ -145,8 +167,6 @@ function upload(file,position) {
           credit--
           offset+=chunk.byteLength
         }
-        $('upload').replaceChildren()
-        progress($('upload'),position,{name:file.name,size:file.size,bytes:offset})
         if (offset === file.size) {
           finished=true
           command('finish')
@@ -158,6 +178,7 @@ function upload(file,position) {
         }
       } finally {running=false}
     }
+    job.report(0)
     command('upload',{name:file.name,size:file.size})
   })
 }
@@ -236,7 +257,7 @@ async function webDownload(file){
     const sink=await openSink(file.name,file.size)
     if(job!==downloadJob)return sink.cancel()
     job.sink=sink
-    command('download',{id:file.id})
+    command('download',{id:file.id,receipt:true})
     watchWeb(job)
   }catch(e){
     if(job===downloadJob)clearDownload(e.name==='AbortError'?'':e.message)
@@ -271,6 +292,7 @@ function webEnd(event){
     if(job!==downloadJob)return result?.remove()
     clearTimeout(job.timer)
     downloadJob=undefined
+    if(event.receipt===true)command('received',{id:job.id})
     if(result)savedFile={...result,id:job.id}
     else toast(tr('文件已保存'))
     buttons()
@@ -301,7 +323,16 @@ function openPeerFolder(dc,disconnect){
     buttons()
   }
   refresh()
+  function finishOutput(done){
+    const job=output
+    clearTimeout(job.timer)
+    output=null
+    delete job.info.sending
+    job.info.done=done
+    refresh()
+  }
   peerFolder={release(){
+    clearTimeout(output?.timer)
     output=null
     local.clear()
     dc.onmessage=dc.onbufferedamountlow=null
@@ -320,7 +351,7 @@ function openPeerFolder(dc,disconnect){
   const live=()=>channel===dc && dc.readyState==='open'
   async function pump(){
     const job=output
-    if(!job||job.busy)return
+    if(!job||job.busy||job.ending)return
     job.busy=true
     try{
       while(job.credit && job.pos<job.file.size && dc.bufferedAmount<524288){
@@ -331,20 +362,28 @@ function openPeerFolder(dc,disconnect){
         job.pos+=data.byteLength
         job.credit--
       }
-      $('upload').replaceChildren()
-      if(job.pos===job.file.size){
-        command('webEnd',{id:job.id})
-        output=null
-      }else progress($('upload'),tr('发送中'),{name:job.file.name,size:job.file.size,bytes:job.pos})
+      if(job.pos===job.size){
+        job.ending=true
+        command('webEnd',{id:job.id,receipt:job.receipt})
+        // Older receivers acknowledge writes but have no final close notification.
+        if(!job.receipt && !job.size)finishOutput(true)
+      }
     }catch{
       if(live()&&job===output){
-        output=null
-        $('upload').replaceChildren()
+        finishOutput(false)
         command('downloadError',{id:job.id})
       }
     }finally{job.busy=false}
   }
   dc.bufferedAmountLowThreshold=262144
+  function watchOutput(job){
+    clearTimeout(job.timer)
+    job.timer=setTimeout(()=>{
+      if(output!==job||!live())return
+      finishOutput(false)
+      command('downloadError',{id:job.id})
+    },60000)
+  }
   dc.onbufferedamountlow=pump
   dc.onmessage=({data})=>{
     if(!live())return
@@ -367,15 +406,30 @@ function openPeerFolder(dc,disconnect){
         case 'download':{
           const file=local.get(m.id)
           if(!file||output)return command('downloadError',{id:m.id})
-          output={file,id:m.id,pos:0,credit:8}
+          const info=list.find(f=>f.id===m.id)
+          info.done=false
+          output=info.sending={file,info,id:m.id,size:file.size,pos:0,bytes:0,credit:8,receipt:m.receipt===true}
+          refresh()
+          watchOutput(output)
           pump()
           break
         }
         case 'credit':
-          if(output&&output.id===m.id&&output.credit<8){output.credit++;pump()}
+          // Each credit follows a completed sink.write, not a local dc.send.
+          if(output&&output.id===m.id&&output.credit<8){
+            output.credit++
+            output.bytes=Math.min(output.size,output.bytes+16384)
+            showMeter(output.meter,output,true)
+            watchOutput(output)
+            if(!output.receipt && output.ending && output.credit===8)finishOutput(true)
+            else pump()
+          }
+          break
+        case 'received':
+          if(output?.id===m.id&&output?.ending&&output.receipt&&output.credit===8)finishOutput(true)
           break
         case 'abortDownload':
-          if(output?.id===m.id){output=null;$('upload').replaceChildren()}
+          if(output&&output.id===m.id)finishOutput(false)
           break
         case 'downloadError':
           if(downloadJob?.id===m.id)clearDownload(tr('文件暂不可用'))
