@@ -50,7 +50,9 @@ Portal 官网提供网页，并交换短期有效的加密配对消息。**文�
 
 [查看配对流程图、传输方式和常见问题 →](docs/how-it-works.zh-CN.md)
 
-## 在终端或 AI Agent 中使用
+## 开发者指南
+
+### CLI · 在终端或 AI Agent 中收发文件
 
 在 **Apple Silicon Mac** 或 **Windows x64** 电脑上安装 **Node.js 22.12+**，然后运行以下命令，开启双向会话。
 
@@ -59,11 +61,46 @@ npm install -g https://portalapp.link/getportalapp-cli-0.6.2.tgz
 portal-cli start --qr --receive-dir ./inbox
 ```
 
-用手机扫码，核对配对码后，在终端输入 `allow 1234`，把 `1234` 换成实际显示的数字。输入 `share report.pdf` 分享文件，输入 `list` 查看清单，再用 `download <文件 ID>` 把选中的文件保存到 `./inbox`。
+用手机扫码，或在另一台电脑上运行 `portal-cli join ABCD2345`，将示例 ID 换成实际连接 ID。核对两端的四位配对码后，在创建会话的终端输入 `allow 1234`，将数字换成实际配对码。
 
-[复制给本机 Agent 的指令](https://portalapp.link/cli) · [CLI 使用说明](CLI.md) · [TypeScript SDK](packages/sdk/README.md)
+| 会话内命令 | 用途 |
+| --- | --- |
+| `share report.pdf` | 共享文件，供对方下载。 |
+| `list` | 查看共享文件及其 ID。 |
+| `download <文件 ID>` | 将选中的文件保存到接收目录。 |
+| `close` | 结束会话。 |
 
-## 本地开发
+本地 Agent 可以给 `start` 或 `join` 加上 `--json`，保持标准输入打开。每行写入一条命令，例如 `{"command":"list"}`，再从标准输出读取事件。
+
+[CLI 使用说明](CLI.md) · [复制给本机 Agent 的指令](https://portalapp.link/cli)
+
+### TypeScript SDK · 在网页中集成互传
+
+用 SDK 可以自定义配对界面和文件列表。请通过 HTTPS 提供网页，并将[同源信令代理](services/signaling/proxy-example.mjs)挂载到 `/pair`。
+
+```sh
+npm install https://portalapp.link/getportalapp-sdk-0.1.1.tgz
+```
+
+```ts
+import { Portal } from '@getportalapp/sdk'
+
+async function joinAndShare(invite: string, file: File, showCode: (code: string) => void) {
+  const portal = new Portal({ signaling: '/pair' })
+  const session = await portal.join(invite)
+  session.on('pending', ({ code }) => showCode(code))
+  if (session.code) showCode(session.code)
+  await session.ready()
+  session.share([file])
+  return session
+}
+```
+
+传入连接 ID 或邀请链接、用户选中的文件，以及显示配对码的函数。对方下载期间请保持会话打开，结束后调用 `session.close()`。
+
+[SDK 接入与下载示例](PORTAL-SDK.md)
+
+## 自托管（Self-hosted）
 
 [网页端](apps/web)使用 React 和 TypeScript，[桌面端](apps/desktop)使用 Rust 和 GPUI。[配对服务](services/signaling)运行在 Cloudflare Pages 上，使用 D1 存储短期消息。
 

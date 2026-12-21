@@ -50,7 +50,9 @@ Portal's public site serves the web app and exchanges short-lived, encrypted pai
 
 [See the pairing diagram, transfer paths, and troubleshooting guide →](docs/how-it-works.md)
 
-## From a terminal or AI agent
+## For developers
+
+### CLI for terminals and AI agents
 
 Start a two-way session on **macOS Apple Silicon** or **Windows x64** with **Node.js 22.12+**.
 
@@ -59,11 +61,46 @@ npm install -g https://portalapp.link/getportalapp-cli-0.6.2.tgz
 portal-cli start --qr --receive-dir ./inbox
 ```
 
-Scan the QR code. Check the pairing code before typing `allow 1234` with the actual digits. Use `share report.pdf` to offer a file, `list` to see available files, and `download <file-id>` to save one to `./inbox`.
+Scan the QR code with a phone, or run `portal-cli join ABCD2345` on a second computer using the actual invitation ID. Compare the four digits on both devices before entering `allow 1234` on the host with the matching code.
 
-[Copy instructions for a local agent](https://portalapp.link/cli) · [CLI commands and JSON Lines](packages/cli/README.md) · [TypeScript SDK](packages/sdk/README.md)
+| In the session | What it does |
+| --- | --- |
+| `share report.pdf` | Make a file available to the other device. |
+| `list` | Show shared files and their IDs. |
+| `download <file-id>` | Save a selected file to the receiving directory. |
+| `close` | End the session. |
 
-## For developers
+For a local agent, add `--json` to `start` or `join` and keep stdin open. Send one command per line, such as `{"command":"list"}`, and read events from stdout.
+
+[CLI reference](packages/cli/README.md) · [Agent instructions](https://portalapp.link/cli)
+
+### TypeScript SDK for web apps
+
+Use the SDK to build your own pairing screen and file list. Serve your app over HTTPS and mount the [same-origin signaling proxy](services/signaling/proxy-example.mjs) at `/pair`.
+
+```sh
+npm install https://portalapp.link/getportalapp-sdk-0.1.1.tgz
+```
+
+```ts
+import { Portal } from '@getportalapp/sdk'
+
+async function joinAndShare(invite: string, file: File, showCode: (code: string) => void) {
+  const portal = new Portal({ signaling: '/pair' })
+  const session = await portal.join(invite)
+  session.on('pending', ({ code }) => showCode(code))
+  if (session.code) showCode(session.code)
+  await session.ready()
+  session.share([file])
+  return session
+}
+```
+
+Pass the invitation ID or link, a file chosen by the user, and a function that displays the pairing code. Keep the session open while the peer downloads. Call `session.close()` when finished.
+
+[SDK guide and download examples](packages/sdk/README.md)
+
+## Self-hosted Portal
 
 The [web client](apps/web) uses React and TypeScript. The [desktop app](apps/desktop) uses Rust and GPUI. The [pairing service](services/signaling) runs on Cloudflare Pages with D1.
 
