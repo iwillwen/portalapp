@@ -23,6 +23,7 @@ function guide() {
   let retryOnReturn = true
   let offerText = invitation
   let retryKey = ''
+  let answeredId = ''
   let resolving = false
   let expires = 0
   let link: Link | undefined
@@ -77,8 +78,12 @@ function guide() {
             const next = await mail('get')
             const [token, id, ...extra] = next.split('!')
             if (extra.length || !/^[A-Z2-9]{8}$/.test(id) || Pair.unpack(token, 'offer').native) throw Error()
+            if (id === answeredId) {
+              if (i >= 9) throw Error()
+              await new Promise((resolve) => setTimeout(resolve, 500))
+              continue
+            }
             offerText = next
-            retryKey = ''
             break
           } catch (e) {
             if (!(e instanceof Error && 'status' in e && e.status === 404) || i >= 9) throw e
@@ -162,7 +167,9 @@ function guide() {
             if (!['pending', 'ready'].includes(event.phase)) throw Error()
             event.http = offer.native
             if (current.phase !== event.phase) connectionLog.note('pairing ' + event.phase)
-            if (!current.phase) offerText = ''
+            if (!current.phase) {
+              offerText = retryKey = answeredId = ''
+            }
             if (event.phase === 'ready' && current.phase !== 'ready') {
               if (offer.native && typeof event.reconnect === 'string' && event.reconnect.startsWith('1~')) {
                 offerText = event.reconnect
@@ -215,8 +222,11 @@ function guide() {
           a.remove()
         }
       } else {
-        const send = await Exchange.open(offerText.split('!')[1])
+        const id = offerText.split('!')[1]
+        const send = await Exchange.open(id)
+        if (link !== current) return
         await send('answer', 'reply~' + reply)
+        if (link === current && !current.phase && retryKey) answeredId = id
       }
     } catch (e) {
       if (link === current) connectionLog.error('answer', e)

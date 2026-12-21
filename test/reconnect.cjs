@@ -31,6 +31,34 @@ const base=process.argv[2]||'http://127.0.0.1:18831/'
     assert.equal(await join.locator('#folder .file').count(),0)
   }
   await approve()
+  // Consume an answer, then fail ICE before the first pairing state arrives.
+  await host.evaluate(()=>{
+    const proto=RTCPeerConnection.prototype
+    const original=proto.setRemoteDescription
+    proto.setRemoteDescription=function(desc){
+      if(desc.type!=='answer')return original.call(this,desc)
+      proto.setRemoteDescription=original
+      window.failedAnswer=true
+      Object.defineProperty(this,'connectionState',{value:'failed'})
+      this.dispatchEvent(new Event('connectionstatechange'))
+      return Promise.resolve()
+    }
+  })
+  await join.click('#end')
+  await join.click('#disconnect-confirm')
+  await join.waitForSelector('#idle:visible')
+  await join.click('#go')
+  await host.waitForFunction(()=>window.failedAnswer)
+  await host.waitForSelector('#code:visible')
+  await join.evaluate(()=>{
+    const pc=window.peers.at(-1)
+    Object.defineProperty(pc,'connectionState',{value:'failed'})
+    pc.dispatchEvent(new Event('connectionstatechange'))
+  })
+  await join.waitForSelector('#idle:visible')
+  await join.click('#go')
+  await approve()
+  console.log('PASS',engine.name(),'fresh invitation after failed ICE, new approval')
   for(const page of [join,host,null]){
     await host.setInputFiles('#files',{name:'before.txt',mimeType:'text/plain',buffer:Buffer.from('test')})
     await join.waitForSelector('#folder .file')

@@ -16,7 +16,7 @@ type Session = {
   mail?: Awaited<ReturnType<typeof Exchange.open>>
 }
 let session: Session | null
-let deferredRetry: string | undefined
+let deferredRetry: { key: string; until: number } | undefined
 function show(id: string) {
   for (const section of document.querySelectorAll<HTMLElement>('main > section'))
     section.hidden = section.id !== id
@@ -51,9 +51,10 @@ function reset(message: string, failure = false) {
   $('time').textContent = message
   $('renew').hidden = false
 }
-async function invite(event?: Event, retryKey?: string) {
-  retryKey ??= deferredRetry
-  deferredRetry = retryKey
+async function invite(event?: Event, retryKey?: string, refreshed = false) {
+  if (retryKey) deferredRetry = { key: retryKey, until: Date.now() + 300000 }
+  if (deferredRetry && Date.now() >= deferredRetry.until) deferredRetry = undefined
+  const retry = deferredRetry
   if (!navigator.onLine) return reset(tr('当前离线，联网后可创建新连接。'))
   reset(tr('正在生成连接 ID…'))
   $('renew').hidden = true
@@ -64,11 +65,21 @@ async function invite(event?: Event, retryKey?: string) {
     const dc = (s.dc = pc.createDataChannel('portal-v1', { ordered: true, protocol: 'portal-rtc-v1' }))
     connectionLog.monitor(pc, () => session === s)
     connectionLog.channel(dc, () => session === s)
+    function failed(message: string) {
+      if (session !== s) return
+      // An answered invitation is single-use. Replace it once automatically;
+      // a manual refresh can continue the same five-minute reconnect window.
+      if (retry && !s.mail && !s.connected && !refreshed && Date.now() < retry.until) {
+        connectionLog.note('refresh after failed reconnect')
+        return void invite(undefined, undefined, true)
+      }
+      reset(message, true)
+    }
     pc.addEventListener('connectionstatechange', () => {
       if (pc.connectionState === 'failed' && peerFolder?.primary === dc)
         return peerFolder.primaryFailed()
       if (session === s && pc.connectionState === 'failed')
-        reset(tr('请确认双方在同一局域网，并允许访问本地网络。'), true)
+        failed(tr('请确认双方在同一局域网，并允许访问本地网络。'))
     })
     dc.binaryType = 'arraybuffer'
     await pc.setLocalDescription(await pc.createOffer())
@@ -80,9 +91,8 @@ async function invite(event?: Event, retryKey?: string) {
     if (s !== session) return mail('cancel').catch(() => {})
     // Let the last approved tab retrieve the fresh invitation over a separate,
     // short-lived encrypted mailbox. The normal eight-digit ID remains usable.
-    if (retryKey) {
-      const key = retryKey
-      deferredRetry = undefined
+    if (retry) {
+      const { key } = retry
       void (async () => {
         const retryMail = await Exchange.open(key, true)
         if (s !== session) return
@@ -129,7 +139,9 @@ async function invite(event?: Event, retryKey?: string) {
       if (session === s) pair(s)
     }
     dc.onclose = () => {
-      if (session === s) reset(tr('连接已结束'), !s.connected)
+      if (session !== s) return
+      if (!s.connected) failed(tr('连接已结束'))
+      else reset(tr('连接已结束'))
     }
     async function poll() {
       try {
@@ -151,13 +163,13 @@ async function invite(event?: Event, retryKey?: string) {
           connectionLog.note(
             'connection timeout ice=' + pc.iceConnectionState + ' state=' + pc.connectionState,
           )
-          reset(tr('请确认双方在同一局域网，并允许访问本地网络。'), true)
+          failed(tr('请确认双方在同一局域网，并允许访问本地网络。'))
         }, 20000)
         await pc.setRemoteDescription(Pair.unpack(answer, 'answer').description)
       } catch (e) {
         if (session !== s) return
         connectionLog.error(s.mail ? 'take' : 'remote answer', e)
-        reset(tr('连接 ID 已失效，请重新生成。'), true)
+        failed(tr('连接 ID 已失效，请重新生成。'))
       }
     }
     poll()
@@ -199,6 +211,7 @@ $('join').onsubmit = async (e) => {
   }
 }
 function pair(s: Session) {
+  deferredRetry = undefined
   s.connected = true
   if ($('scanner').open) $('scanner').close()
   clearTimeout(s.timer)
