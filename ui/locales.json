@@ -92,6 +92,7 @@
   "请在发起端确认": ["Confirm on the other device", "請在發起端確認", "相手の端末で確認してください", "상대 기기에서 확인하세요", "Am anderen Gerät bestätigen", "Confirmez sur l’autre appareil", "Подтвердите на другом устройстве"],
   "两边配对码一致后，点击「允许连接」。": ["If the codes match, select Allow.", "兩邊配對碼一致後，點選「允許連線」。", "コードが一致したら「許可」を選択します。", "코드가 일치하면 허용을 누르세요.", "Bei gleichen Codes „Zulassen“ wählen.", "Si les codes correspondent, choisissez « Autoriser ».", "Если коды совпадают, нажмите «Разрешить»."],
   "取消请求": ["Cancel request", "取消請求", "リクエストを取り消す", "요청 취소", "Anfrage abbrechen", "Annuler la demande", "Отменить запрос"],
+  "复制连接日志": ["Copy connection log", "複製連線日誌", "接続ログをコピー", "연결 로그 복사", "Verbindungsprotokoll kopieren", "Copier le journal de connexion", "Скопировать журнал подключения"],
   "连接日志": ["Connection log", "連線日誌", "接続ログ", "연결 로그", "Verbindungsprotokoll", "Journal de connexion", "Журнал подключения"],
   "浏览器未允许自动复制，请长按下方文字全选复制。": ["Touch and hold the text below to select and copy it.", "瀏覽器未允許自動複製，請長按下方文字全選複製。", "下のテキストを長押ししてすべてコピーしてください。", "아래 텍스트를 길게 눌러 전체 선택 후 복사하세요.", "Text unten gedrückt halten, auswählen und kopieren.", "Appuyez longuement sur le texte pour le sélectionner et le copier.", "Нажмите и удерживайте текст, чтобы выделить и скопировать его."],
   "保存文件": ["Save file", "儲存檔案", "ファイルを保存", "파일 저장", "Datei speichern", "Enregistrer le fichier", "Сохранить файл"],

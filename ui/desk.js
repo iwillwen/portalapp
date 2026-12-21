@@ -20,20 +20,27 @@ function stop(){
   if(old.dc && old.dc===channel)stopTransfers()
   document.body.className='portal'
 }
-function reset(message){
+function reset(message,failure=false){
+  $('copyLog').hidden=!failure
   stop()
   show('home')
   $('invite').hidden=$('code').hidden=true
   $('time').textContent=message
   $('renew').hidden=false
 }
-async function invite(){
+async function invite(event){
   reset(tr('正在生成连接 ID…'))
   $('renew').hidden=true
+  connectionLog.begin(event?.type==='click')
   const s=session={}
   try{
     const pc=s.pc=new RTCPeerConnection({iceServers:[]})
     const dc=s.dc=pc.createDataChannel('portal-v1',{ordered:true,protocol:'portal-rtc-v1'})
+    connectionLog.monitor(pc,()=>session===s)
+    connectionLog.channel(dc,()=>session===s)
+    pc.addEventListener('connectionstatechange',()=>{
+      if(session===s && pc.connectionState==='failed')reset(tr('请确认双方在同一局域网，并允许访问本地网络。'),true)
+    })
     dc.binaryType='arraybuffer'
     await pc.setLocalDescription(await pc.createOffer())
     await Pair.gather(pc)
@@ -62,7 +69,7 @@ async function invite(){
     tick()
     s.tick=setInterval(tick,1000)
     dc.onopen=()=>{if(session===s)pair(s)}
-    dc.onclose=()=>{if(session===s)reset(tr('连接已结束'))}
+    dc.onclose=()=>{if(session===s)reset(tr('连接已结束'),!s.connected)}
     async function poll(){
       try{
         const answer=await mail('take')
@@ -72,18 +79,30 @@ async function invite(){
         clearInterval(s.tick)
         $('time').textContent=tr('正在建立端到端连接…')
         $('code').hidden=$('invite').hidden=true
-        s.timer=setTimeout(()=>reset(tr('请确认双方在同一局域网，并允许访问本地网络。')),20000)
+        connectionLog.note('answer received')
+        s.timer=setTimeout(()=>{
+          connectionLog.note('connection timeout ice='+pc.iceConnectionState+' state='+pc.connectionState)
+          reset(tr('请确认双方在同一局域网，并允许访问本地网络。'),true)
+        },20000)
         await pc.setRemoteDescription(Pair.unpack(answer,'answer').description)
-      }catch{if(session===s)reset(tr('连接 ID 已失效，请重新生成。'))}
+      }catch(e){
+        if(session!==s)return
+        connectionLog.error(s.mail?'take':'remote answer',e)
+        reset(tr('连接 ID 已失效，请重新生成。'),true)
+      }
     }
     poll()
   }catch(e){
-    if(s===session)reset(e.status===429||e.message===tr('没有可用的局域网地址，请检查网络权限。')?e.message:tr('无法生成连接 ID，请检查网络与浏览器权限。'))
+    if(s!==session)return
+    connectionLog.error('invite',e)
+    reset(e.status===429||e.message===tr('没有可用的局域网地址，请检查网络权限。')?e.message:tr('无法生成连接 ID，请检查网络与浏览器权限。'),true)
   }
 }
 $('renew').onclick=invite
 $('join').onsubmit=async e=>{
   e.preventDefault()
+  $('copyJoinLog').hidden=true
+  connectionLog.note('join by ID')
   $('submit').disabled=true
   $('error').textContent=''
   try{
@@ -96,12 +115,15 @@ $('join').onsubmit=async e=>{
     url.hash=offer+'!'+id
     stop()
     location.assign(url.href)
-  }catch{
+  }catch(e){
+    connectionLog.error('join',e)
+    $('copyJoinLog').hidden=false
     $('error').textContent=tr('请检查对方的 8 位连接 ID，或请对方重新生成。')
     $('submit').disabled=false
   }
 }
 function pair(s){
+  s.connected=true
   if($('scanner').open)$('scanner').close()
   clearTimeout(s.timer)
   const dc=s.dc

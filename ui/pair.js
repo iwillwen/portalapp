@@ -76,6 +76,7 @@ const Exchange=(()=>{
         payload.envelope=hex(iv)+hex(await crypto.subtle.encrypt({name:'AES-GCM',iv},key,text.encode(value)))
       }
       const r=await fetch(url,{method:'POST',redirect:'error',credentials:'omit',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),keepalive:op==='cancel'})
+      if(!r.ok)connectionLog.note('pair '+op+' HTTP '+r.status)
       if(r.status===429)throw Object.assign(Error(tr('配对请求过多，请稍后重试。')),{status:429})
       if(!r.ok)throw Error(tr('连接 ID 已失效或已被使用，请重新生成。'))
       const data=await r.json()

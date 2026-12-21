@@ -135,6 +135,7 @@
         <canvas id="invite" aria-label="本机邀请二维码" hidden></canvas>
         <small id="time" aria-live="off">正在生成连接 ID…</small>
         <button id="code" type="button" aria-label="复制本机连接 ID" hidden></button>
+        <button id="copyLog" type="button" class="text" data-icon="copy" hidden>复制连接日志</button>
         <button id="renew" class="text" type="button" hidden>重新生成</button>
       </div>
     </div>
@@ -144,6 +145,7 @@
       <button class="primary" id="submit">连接</button>
     </form>
     <p id="error" role="alert"></p>
+    <button id="copyJoinLog" type="button" class="text" data-icon="copy" hidden>复制连接日志</button>
   </section>
   <section id="confirm" class="center" hidden>
     <div class="badge" data-icon="monitor"></div><h1>允许连接这台设备？</h1>

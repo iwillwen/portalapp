@@ -18,3 +18,11 @@
     <div id="folder" aria-label="共享文件夹"></div>
     <p class="notice">传输期间请保持此页面打开。断开后共享文件夹会清空。</p>
   </section>
+<div id="logPanel" role="dialog" aria-labelledby="logTitle" hidden>
+  <div>
+    <strong id="logTitle">连接日志</strong>
+    <p>浏览器未允许自动复制，请长按下方文字全选复制。</p>
+    <textarea id="logText" readonly aria-label="连接日志" spellcheck="false"></textarea>
+    <button type="button" id="closeLog">关闭</button>
+  </div>
+</div>

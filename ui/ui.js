@@ -84,3 +84,95 @@ function progress(el, title, file) {
   bar.value = file.bytes
   el.append(element('small', title + ' · ' + file.name + ' · ' + bytes(file.bytes)), bar)
 }
+
+// Only explicit Wi-Fi reports count. effectiveType describes speed, not transport.
+function networkType() {
+  if (navigator.onLine === false) return 'offline'
+  const type = navigator.connection?.type
+  if (type === 'wifi' || type === 'cellular') return type
+  if (type === 'none') return 'offline'
+  return 'unknown'
+}
+
+// Keep a bounded, in-memory timeline. Never pass free-form errors, URLs,
+// clipboard contents, SDP, candidate addresses or peer messages to this log.
+const connectionLog = (() => {
+  const start = performance.now()
+  const started = new Date().toISOString()
+  const events = []
+  let attempt = 0
+  function note(event) {
+    events.push('+'+((performance.now()-start)/1000).toFixed(2)+'s #'+attempt+' '+event)
+    if (events.length>120) events.shift()
+  }
+  function error(stage, e) {
+    const known = ['TypeError','SyntaxError','NotAllowedError','InvalidStateError','AbortError',
+      'NotSupportedError','OperationError','SecurityError','NetworkError','TimeoutError','RTCError']
+    note(stage+' failed '+(known.includes(e?.name)?e.name:'Error'))
+  }
+  function begin(manual) {
+    attempt++
+    note((manual?'manual':'auto')+' network='+networkType())
+  }
+  function monitor(pc,live) {
+    const record = message => { if (live()) note(message) }
+    for (const [event,key] of [['iceconnectionstatechange','iceConnectionState'],
+      ['icegatheringstatechange','iceGatheringState'],['connectionstatechange','connectionState']]) {
+      pc.addEventListener(event,()=>record(key+'='+pc[key]))
+    }
+    pc.addEventListener('icecandidateerror',e=>record('ice error '+Number(e.errorCode)))
+    let candidates=0
+    pc.addEventListener('icecandidate',e=>{
+      if (e.candidate) candidates++
+      else record('local candidates='+candidates)
+    })
+  }
+  function channel(dc,live) {
+    const record = message => { if (live()) note(message) }
+    dc.addEventListener('open',()=>record('channel open'))
+    dc.addEventListener('error',()=>record('channel error'))
+  }
+  const ua = navigator.userAgent
+  const browser = /(?:HuaweiBrowser|XLook|EdgA?|CriOS|Chrome|Firefox|FxiOS|Version)\/\d+/ig
+  const platform = /HarmonyOS|OpenHarmony|Android|iPhone|iPad|Macintosh|Windows/i
+  const info = ['Portal · '+($('go')?'join':'host')+' · '+started,
+    (ua.match(platform)?.[0]||'unknown')+' '+(ua.match(browser)||['unknown']).join(' '),
+    'secure='+window.isSecureContext+' webrtc='+!!window.RTCPeerConnection].join('\n')
+  const panel=$('logPanel')
+  const text=$('logText')
+  let trigger
+  $('closeLog').onclick=()=>{
+    panel.hidden=true
+    text.value=''
+    trigger?.focus()
+  }
+  let taps=0, first=0
+  $('hostname').addEventListener('click',()=>{
+    const now=performance.now()
+    if (!taps || now-first>3000) { taps=0; first=now }
+    if (++taps<5) return
+    taps=0
+    copy($('hostname'))
+  })
+  for(const button of [$('copyLog'),$('copyJoinLog')]){
+    if(button)button.onclick=()=>copy(button)
+  }
+  async function copy(button){
+    trigger=button
+    const log=[info,...events,'current network='+networkType()].join('\n')
+    try {
+      await navigator.clipboard.writeText(log)
+      toast(tr('连接日志已复制'))
+    } catch {
+      text.value=log
+      panel.hidden=false
+      text.focus()
+      text.select()
+    }
+  }
+  window.addEventListener('offline',()=>note('offline'))
+  window.addEventListener('online',()=>note('online network='+networkType()))
+  navigator.connection?.addEventListener?.('change',()=>note('network change='+networkType()))
+  document.addEventListener('visibilitychange',()=>note(document.hidden?'hidden':'visible network='+networkType()))
+  return {note,error,begin,monitor,channel}
+})()
