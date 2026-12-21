@@ -13,6 +13,10 @@
 
 支持保存对话框时，优先流式写入用户选择的文件。使用系统分享时，接收端优先使用浏览器私有文件系统（OPFS）。双方支持并行传输且文件至少为 1 MiB 时，三个 Web Worker 尝试按偏移写入同一个临时文件。如果浏览器只允许独占访问，就退回单个可写流。临时存储不可用时，最多接收 32 MiB，三个 Worker 分别组装连续区段并按顺序合并为文件。Worker 不可用时在主线程处理。接收完成后点击「分享或保存」，分享成功或断开连接时清理临时文件。浏览器两种保存能力都不支持时，建议在电脑上使用 Portal 桌面版，尤其是向手机发送大文件时。
 
+OPFS 接收前会检查浏览器估算的剩余额度。可用空间不足时停止请求，无法获取估算值时照常写入并处理写入失败。接收端并行分片的在途数据最多 2 MiB，完成位图最多 1 MiB，位图超过预算则按序流式接收。这些限制不包括浏览器内部缓存和小文件内存回退。分享直接使用 OPFS 文件句柄返回的 File。
+
+支持 Web Locks 的浏览器会为每次 OPFS 接收持有独占锁，直至分享成功或会话结束。重新打开 Portal 时仅清理未被占用的 portal-rx-UUID 目录。旧版本目录和不支持锁的浏览器创建的目录仍由原会话负责清理，以免影响其他标签页。
+
 ## 命令行发送
 
 执行 `npm install -g @getportalapp/cli` 安装，然后运行 `portal-cli send --qr -- 报告.pdf`。也可以在 [Portal CLI 官网](https://portalapp.pages.dev/cli) 点击「复制给 Agent」，把指令粘贴给本机的 AI Agent。详见 [CLI 参数、授权与示例](CLI.md)。
@@ -39,6 +43,7 @@ cargo run --release --no-default-features --bin Portal -- public
 npm ci
 node test/browser.cjs http://127.0.0.1:8317/
 QD_OPFS=1 node test/browser.cjs http://127.0.0.1:8317/
+node test/storage.cjs http://127.0.0.1:8317/
 WEBKIT=1 node test/browser.cjs http://127.0.0.1:8317/
 cargo test --release --lib discovers_other -- --ignored
 QD_RTC_MIB=8 npm run smoke

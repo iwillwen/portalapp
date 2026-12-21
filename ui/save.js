@@ -23,7 +23,7 @@ if(!sinkScript){
         parts=[]
       }
       self.postMessage({id,blob})
-    }catch{self.postMessage({id,failed:true})}
+    }catch(e){self.postMessage({id,failed:true,quota:e.name==='QuotaExceededError'})}
   }
 }
 
@@ -48,7 +48,7 @@ function sinkWorker(i){
     if(!p)return
     clearTimeout(p.timer)
     pending.delete(data.id)
-    if(data.failed)p.reject(Error())
+    if(data.failed)p.reject(data.quota?storageError():Error())
     else p.resolve(data.blob)
   }
   function call(op,fields={},transfer=[]){
@@ -95,13 +95,63 @@ async function openWritePool(handle,size){
   }
 }
 
+// Only this namespace participates in lock-based recovery. Older clients may
+// still own portal-<uuid> folders without a lock, so leave them untouched.
+const managedTemp=/^portal-rx-[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
+async function cleanAbandoned(){
+  if(!navigator.locks?.request||!navigator.storage?.getDirectory)return
+  const root=await navigator.storage.getDirectory()
+  for await(const [key,entry] of root.entries()){
+    if(entry.kind!=='directory'||!managedTemp.test(key))continue
+    await navigator.locks.request(key,{ifAvailable:true},async lock=>{
+      if(lock)await root.removeEntry(key,{recursive:true}).catch(()=>{})
+    })
+  }
+}
+const cleanupReady=sinkScript?cleanAbandoned().catch(()=>{}):null
+
+// Acquire before creating the directory. Hold the lease through the share
+// sheet, including cancelled share attempts, until the file is discarded.
+async function tempLease(){
+  const id=crypto.randomUUID()
+  if(navigator.locks?.request){
+    const key='portal-rx-'+id
+    try{
+      return await new Promise((resolve,reject)=>{
+        navigator.locks.request(key,()=>new Promise(release=>{
+          resolve({key,release})
+        })).catch(reject)
+      })
+    }catch{}
+  }
+  return {key:'portal-'+id,release(){}}
+}
+
+const memoryLimit=32*1024*1024
+function storageError(){
+  return new DOMException('Insufficient temporary storage','QuotaExceededError')
+}
+function writeFailure(error,fallback='文件写入失败'){
+  return error?.name==='QuotaExceededError'?tr('浏览器临时空间不足，请释放空间后重试。'):tr(fallback)
+}
+async function checkSpace(size){
+  // Estimates are optional and cannot reserve space. Still handle write failures.
+  let estimate
+  try{estimate=await navigator.storage.estimate()}catch{return}
+  const {quota,usage}=estimate||{}
+  if(Number.isFinite(quota)&&Number.isFinite(usage)&&size>Math.max(0,quota-usage))throw storageError()
+}
+
 // The receiver grants credits only after the previous writes have completed.
 async function openSink(name,size,parallel=false) {
   if(!Number.isSafeInteger(size)||size<0||typeof name!=='string'||!name||
     name.length>255||/[\\/\x00-\x1f]/.test(name)||/^\.{1,2}$/.test(name))throw Error(tr('无效的文件信息'))
-  let handle,root,key,writer,parts,pool
+  let handle,root,lease,writer,parts,pool
   const remove=async()=>{
-    if(root&&key)await root.removeEntry(key,{recursive:true}).catch(()=>{})
+    if(!lease)return
+    const {key,release}=lease
+    lease=null
+    try{await root.removeEntry(key,{recursive:true})}catch{}finally{release()}
   }
   if(window.showSaveFilePicker) {
     handle=await window.showSaveFilePicker({suggestedName:name})
@@ -112,17 +162,20 @@ async function openSink(name,size,parallel=false) {
     if(!navigator.canShare({files:[new File([],name)]}))
       throw Error(tr('此浏览器无法分享这种文件。'))
     try{
+      await cleanupReady
       root=await navigator.storage.getDirectory()
-      key='portal-'+crypto.randomUUID()
-      const dir=await root.getDirectoryHandle(key,{create:true})
+      await checkSpace(size)
+      lease=await tempLease()
+      const dir=await root.getDirectoryHandle(lease.key,{create:true})
       handle=await dir.getFileHandle(name,{create:true})
       if(parallel)pool=await openWritePool(handle,size)
       if(!pool)writer=await handle.createWritable()
-    }catch{
+    }catch(e){
       await remove()
+      if(e?.name==='QuotaExceededError')throw Error(writeFailure(e))
       // Some private sessions cannot open OPFS. Keep only one small file
       // for the native Share sheet. Never construct an object URL.
-      if(size>32*1024*1024)throw Error(tr('浏览器临时存储不可用，只能分享 32 MiB 以内的文件。请切换到普通窗口或使用桌面端。'))
+      if(size>memoryLimit)throw Error(tr('浏览器临时存储不可用，只能分享 32 MiB 以内的文件。请切换到普通窗口或使用桌面端。'))
       root=null
       if(parallel)pool=await openWritePool(null,size)
       parts=[]

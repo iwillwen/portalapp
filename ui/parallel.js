@@ -286,7 +286,7 @@ function stripedReceive(job,data){
       if(job.next%4===0||job.bytes===job.size)command('written',{token:job.token,n:job.next})
     }
     job.writing=false
-  }).catch(()=>{if(job===downloadJob)clearDownload(tr('文件写入失败'))})
+  }).catch(e=>{if(job===downloadJob)clearDownload(writeFailure(e))})
 }
 
 // Range mode: one independent reader and credit window per connection.
@@ -294,6 +294,14 @@ function stripedReceive(job,data){
 const framesPerRange=8
 const rangeSize=framesPerRange*payloadSize
 const rangeWindow=4
+// Bound in-flight payloads (including buffers transferred to workers) separately
+// from completion metadata. Very large files can still use ordered streaming.
+const rangeBufferLimit=2*1024*1024
+const maxBufferedRanges=Math.min(rangeWindow*3+3,Math.floor(rangeBufferLimit/rangeSize))
+const maxBitmapBytes=1024*1024
+function canBufferRanges(size){
+  return size>=parallelThreshold&&Math.ceil(size/(rangeSize*8))<=maxBitmapBytes
+}
 const rangeScript=typeof document==='undefined'?null:document.currentScript.src
 
 async function readRange(file,token,index){
@@ -438,7 +446,7 @@ function rangeReceive(job,data,lane){
   }
   let part=job.parts.get(index)
   if(!part){
-    if(job.parts.size>=rangeWindow*3+3)throw Error()
+    if(job.parts.size>=maxBufferedRanges)return clearDownload(tr('文件接收不完整'))
     part={data:new Uint8Array(length),seen:0,bytes:0}
     job.parts.set(index,part)
   }
@@ -456,5 +464,5 @@ function rangeReceive(job,data,lane){
     watchWeb(job)
     if(job.meter)showMeter(job.meter,job)
     ack()
-  }).catch(()=>{if(job===downloadJob)clearDownload(tr('文件写入失败'))})
+  }).catch(e=>{if(job===downloadJob)clearDownload(writeFailure(e))})
 }

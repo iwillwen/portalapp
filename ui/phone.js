@@ -260,11 +260,11 @@ async function webDownload(file){
   if(savedFile)return toast(tr('请先保存已接收的文件。'))
   const job=downloadJob={web:true,id:file.id,file,size:file.size,bytes:0,queue:Promise.resolve(),credit:8,cancel(){
     this.sink?.cancel()
-    if(channel?.readyState==='open')command('abortDownload',{id:this.id})
+    if(this.requested&&channel?.readyState==='open')command('abortDownload',{id:this.id})
   }}
   buttons()
   try{
-    const parallel=channel.ranges&&file.size>=parallelThreshold&&file.size<=payloadSize*0xffffffff
+    const parallel=channel.ranges&&canBufferRanges(file.size)
     const sink=await openSink(file.name,file.size,parallel)
     if(job!==downloadJob)return sink.cancel()
     job.sink=sink
@@ -277,6 +277,7 @@ async function webDownload(file){
       }
     }
     command('download',{id:file.id,receipt:true,token:job.token,ranges:!!job.written})
+    job.requested=true
     watchWeb(job)
   }catch(e){
     if(job===downloadJob)clearDownload(e.name==='AbortError'?'':e.message)
@@ -301,7 +302,7 @@ function webChunk(data,lane){
     command('credit',{id:job.id})
     job.bytes=job.sink.bytes
     if(job.meter)showMeter(job.meter,job)
-  }).catch(()=>{if(job===downloadJob)clearDownload(tr('文件写入失败'))})
+  }).catch(e=>{if(job===downloadJob)clearDownload(writeFailure(e))})
 }
 function webEnd(event){
   const job=downloadJob
@@ -317,7 +318,7 @@ function webEnd(event){
     if(result)savedFile={...result,id:job.id}
     else toast(tr('文件已保存'))
     buttons()
-  }).catch(()=>{if(job===downloadJob)clearDownload(tr('文件接收不完整'))})
+  }).catch(e=>{if(job===downloadJob)clearDownload(writeFailure(e,'文件接收不完整'))})
 }
 
 // Browser peers share the same folder. File handles always stay on the owner.
