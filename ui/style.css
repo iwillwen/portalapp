@@ -92,6 +92,11 @@ dialog button{width:100%}
 .mobile .center{padding:36px 22px;min-height:405px;background:white}
 .mobile .transfer{margin-bottom:20px}
 .mobile .center button,.mobile .primary{width:100%;margin-top:30px;padding:14px}
+.retryActions{display:flex;width:100%;gap:10px;margin-top:30px}
+.mobile .retryActions #go,.retryActions .homeLink{flex:1;min-width:0;margin:0;padding:13px 6px;overflow-wrap:anywhere}
+.retryActions .homeLink{display:flex;align-items:center;justify-content:center;font-weight:600;color:var(--primary);text-decoration:none;border:1px solid #a7cce3;border-radius:100px}
+.retryActions .homeLink:hover{background:var(--pale)}
+.retryActions #go:disabled + .homeLink{display:none}
 .mobile footer{justify-content:center;min-height:80px;padding-bottom:env(safe-area-inset-bottom)}
 .mobile #ready{flex:1;padding:15px 18px}
 .mobile #send{margin:16px 0 0}

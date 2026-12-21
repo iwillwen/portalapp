@@ -28,8 +28,13 @@ struct AssetPath {
 }
 
 // The WeChat guide has no network or pairing scripts.
-fn wechat_guide(css: &str) -> Response {
-    Html(include_str!("../ui/wechat.html").replace("/style.css", css)).into_response()
+fn wechat_guide(prefix: &str) -> Response {
+    Html(
+        include_str!("../ui/wechat.html")
+            .replace("/style.css", &format!("{prefix}style.css"))
+            .replace("{{home}}", prefix),
+    )
+    .into_response()
 }
 
 fn page(template: &str, prefix: &str) -> Response {
@@ -48,7 +53,7 @@ fn entry() -> Router {
                         return StatusCode::NOT_FOUND.into_response();
                     }
                     if crate::is_wechat(&headers) {
-                        return wechat_guide("../style.css");
+                        return wechat_guide("../");
                     }
                     page(include_str!("../ui/entry.html"), "../")
                 },
@@ -65,7 +70,7 @@ pub fn public() -> Router {
         "/",
         get(|headers: HeaderMap| async move {
             if crate::is_wechat(&headers) {
-                return wechat_guide("./style.css");
+                return wechat_guide("./");
             }
             page(include_str!("../ui/index.html"), "./")
         }),

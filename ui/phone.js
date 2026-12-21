@@ -1,4 +1,8 @@
 let channel, uploadJob, downloadJob, list, count, active = false
+document.querySelector('header .brand').addEventListener('click',event=>{
+  if(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return
+  if(active&&!confirm(tr('断开后共享文件夹会清空。确定断开？')))event.preventDefault()
+})
 function command(op, fields = {}) {
   if (channel?.readyState !== 'open') throw Error(tr('已断开连接'))
   channel.send(JSON.stringify({op,...fields}))

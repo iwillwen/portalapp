@@ -134,6 +134,7 @@
   "配对请求已超时": ["Pairing timed out", "配對請求已超時", "ペアリングがタイムアウトしました", "페어링 시간 초과", "Zeit für Kopplung abgelaufen", "Délai de jumelage dépassé", "Время сопряжения истекло"],
   "连接已取消": ["Connection canceled", "連線已取消", "接続をキャンセルしました", "연결 취소됨", "Verbindung abgebrochen", "Connexion annulée", "Подключение отменено"],
   "连接日志已复制": ["Connection log copied", "連線日誌已複製", "接続ログをコピーしました", "연결 로그 복사됨", "Protokoll kopiert", "Journal copié", "Журнал скопирован"],
+  "返回首页": ["Home", "返回首頁", "ホームに戻る", "홈으로", "Zur Startseite", "Accueil", "На главную"],
   "重新连接": ["Reconnect", "重新連線", "再接続", "다시 연결", "Neu verbinden", "Reconnecter", "Подключиться снова"],
   "连接 ": ["Connect to ", "連線 ", "接続先 · ", "연결 대상 · ", "Verbinden mit ", "Connexion à ", "Подключение к "],
   "当前浏览器无法使用端到端传输，请用支持 WebRTC的系统浏览器打开。": ["Open in a browser that supports WebRTC.", "當前瀏覽器無法使用端到端傳輸，請用支援 WebRTC的系統瀏覽器開啟。", "WebRTC 対応のブラウザで開いてください。", "WebRTC 지원 브라우저로 여세요.", "In einem Browser mit WebRTC öffnen.", "Ouvrez dans un navigateur compatible WebRTC.", "Откройте в браузере с поддержкой WebRTC."],

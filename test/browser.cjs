@@ -120,8 +120,12 @@ const url=process.argv[2]||'http://127.0.0.1:18381/'
   })
   assert.deepEqual(await a.evaluate(()=>window.saved),{size:f.buffer.length,valid:true})
   console.log('PASS browser RTC upload')
+  a.once('dialog',d=>d.dismiss())
+  await a.click('header .brand')
+  assert.ok(await a.isVisible('#ready'))
   a.once('dialog',d=>d.accept())
-  await a.click('#end')
+  await a.click('header .brand')
+  await a.waitForSelector('#home:visible')
   await c.waitForSelector('#idle:visible')
  }catch(e){
   console.error(e.name, e.stack.split('\n').find(l=>l.includes('browser.cjs')))
