@@ -76,7 +76,7 @@ portal-cli start --qr --receive-dir ./inbox
 
 ### TypeScript SDK · 在网页中集成互传
 
-用 SDK 可以自定义配对界面和文件列表。请通过 HTTPS 提供网页，并将[同源信令代理](services/signaling/proxy-example.mjs)挂载到 `/pair`。
+用 SDK 可以自定义配对界面和文件列表。`new Portal()` 默认使用 Portal 官方信令服务 `https://portalapp.link/pair`。
 
 ```sh
 npm install https://portalapp.link/getportalapp-sdk-0.1.1.tgz
@@ -86,7 +86,7 @@ npm install https://portalapp.link/getportalapp-sdk-0.1.1.tgz
 import { Portal } from '@getportalapp/sdk'
 
 async function joinAndShare(invite: string, file: File, showCode: (code: string) => void) {
-  const portal = new Portal({ signaling: '/pair' })
+  const portal = new Portal()
   const session = await portal.join(invite)
   session.on('pending', ({ code }) => showCode(code))
   if (session.code) showCode(session.code)
@@ -99,6 +99,8 @@ async function joinAndShare(invite: string, file: File, showCode: (code: string)
 传入连接 ID 或邀请链接、用户选中的文件，以及显示配对码的函数。对方下载期间请保持会话打开，结束后调用 `session.close()`。
 
 [SDK 接入与下载示例](PORTAL-SDK.md)
+
+如果网页与官网不同源，请参阅[跨域接入说明](PORTAL-SDK.md#跨域与自托管)。
 
 ## 自托管（Self-hosted）
 

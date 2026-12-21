@@ -2,7 +2,7 @@
 
 实现状态见 [SDK 接入文档](packages/sdk/README.md) 和 [CLI 命令](CLI.md)。本地可构建 SDK 0.1.1 与 CLI 0.6.2。下文为设计与后续演进计划，实际接口以包文档为准。
 
-当前双向会话由 CLI 和 SDK 共用 TypeScript 实现，官网复用邀请、信令、分片和多路连接模块。Rust 继续提供桌面端和单向发送。手机以网页或 WebView 接入。当前仅支持逐文件下载，未开启无人值守自动接收，cancel 取消当前接收。新会话走 WebRTC，旧原生邀请走 HTTP 下载。跨域使用 [同源代理示例](services/signaling/proxy-example.mjs)。
+当前双向会话由 CLI 和 SDK 共用 TypeScript 实现，官网复用邀请、信令、分片和多路连接模块。Rust 继续提供桌面端和单向发送。手机以网页或 WebView 接入。当前仅支持逐文件下载，未开启无人值守自动接收，cancel 取消当前接收。新会话走 WebRTC，旧原生邀请走 HTTP 下载。网页跨域接入请参阅[跨域与自托管](#跨域与自托管)。
 
 ## 用户体验
 
@@ -83,12 +83,12 @@ portal-cli join ABCD2345 --json --receive-dir ./received
 
 ## @getportalapp/sdk 草案
 
-核心是无 UI 的 TypeScript 包。创建方与加入方均返回 Session，创建方额外获得 Invitation。所有事件可取消订阅。pending 和 ready 是可读取的状态，防止在异步注册监听器前错过事件。
+`new Portal()` 默认使用官方信令服务 `https://portalapp.link/pair`。核心是无 UI 的 TypeScript 包。创建方与加入方均返回 Session，创建方额外获得 Invitation。所有事件可取消订阅。pending 和 ready 是可读取的状态，防止在异步注册监听器前错过事件。
 
 ```ts
 import { Portal } from '@getportalapp/sdk'
 
-const portal = new Portal({ signaling: '/pair' })
+const portal = new Portal()
 
 // A
 const a = await portal.create()
@@ -131,3 +131,9 @@ SDK 提供状态快照和错误码，区分邀请失效、拒绝、限流、局�
 - 会话建立后双方同时发送不同内容，测试空文件、中文重名文件、超过 1 GiB 的文件，中途取消和断线。对照两端文件摘要、峰值内存、吞吐和进度事件。
 - 两端抢同一邀请、错误配对码、过期、限流、无权限、接收目录不可写和磁盘空间不足均有明确结果。拒绝前不共享清单，断开后旧链接不可复用。
 - 核对公网只有信令与静态资源请求。检查自动化输出、前端日志和代理日志中没有意外保留邀请凭据。
+
+## 跨域与自托管
+
+官方信令端点仅支持浏览器同源请求。如果网页与官网不同源，请将[同源代理](services/signaling/proxy-example.mjs)挂载在自己网站的 `/pair`，再将构造选项 `signaling` 设为 `'/pair'`。代理将加密的配对消息转发给官方服务。
+
+如果网页和信令服务均由自己托管，将 `baseURL` 设为自有站点的 HTTPS 根地址即可。SDK 会相对于该地址解析 `pair`。请勿从陌生邀请中读取信令配置。

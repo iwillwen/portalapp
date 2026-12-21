@@ -4,12 +4,12 @@ Headless TypeScript sessions for Portal. Two devices on the same LAN can share f
 
 ## Integration
 
-Install the SDK tarball or build the workspace with `npm run build:sdk`. For a third-party web app, mount [the same-origin proxy](https://github.com/iwillwen/portalapp/blob/main/services/signaling/proxy-example.mjs) at /pair. It sends only encrypted pairing messages to Portal. For self-hosting, serve Portal and its signaling endpoint on your own domain and pass its root URL as baseURL. Do not take the signaling URL from untrusted input.
+Install the SDK tarball or build the workspace with `npm run build:sdk`. By default, `new Portal()` uses `https://portalapp.link/pair` for signaling. Browser apps on other origins need the [cross-origin setup](#cross-origin-and-self-hosted-apps).
 
 ```ts
 import { Portal, type Session } from '@getportalapp/sdk'
 
-const portal = new Portal({ signaling: '/pair' })
+const portal = new Portal()
 
 // Device A
 const a = await portal.create()
@@ -62,3 +62,10 @@ The SDK accepts a WritableStream of Uint8Array or a writer with async write, clo
 - One transfer per direction runs concurrently. Larger files can use three independent peer connections with bounded reordering and acknowledgements. `session.paths` shows the current path count. The browser app's native save and OPFS adapters remain in the app.
 - `on` returns an unsubscribe function. Progress includes fileId, direction, bytes, size and transferId. Other events include pending, ready, files, sent, saved, error and closed. Call `close()` on teardown.
 - Node users can use the Portal CLI JSON interface or supply `createPeer` with a compatible WebRTC implementation. A WebView needs network, file and optional camera permissions from its host. No TURN relay or background transfer service is included.
+
+
+## Cross-origin and self-hosted apps
+
+The public signaling endpoint accepts same-origin browser requests. If your page runs on a different origin, mount the [same-origin proxy](https://github.com/iwillwen/portalapp/blob/main/services/signaling/proxy-example.mjs) at `/pair` and set `signaling` to `'/pair'` in the constructor options. The proxy forwards encrypted pairing messages to Portal.
+
+If you host both the app and signaling service, set `baseURL` to your own HTTPS root URL. The SDK resolves `pair` relative to that URL. Keep endpoint configuration under your control.

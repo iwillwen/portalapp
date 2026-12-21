@@ -76,7 +76,7 @@ For a local agent, add `--json` to `start` or `join` and keep stdin open. Send o
 
 ### TypeScript SDK for web apps
 
-Use the SDK to build your own pairing screen and file list. Serve your app over HTTPS and mount the [same-origin signaling proxy](services/signaling/proxy-example.mjs) at `/pair`.
+Use the SDK to build your own pairing screen and file list. `new Portal()` uses Portal’s default signaling service at `https://portalapp.link/pair`.
 
 ```sh
 npm install https://portalapp.link/getportalapp-sdk-0.1.1.tgz
@@ -86,7 +86,7 @@ npm install https://portalapp.link/getportalapp-sdk-0.1.1.tgz
 import { Portal } from '@getportalapp/sdk'
 
 async function joinAndShare(invite: string, file: File, showCode: (code: string) => void) {
-  const portal = new Portal({ signaling: '/pair' })
+  const portal = new Portal()
   const session = await portal.join(invite)
   session.on('pending', ({ code }) => showCode(code))
   if (session.code) showCode(session.code)
@@ -99,6 +99,8 @@ async function joinAndShare(invite: string, file: File, showCode: (code: string)
 Pass the invitation ID or link, a file chosen by the user, and a function that displays the pairing code. Keep the session open while the peer downloads. Call `session.close()` when finished.
 
 [SDK guide and download examples](packages/sdk/README.md)
+
+For browser apps on a different origin, see the [cross-origin setup](packages/sdk/README.md#cross-origin-and-self-hosted-apps).
 
 ## Self-hosted Portal
 
