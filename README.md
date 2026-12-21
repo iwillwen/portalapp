@@ -32,7 +32,13 @@ OPFS 接收前会检查浏览器估算的剩余额度。可用空间不足时停
 
 ## 开发与测试
 
-网页资源随 Rust 编译。修改二维码打包脚本时执行 `npm ci && npm run build:web`，改图标后使用安装了 librsvg 的 Mac 执行 `node scripts/brand.cjs`。
+网页使用 TypeScript 严格模式、React、TanStack Router 和 Vite。使用 Node.js 22.12+，首次拉取后先执行 `npm ci`。执行 `npm run typecheck` 检查类型，`npm run build:web` 生成 build/web。Cargo 构建会调用本地 Vite，在自己的输出目录嵌入页面、静态资源与 Worker。改图标后使用安装了 librsvg 的 Mac 执行 `node scripts/brand.cjs`。
+
+本地开发先按下文启动 Pages，再执行 `npm run dev`，Vite 默认将配对请求代理到 http://127.0.0.1:8788，可通过 PORTAL_PAIR_ORIGIN 覆盖。首页和 /s/设备名 各自持有独立的连接会话。下载页 /download 和 CLI 页 /cli 可以站内切换。微信引导保留无脚本的静态页面。
+
+### 安装到主屏幕
+
+在 HTTPS 网站首页，通过支持安装的浏览器菜单或「安装 Portal」按钮安装。iPhone 可用 Safari 分享菜单中的「添加到主屏幕」。生产构建按部署路径分别注册 Service Worker，只预缓存构建生成的静态资源。离线启动显示首页和网络提示，恢复联网后重新申请连接 ID。配对、邀请页和文件传输不写入 PWA 缓存，接收文件仍由 OPFS 或用户选择的文件处理。
 
 ```sh
 cargo test --release --locked
@@ -46,6 +52,7 @@ npm ci
 node test/browser.cjs http://127.0.0.1:8317/
 QD_OPFS=1 node test/browser.cjs http://127.0.0.1:8317/
 node test/storage.cjs http://127.0.0.1:8317/
+node test/pwa.cjs http://127.0.0.1:8317/
 WEBKIT=1 node test/browser.cjs http://127.0.0.1:8317/
 cargo test --release --lib discovers_other -- --ignored
 QD_RTC_MIB=8 npm run smoke

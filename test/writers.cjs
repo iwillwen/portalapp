@@ -7,8 +7,9 @@ const base=process.argv[2]||'http://127.0.0.1:8788/'
   const browser=await engine.launch({executablePath:process.env.QD_BROWSER})
   try{
     const page=await browser.newPage()
-    await page.route('**/desk.js',r=>r.fulfill({contentType:'text/javascript',body:''}))
+    await require('./fixture.cjs')(page,base)
     await page.goto(base)
+    await page.waitForFunction(()=>typeof openSink==='function')
     const results=await page.evaluate(async()=>{
       const Native=Worker
       const realStorage=navigator.storage

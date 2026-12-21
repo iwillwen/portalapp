@@ -6,7 +6,7 @@ const url=process.argv[2]||'http://127.0.0.1:8788/'
   const browser=await chromium.launch({executablePath:process.env.QD_BROWSER})
   try{
     const ctx=await browser.newContext({locale:'zh-CN'})
-    await ctx.route('**/desk.js',r=>r.fulfill({contentType:'text/javascript',body:''}))
+    await require('./fixture.cjs')(ctx,url)
     await ctx.addInitScript(()=>{
       window.showSaveFilePicker=undefined
       Object.defineProperty(navigator,'canShare',{value:()=>true})
@@ -17,6 +17,7 @@ const url=process.argv[2]||'http://127.0.0.1:8788/'
     const open=async()=>{
       const p=await ctx.newPage()
       await p.goto(url)
+      await p.waitForFunction(()=>typeof openSink==='function')
       await p.evaluate(()=>cleanupReady)
       return p
     }
@@ -78,7 +79,7 @@ const url=process.argv[2]||'http://127.0.0.1:8788/'
     console.log('PASS insufficient quota before download, unavailable estimate allows streaming')
     const cap=await c.evaluate(()=>{
       let cancelled=false
-      const job=downloadJob={web:true,token:1,size:rangeSize*100,parts:new Map(),written:new Uint8Array(13),cancel(){cancelled=true}}
+      const job=downloadJob={web:true,token:1,size:rangeSize*100,ranges:new Map(),written:new Uint8Array(13),cancel(){cancelled=true}}
       for(let i=0;i<=maxBufferedRanges;i++){
         const data=new ArrayBuffer(payloadSize+8)
         const view=new DataView(data)
@@ -86,7 +87,7 @@ const url=process.argv[2]||'http://127.0.0.1:8788/'
         view.setUint32(4,i*framesPerRange)
         rangeReceive(job,data,null)
       }
-      return {cancelled,peak:job.parts.size*rangeSize,normal:canBufferRanges(10*1024**3),huge:canBufferRanges(2*1024**4)}
+      return {cancelled,peak:job.ranges.size*rangeSize,normal:canBufferRanges(10*1024**3),huge:canBufferRanges(2*1024**4)}
     })
     assert.ok(cap.cancelled&&cap.peak<=2*1024**2&&cap.normal&&!cap.huge)
     console.log('PASS bounded receive window and bitmap')

@@ -1,0 +1,16 @@
+{
+  "id": "./",
+  "name": "Portal",
+  "short_name": "Portal",
+  "description": "Send files directly between devices on the same local network.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f1f5f7",
+  "theme_color": "#0075bb",
+  "icons": [
+    {"src":"./portal-192.png","sizes":"192x192","type":"image/png"},
+    {"src":"./portal-512.png","sizes":"512x512","type":"image/png"},
+    {"src":"./portal-maskable.png","sizes":"512x512","type":"image/png","purpose":"maskable"}
+  ]
+}

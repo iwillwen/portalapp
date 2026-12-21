@@ -14,7 +14,6 @@ const url=process.argv[2]||'http://127.0.0.1:18381/'
      assert.ok(!/a=candidate|ice-ufrag|file\.bin/.test(r.postData()))
    }})
    p.setDefaultTimeout(18000)
-   if(process.env.QD_LOCAL_JS)await p.route('**/save.js',r=>r.fulfill({path:'ui/save.js',contentType:'text/javascript'}))
    await p.addInitScript(opfs=>{
      if(opfs){
        window.showSaveFilePicker=undefined

@@ -60,12 +60,10 @@ const base=process.argv[2]||'http://127.0.0.1:18381/'
   await mobile.click('#scanOpen')
   await mobile.waitForSelector('#scanHint:has-text("相机不可用")')
   assert.ok(await mobile.isVisible('#scanner .lan-note'))
-  const image=async(p,other=false)=>Buffer.from(await p.evaluate(other=>{
-    const c=document.createElement('canvas')
-    if(other)PortalQR.draw(c,'https://example.org/')
-    return (other?c:document.querySelector('#invite')).toDataURL().split(',')[1]
-  },other),'base64')
-  const photo=buffer=>mobile.setInputFiles('#photo',{name:'invite.png',mimeType:'image/png',buffer})
+  const image=async(p,other=false)=>other?require('qrcode').toBuffer('https://example.org/'):Buffer.from(await p.evaluate(()=>{
+    return document.querySelector('#invite').toDataURL().split(',')[1]
+  }),'base64')
+  const photo=buffer=>mobile.setInputFiles('#scanPhoto',{name:'invite.png',mimeType:'image/png',buffer})
   await photo(await image(host,true))
   await mobile.waitForSelector('#scanHint:has-text("本站")')
   await photo(await image(mobile))

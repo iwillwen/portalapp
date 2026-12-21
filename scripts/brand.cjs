@@ -18,6 +18,8 @@ fs.writeFileSync(path.join(dir,'icon.svg'),icon)
 const render=(size,shape=icon)=>
   execFileSync('rsvg-convert',['-w',String(size)],{input:shape})
 fs.writeFileSync(path.join(dir,'portal.png'),render(192,`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1300 1300" width="1300" height="1300">${symbol(-62,-28,1)}</svg>`))
+for(const size of [192,512])fs.writeFileSync(path.join(dir,'portal-'+size+'.png'),render(size))
+fs.writeFileSync(path.join(dir,'portal-maskable.png'),render(512,icon.replace('rx="231"','rx="0"').replace(symbol(13,37,.7),symbol(157,164,.5))))
 const sizes=[16,24,32,48,64,128,256]
 const header=Buffer.alloc(6+16*sizes.length)
 header.writeUInt16LE(1,2)

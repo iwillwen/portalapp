@@ -6,8 +6,9 @@ const base=process.argv[2]||'http://127.0.0.1:8788/'
   const browser=await engine.launch({executablePath:process.env.QD_BROWSER})
   try{
     const page=await browser.newPage({locale:'zh-CN',viewport:{width:390,height:840},isMobile:true,hasTouch:true,deviceScaleFactor:2})
-    await page.route('**/desk.js',r=>r.fulfill({contentType:'text/javascript',body:''}))
+    await require('./fixture.cjs')(page,base)
     await page.goto(base)
+    await page.waitForFunction(()=>typeof openSink==='function')
     for(const colorScheme of ['light','dark']){
       await page.emulateMedia({colorScheme})
       const logo=await page.locator('.logo').screenshot()

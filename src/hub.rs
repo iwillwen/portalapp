@@ -37,10 +37,9 @@ fn wechat_guide(prefix: &str) -> Response {
     .into_response()
 }
 
-fn page(template: &str, prefix: &str) -> Response {
-    let folder = include_str!("../ui/folder.html")
-        .replace("./transfer.svg", &format!("{prefix}transfer.svg"));
-    Html(template.replace("{{folder}}", &folder)).into_response()
+fn page(prefix: &str) -> Response {
+    let shell = include_str!(concat!(env!("OUT_DIR"), "/web/index.html"));
+    Html(shell.replace("=\"./", &format!("=\"{prefix}"))).into_response()
 }
 
 fn entry() -> Router {
@@ -55,7 +54,7 @@ fn entry() -> Router {
                     if crate::is_wechat(&headers) {
                         return wechat_guide("../");
                     }
-                    page(include_str!("../ui/entry.html"), "../")
+                    page("../")
                 },
             ),
         )
@@ -65,18 +64,21 @@ fn entry() -> Router {
         )
         .route("/health", get(|| async { "ok" }))
 }
+async fn home(headers: HeaderMap) -> Response {
+    if crate::is_wechat(&headers) {
+        return wechat_guide("./");
+    }
+    page("./")
+}
 pub fn public() -> Router {
-    let site = entry().merge(crate::pair::routes()).route(
-        "/",
-        get(|headers: HeaderMap| async move {
-            if crate::is_wechat(&headers) {
-                return wechat_guide("./");
-            }
-            page(include_str!("../ui/index.html"), "./")
-        }),
-    );
+    let site = entry()
+        .merge(crate::pair::routes())
+        .route("/", get(home))
+        .route("/cli", get(|| async { page("./") }))
+        .route("/download", get(|| async { page("./") }));
     Router::new()
         .nest("/store/{store}", site.clone())
+        .route("/store/{store}/", get(home))
         .merge(site)
         .layer(axum::middleware::from_fn(protect))
 }

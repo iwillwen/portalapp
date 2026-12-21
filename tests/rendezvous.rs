@@ -26,13 +26,32 @@ async fn no_signaling_or_invite_state() {
                 .status(),
             404
         );
-        for path in [
-            "s/Lab-Mac",
-            "entry.js",
-            "decoder.js",
-            "scan.js",
-            "portal.png",
-        ] {
+        for (route, relative) in [("/", "./"), ("/s/Lab-Mac", "../")] {
+            let body = c
+                .get(format!("{base}{prefix}{route}"))
+                .send()
+                .await
+                .unwrap()
+                .text()
+                .await
+                .unwrap();
+            let script = body
+                .split_once(&format!("src=\"{relative}"))
+                .unwrap_or_else(|| panic!("{prefix}{route} {body}"))
+                .1
+                .split('"')
+                .next()
+                .unwrap();
+            assert!(script.starts_with("app-") && script.ends_with(".js"));
+            let js = c
+                .get(format!("{base}{prefix}/{script}"))
+                .send()
+                .await
+                .unwrap();
+            assert!(js.status().is_success());
+            assert_eq!(js.headers()["content-type"], "text/javascript");
+        }
+        for path in ["style.css", "portal.png", "mark.svg", "transfer.svg"] {
             assert!(
                 c.get(format!("{base}{prefix}/{path}"))
                     .send()

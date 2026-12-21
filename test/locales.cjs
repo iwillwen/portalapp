@@ -15,6 +15,7 @@ const catalog=require('../ui/locales.json')
     await p.waitForSelector('.language',{timeout:5000})
     const expected=i!==1?catalog[key][i===0?0:i-1]:key
     assert.equal(await p.getAttribute('html','lang'),locale)
+    await p.getByText(expected,{exact:false}).first().waitFor({state:'attached',timeout:5000})
     assert.ok((await p.innerText('body')).includes(expected),locale+' '+path)
     assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),locale+' overflow')
     if(path==='download'){

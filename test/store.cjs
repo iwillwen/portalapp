@@ -14,7 +14,6 @@ const size=Number(process.env.QD_RTC_MIB||2)*1024*1024+17
  await p.addInitScript(()=>{
    Object.defineProperty(navigator,'clipboard',{value:{writeText:async value=>{window.qaLog=value}}})
  })
- if(process.env.PORTAL_PREVIEW)for(const script of ['lan','phone'])await p.route('**/'+script+'.js',route=>route.fulfill({path:'ui/'+script+'.js',contentType:'text/javascript'}))
  p.setDefaultTimeout(17000)
  const errors=[]
  p.on('pageerror',e=>errors.push(e.name))
