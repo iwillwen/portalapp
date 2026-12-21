@@ -1,0 +1,39 @@
+# Portal 部署
+
+## 桌面端
+
+在 Mac 执行 `sh scripts/mac.sh`。在 Windows 上用 PowerShell 执行 `scripts/windows.ps1`。成品位于 dist。需要开机运行时，分别使用 app.portal.plist 或 register-portal.ps1，确保路径和实际安装位置一致。
+
+首次启动生成配置。修改后请从托盘退出并重启。命令行选项 `--init-config` 仅初始化配置，`--background` 仅启动托盘。
+
+| 平台 | 配置文件 |
+|---|---|
+| macOS | `~/Library/Application Support/Portal/config.json` |
+| Windows | `%LOCALAPPDATA%\Portal\config.json` |
+
+```json
+{
+  "hostname": "Studio-Mac",
+  "publicBase": "https://go.example.com/"
+}
+```
+
+hostname 使用 1 至 63 位英文字母、数字或中间的连字符。仅用于 Portal，修改后不会改系统主机名。省略 publicBase 时使用 ui/public-base.txt。PORTAL_HOSTNAME 可在受管环境中跳过配置文件，QD_PUBLIC_BASE 可单独覆盖公网地址。
+
+允许 Portal 在专用网络上访问局域网。mDNS 使用 UDP 5353 发布和发现 `_portal._tcp.local.`，不依赖内网 DNS。连接使用局域网 UDP 与动态 TCP 端口。设备间需要可以直接通信，访客隔离、跨 VLAN、防火墙或 VPN 可能阻断连接。桌面二维码带有真实的私有 IPv4 候选地址，无需手机解析 .local。纯网页配对受浏览器 ICE 候选和本地网络权限影响。
+
+## 公网入口
+
+```sh
+rustup target add x86_64-unknown-linux-musl
+CARGO_TARGET_X86_64_UNKNOWN_LINUX_MUSL_LINKER=rust-lld cargo build --release --locked --no-default-features --bin Portal --target x86_64-unknown-linux-musl
+cp target/x86_64-unknown-linux-musl/release/Portal deploy/Portal
+docker compose -f deploy/compose.yaml up -d --build
+```
+
+上述命令适用于 x86-64 服务器，其他服务器架构请调整 musl 构建目标。Docker 示例绑定 127.0.0.1:18317。直接运行 public 子命令默认绑定 127.0.0.1:8317。Caddy 独立站点及子路径的示例分别见 Caddyfile.public 和 quick-drop.caddy，按实际端口调整。公网仅需暴露 HTTPS 入口及证书签发所需端口。
+
+- 首页使用带尾斜杠的根地址。浏览器邀请和桌面邀请共享 `s/{hostname}` 页面，邀请参数在 URL 片段中。请保护完整链接及连接 ID。
+- `POST /pair` 只接受规定结构的短期消息，单次请求限 4 KiB。ID 和信令由浏览器派生索引、加密后提交。每个入口最多同时保留 1024 个等待项。到 300 秒即拒绝访问，后台每 5 秒清理过期项。发起端取回应答或主动取消时移除记录。进程重启会丢失待连接的邀请。当前部署使用单进程，多个实例需要保证配对请求落到同一实例。
+- 桌面不向公网发布主机清单或主动推送 ICE。等待扫码时每 2 秒检查一次随机应答信箱，兼容 WebKit。桌面二维码每 5 分钟刷新，设备改网后重新生成。旧版固定链接没有动态邀请参数，需重新扫码。
+- 浏览器之间没有 STUN/TURN 中继。桌面下载使用局域网 HTTP，限定已配对的对端 IP 和短期下载令牌。应在可信网络使用。不要在代理日志中捕获请求体。

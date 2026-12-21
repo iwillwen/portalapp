@@ -1,0 +1,103 @@
+const {chromium,webkit}=require('playwright')
+const assert=require('node:assert/strict')
+const {execFileSync}=require('node:child_process')
+const fs=require('node:fs')
+const base=process.argv[2],first=process.env.FIRST_INVITE,second=process.env.SECOND_INVITE
+const engine=process.env.WEBKIT?webkit:chromium
+const size=Number(process.env.QD_RTC_MIB||2)*1024*1024+17
+;(async()=>{
+ const browser=await engine.launch({executablePath:process.env.QD_BROWSER})
+ const p=await browser.newPage({viewport:{width:392,height:850},hasTouch:true,acceptDownloads:true,serviceWorkers:"block"})
+ if (engine===chromium && base.startsWith('https:')) {
+   await p.context().grantPermissions(['local-network-access'],{origin:new URL(base).origin})
+ }
+ await p.addInitScript(()=>{
+   Object.defineProperty(navigator,'clipboard',{value:{writeText:async value=>{window.qaLog=value}}})
+ })
+ if(process.env.PORTAL_PREVIEW)for(const script of ['lan','phone'])await p.route('**/'+script+'.js',route=>route.fulfill({path:'ui/'+script+'.js',contentType:'text/javascript'}))
+ p.setDefaultTimeout(17000)
+ const errors=[]
+ p.on('pageerror',e=>errors.push(e.name))
+ p.on('request',r=>{if(new URL(r.url()).pathname.includes('/rtc/'))errors.push('public signal')})
+ p.on('request',r=>{if(new URL(r.url()).hostname.endsWith('.local'))errors.push('mDNS')})
+ try{
+  const wx=await browser.newPage({userAgent:'MicroMessenger/8'})
+  await wx.goto(second)
+  assert.equal(await wx.locator('script,button,input').count(),0)
+  await wx.close()
+  await p.goto(second,{waitUntil:'commit'})
+  await p.waitForSelector('#pending:visible')
+  assert.equal(await p.locator('.digits span').count(),4)
+  assert.equal(await p.locator('#folder .file').count(),0)
+  await p.waitForSelector('#ready:visible')
+  let uploads=0
+  p.on('request',r=>{if(r.method()==='POST')uploads++})
+  await p.waitForFunction(() => document.querySelector('#fileCount').textContent==='4')
+  console.log('PASS',engine.name(),'pairing')
+  await p.setInputFiles('#files',[{name:'photo.bin',mimeType:'application/octet-stream',buffer:Buffer.alloc(2097153,42)},{name:'0.txt',mimeType:'text/plain',buffer:Buffer.alloc(0)}])
+  await p.waitForFunction(()=>document.querySelector('#fileCount').textContent==='6')
+  if (process.env.QD_PREVIEW) await p.screenshot({path:'dist/界面预览/共享文件夹.png',fullPage:true})
+  assert.equal(uploads,0)
+  console.log('PASS RTC uploads')
+  const download=async name=>{
+    const button=name==='zip'?p.locator('#zip'):p.locator('.file').filter({hasText:name}).first().locator('button')
+    const original=p.url()
+    const popup=p.waitForEvent('popup')
+    const started=popup.then(tab=>tab.waitForEvent('download',{timeout:16000}))
+    await button.click()
+    {
+      const file=await started
+      assert.ok(file.url().startsWith('http://'))
+      assert.equal(file.suggestedFilename(),name==='zip'?'Portal.zip':name)
+      const path=await file.path()
+      if(name==='zip')execFileSync('unzip',['-tq',path])
+      if(name==='large.bin'){
+        assert.equal(fs.statSync(path).size,size)
+        for await(const buf of fs.createReadStream(path))assert.ok(buf.every(v=>v===0))
+      }
+      if(name==='报告.txt')assert.equal(fs.readFileSync(path,'utf8'),'hello world')
+      if(name==='empty.txt')assert.equal(fs.statSync(path).size,0)
+    }
+    const tab=await popup
+    if(!tab.isClosed())await tab.waitForEvent('close',{timeout:5000})
+    assert.equal(p.url(),original)
+    assert.equal(p.context().pages().length,1)
+    if (name==='报告.txt') {
+      const anchor=p.locator('#direct')
+      await anchor.waitFor()
+      const [again]=await Promise.all([p.waitForEvent('download'),anchor.click()])
+      assert.equal(fs.readFileSync(await again.path(),'utf8'),'hello world')
+    }
+    console.log('PASS HTTP',name)
+  }
+  await download('报告.txt')
+  await download('empty.txt')
+  await download('large.bin')
+  await download('zip')
+  await p.evaluate(()=>{window.open=()=>null})
+  const [fallback]=await Promise.all([p.waitForEvent('download'),p.locator('.file').filter({hasText:'报告.txt'}).first().locator('button').click()])
+  assert.equal(fs.readFileSync(await fallback.path(),'utf8'),'hello world')
+  assert.equal(p.context().pages().length,1)
+  console.log('PASS popup blocked fallback')
+  for(let i=0;i<5;i++) await p.tap('#hostname')
+  await p.waitForFunction(()=>!!window.qaLog)
+  assert.ok(await p.evaluate(()=>['LAN answer','channel open','pairing pending','pairing ready','native download requested','HTTP download started'].every(s=>qaLog.includes(s))))
+  assert.ok(await p.evaluate(()=>!qaLog.match(/报告|large\.bin|photo\.bin|http:\/\/|[a-f0-9]{32}|(?:\d+\.){3}\d+|a=candidate|a=fingerprint/)))
+  console.log('PASS live connection diagnostics and redaction')
+  const expired=await p.locator('#direct').getAttribute('href')
+  p.once('dialog',dialog=>dialog.accept())
+  await p.click('#end')
+  await p.waitForSelector('#idle:visible')
+  // Check the revoked URL outside browser mixed-content policy.
+  const ended=await fetch(expired,{method:'HEAD',redirect:'manual'}).catch(()=>null)
+  assert.ok(!ended || !ended.ok)
+  await p.goto(first)
+  await p.waitForSelector('#pending:visible')
+  await p.waitForSelector('#idle:visible')
+  assert.deepEqual(errors,[])
+  console.log('PASS rejection, cleanup and no mDNS')
+ }catch(e){
+   console.error('UI:',await p.locator('#title,#message').allTextContents().catch(()=>[]),errors,e.name,e.stack?.split('\n').find(l=>l.includes('store.cjs:')))
+   process.exitCode=1
+ }finally{await browser.close()}
+})()

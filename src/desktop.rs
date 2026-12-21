@@ -1,0 +1,736 @@
+extern crate gpui_kit as gpui;
+mod identity;
+mod tray;
+use anyhow::Result;
+use gpui_kit::{
+    component::{Icon, IconName, Theme, ThemeMode, button::*, h_flex, v_flex},
+    prelude::FluentBuilder,
+    *,
+};
+use portal::{
+    env_or,
+    station::{Config, Station},
+};
+use qrcode::{Color, QrCode};
+use serde_json::Value;
+use std::{env, path::PathBuf, sync::Arc, time::Duration};
+
+struct Desk {
+    station: Station,
+    snapshot: Value,
+    status: &'static str,
+    note: String,
+    invite: Option<String>,
+    nearby: Vec<String>,
+    qr: Option<Arc<QrCode>>,
+    transfer: Arc<Image>,
+    logo: Arc<Image>,
+}
+fn caption(text: impl Into<SharedString>) -> Div {
+    div().text_sm().text_color(rgb(0x546978)).child(text.into())
+}
+fn title(text: impl Into<SharedString>) -> Div {
+    div()
+        .text_size(px(26.))
+        .font_weight(FontWeight::BOLD)
+        .child(text.into())
+}
+fn qr_image(qr: Arc<QrCode>) -> impl IntoElement {
+    let scale = (220 / (qr.width() + 8)) as f32;
+    let edge = scale * (qr.width() + 8) as f32;
+    canvas(
+        |_, _, _| (),
+        move |bounds, _, window, _| {
+            for y in 0..qr.width() {
+                for x in 0..qr.width() {
+                    if qr[(x, y)] == Color::Dark {
+                        let p = bounds.origin
+                            + point(px((x + 4) as f32 * scale), px((y + 4) as f32 * scale));
+                        window.paint_quad(fill(
+                            Bounds::new(p, size(px(scale), px(scale))),
+                            rgb(0x122332),
+                        ));
+                    }
+                }
+            }
+        },
+    )
+    .size(px(edge))
+}
+impl Desk {
+    fn new(
+        station: Station,
+        auto_close: bool,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Self {
+        window.set_window_title("Portal · 文件互传");
+        let invite = station.invite_url();
+        let qr = invite
+            .as_ref()
+            .and_then(|s| QrCode::new(s).ok())
+            .map(Arc::new);
+        let snapshot = station.view();
+        let status = station.status();
+        cx.spawn_in(window, async move |view, cx| {
+            loop {
+                cx.background_executor()
+                    .timer(Duration::from_millis(250))
+                    .await;
+                if view
+                    .update_in(cx, |this, window, cx| {
+                        let next = this.station.view();
+                        let status = this.station.status();
+                        // Only a pairing popup in silent mode closes itself on disconnect.
+                        if auto_close && next["phase"] == "idle" && this.snapshot["phase"] != "idle"
+                        {
+                            window.remove_window();
+                            return;
+                        }
+                        let invite = this.station.invite_url();
+                        let nearby = this.station.nearby();
+                        if invite != this.invite || nearby != this.nearby {
+                            this.nearby = nearby;
+                            this.qr = invite
+                                .as_ref()
+                                .and_then(|s| QrCode::new(s).ok())
+                                .map(Arc::new);
+                            this.invite = invite;
+                            cx.notify();
+                        }
+                        if next != this.snapshot || status != this.status {
+                            if this.snapshot["phase"] != next["phase"] {
+                                this.note.clear()
+                            }
+                            this.snapshot = next;
+                            this.status = status;
+                            cx.notify()
+                        }
+                    })
+                    .is_err()
+                {
+                    break;
+                }
+            }
+        })
+        .detach();
+        Self {
+            invite,
+            nearby: station.nearby(),
+            station,
+            snapshot,
+            status,
+            note: String::new(),
+            qr,
+            transfer: Arc::new(Image::from_bytes(
+                ImageFormat::Svg,
+                include_bytes!("../ui/transfer.svg").to_vec(),
+            )),
+            logo: Arc::new(Image::from_bytes(
+                ImageFormat::Svg,
+                include_bytes!("../ui/mark.svg").to_vec(),
+            )),
+        }
+    }
+    // AppKit supplies the traffic lights and their tracking areas.
+    #[cfg(target_os = "macos")]
+    fn window_controls(&self, _: &mut Context<Self>) -> Option<AnyElement> {
+        None
+    }
+
+    #[cfg(not(target_os = "macos"))]
+    fn window_controls(&self, _: &mut Context<Self>) -> Option<AnyElement> {
+        let control = |id: &'static str, label: &'static str, icon, hover, active, fg| {
+            div()
+                .id(id)
+                .role(Role::Button)
+                .aria_label(label)
+                .occlude()
+                .flex()
+                .items_center()
+                .justify_center()
+                .w(px(40.))
+                .h(px(32.))
+                .rounded_md()
+                .hover(move |style| style.bg(rgb(hover)).text_color(rgb(fg)))
+                .active(move |style| style.bg(rgb(active)).text_color(rgb(fg)))
+                .child(Icon::new(icon))
+        };
+        Some(
+            h_flex()
+                .ml_3()
+                .gap_1()
+                .child(
+                    control(
+                        "minimize",
+                        "最小化",
+                        IconName::WindowMinimize,
+                        0xd3eefb,
+                        0xb4e4fc,
+                        0x00588e,
+                    )
+                    .on_click(|_, w, _| w.minimize_window()),
+                )
+                .child(
+                    control(
+                        "close",
+                        "关闭",
+                        IconName::WindowClose,
+                        0xd72d43,
+                        0xaf162b,
+                        0xffffff,
+                    )
+                    .on_click(|_, w, _| w.remove_window()),
+                )
+                .into_any_element(),
+        )
+    }
+    fn idle(&self, cx: &mut Context<Self>) -> AnyElement {
+        h_flex()
+            .flex_1()
+            .rounded_2xl()
+            .overflow_hidden()
+            .bg(rgb(0xffffff))
+            .child(
+                v_flex()
+                    .flex_1()
+                    .h_full()
+                    .rounded_l_2xl()
+                    .justify_center()
+                    .items_center()
+                    .gap_3()
+                    .bg(rgb(0xe4f5fc))
+                    .child(img(self.transfer.clone()).w(px(300.)).h(px(155.)))
+                    .child(title("手机电脑，轻松互传"))
+                    .child(caption("用手机相机或 Portal 扫一扫"))
+                    .child(caption("核对配对码，在电脑上允许连接"))
+                    .child(
+                        v_flex()
+                            .w(px(306.))
+                            .h(px(86.))
+                            .mt_2()
+                            .gap_1()
+                            .px_3()
+                            .py_2()
+                            .bg(rgb(0xffffff))
+                            .rounded_lg()
+                            .child(
+                                h_flex()
+                                    .gap_2()
+                                    .child(div().size(px(8.)).rounded_full().bg(rgb(0xff831f)))
+                                    .child(caption(format!(
+                                        "附近的电脑  ·  {}",
+                                        self.nearby.len()
+                                    ))),
+                            )
+                            .child(
+                                div()
+                                    .id("nearby")
+                                    .flex_1()
+                                    .min_h_0()
+                                    .overflow_y_scroll()
+                                    .when(self.nearby.is_empty(), |d| {
+                                        d.child(caption("正在查找局域网中的 Portal…"))
+                                    })
+                                    .children(
+                                        self.nearby
+                                            .iter()
+                                            .map(|n| div().text_sm().truncate().child(n.clone())),
+                                    ),
+                            ),
+                    ),
+            )
+            .child(
+                v_flex()
+                    .flex_1()
+                    .items_center()
+                    .justify_center()
+                    .gap_3()
+                    .child(
+                        div()
+                            .max_w(px(305.))
+                            .truncate()
+                            .text_lg()
+                            .font_weight(FontWeight::SEMIBOLD)
+                            .child(self.station.hostname().to_owned()),
+                    )
+                    .when_some(self.qr.clone(), |panel, qr| {
+                        panel
+                            .child(
+                                div()
+                                    .p_1()
+                                    .rounded_xl()
+                                    .border_1()
+                                    .border_color(rgb(0xc7e0ed))
+                                    .child(qr_image(qr)),
+                            )
+                            .child(
+                                Button::new("copy")
+                                    .primary()
+                                    .label("复制连接地址")
+                                    .on_click(cx.listener(|this, _, _, cx| {
+                                        let Some(url) = this.station.invite_url() else {
+                                            return;
+                                        };
+                                        cx.write_to_clipboard(ClipboardItem::new_string(url));
+                                        this.note = "地址已复制".into();
+                                        cx.notify()
+                                    })),
+                            )
+                    })
+                    .when(self.qr.is_none(), |panel| {
+                        panel.child(caption("正在准备连接码，请确认已连接局域网"))
+                    }),
+            )
+            .into_any_element()
+    }
+    fn pending(&self, id: String) -> AnyElement {
+        let station = self.station.clone();
+        let accept = station.clone();
+        let key = id.clone();
+        let buttons = h_flex()
+            .gap_3()
+            .child(
+                Button::new("reject")
+                    .label("拒绝")
+                    .on_click(move |_, _, _| station.end(&id)),
+            )
+            .child(
+                Button::new("accept")
+                    .primary()
+                    .label("允许连接")
+                    .on_click(move |_, _, _| accept.approve(&key)),
+            );
+        v_flex()
+            .flex_1()
+            .items_center()
+            .justify_center()
+            .gap_5()
+            .bg(rgb(0xffffff))
+            .rounded_2xl()
+            .child(title("手机请求连接"))
+            .child(caption("请核对两端配对码，一致后再允许连接"))
+            .child(
+                div()
+                    .text_size(px(46.))
+                    .font_weight(FontWeight::BOLD)
+                    .text_color(rgb(0x0075bb))
+                    .child(
+                        self.snapshot["code"]
+                            .as_str()
+                            .unwrap_or("")
+                            .chars()
+                            .map(|c| c.to_string())
+                            .collect::<Vec<_>>()
+                            .join("  "),
+                    ),
+            )
+            .child(buttons)
+            .child(caption(format!("{} 秒后失效", self.snapshot["seconds"])))
+            .into_any_element()
+    }
+    fn selected(&mut self, id: &str, paths: Vec<PathBuf>, cx: &mut Context<Self>) {
+        self.note = match self.station.share(id, paths) {
+            Ok(_) => "已添加到共享文件夹".into(),
+            Err(e) => e.to_string(),
+        };
+        cx.notify()
+    }
+    fn ready(&self, id: String, cx: &mut Context<Self>) -> AnyElement {
+        let station = self.station.clone();
+        let end = id.clone();
+        let pick = id.clone();
+        let mut list = v_flex()
+            .id("files")
+            .flex_1()
+            .min_h_0()
+            .overflow_y_scroll()
+            .gap_2();
+        for (key, label) in [("receiving", "接收中"), ("sending", "发送中")] {
+            let p = &self.snapshot[key];
+            if let Some(name) = p["name"].as_str() {
+                let percent = p["bytes"].as_f64().unwrap_or(0.)
+                    / p["size"].as_f64().unwrap_or(1.).max(1.)
+                    * 100.;
+                list = list.child(caption(format!(
+                    "{label}  {:.0}%  {name}",
+                    percent.min(100.)
+                )))
+            }
+        }
+        let files = self.snapshot["files"].as_array().unwrap();
+        if files.is_empty() && self.snapshot["receiving"].is_null() {
+            list = list.child(
+                v_flex()
+                    .flex_1()
+                    .w_full()
+                    .justify_center()
+                    .items_center()
+                    .rounded_xl()
+                    .bg(rgb(0xf2f9fc))
+                    .gap_2()
+                    .child(img(self.transfer.clone()).w(px(206.)).h(px(109.)))
+                    .child(
+                        div()
+                            .max_w(px(305.))
+                            .truncate()
+                            .text_lg()
+                            .font_weight(FontWeight::SEMIBOLD)
+                            .child("拖入文件或点击「添加文件」"),
+                    )
+                    .child(caption("手机和电脑添加的文件都会出现在这里")),
+            );
+        }
+        for (n, item) in files.iter().enumerate().rev() {
+            let from_phone = item["source"] == "phone";
+            let sid = id.clone();
+            let file = item["id"].as_str().unwrap().to_owned();
+            let name = item["name"].as_str().unwrap().to_owned();
+            let nbytes = item["size"].as_u64().unwrap();
+            let amount = if nbytes < 1024 {
+                format!("{nbytes} B")
+            } else if nbytes < 1048576 {
+                format!("{:.1} KB", nbytes as f64 / 1024.)
+            } else {
+                format!("{:.2} MB", nbytes as f64 / 1048576.)
+            };
+            let desc = format!(
+                "{amount}{}",
+                if !from_phone && item["done"] == true {
+                    " · 已下载"
+                } else {
+                    ""
+                }
+            );
+            let name2 = name.clone();
+            let action = if from_phone {
+                Button::new(("save", n))
+                    .label("另存为")
+                    .on_click(cx.listener(move |this, _, w, cx| {
+                        let (sid, file, d) = (sid.clone(), file.clone(), this.station.clone());
+                        let prompt = cx.prompt_for_new_path(
+                            &dirs::download_dir().unwrap_or_else(env::temp_dir),
+                            Some(&name2),
+                        );
+                        cx.spawn_in(w, async move |view, cx| {
+                            if let Ok(Ok(Some(path))) = prompt.await {
+                                let result = cx
+                                    .background_executor()
+                                    .spawn(async move { d.save(&sid, &file, &path) })
+                                    .await;
+                                let _ = view.update_in(cx, |this, _, cx| {
+                                    this.note = match result {
+                                        Ok(_) => "已另存，副本将在断开后保留".into(),
+                                        Err(e) => e.to_string(),
+                                    };
+                                    cx.notify()
+                                });
+                            }
+                        })
+                        .detach();
+                    }))
+            } else {
+                Button::new(("revoke", n))
+                    .label("撤回")
+                    .on_click(cx.listener(move |this, _, _, cx| {
+                        this.note = this
+                            .station
+                            .revoke(&sid, &file)
+                            .err()
+                            .map(|e| e.to_string())
+                            .unwrap_or_default();
+                        cx.notify()
+                    }))
+            };
+            list = list.child(
+                h_flex()
+                    .w_full()
+                    .flex_shrink_0()
+                    .gap_3()
+                    .h(px(48.))
+                    .px_2()
+                    .border_b_1()
+                    .border_color(rgb(0xe1eaf0))
+                    .child(
+                        div()
+                            .text_color(rgb(0x0075bb))
+                            .child(Icon::new(IconName::File)),
+                    )
+                    .child(div().flex_1().min_w_0().truncate().child(name))
+                    .child(caption(if from_phone { "手机" } else { "电脑" }))
+                    .child(caption(desc).w(px(144.)))
+                    .child(div().w(px(80.)).child(action)),
+            )
+        }
+        v_flex()
+            .flex_1()
+            .min_h_0()
+            .bg(rgb(0xffffff))
+            .p_5()
+            .rounded_2xl()
+            .gap_3()
+            .on_drop(cx.listener(move |this, paths: &ExternalPaths, _, cx| {
+                this.selected(&id, paths.paths().to_vec(), cx)
+            }))
+            .child(
+                h_flex()
+                    .gap_3()
+                    .child(
+                        div()
+                            .text_xl()
+                            .font_weight(FontWeight::BOLD)
+                            .child("共享文件夹"),
+                    )
+                    .child(caption(format!("{} 个文件", files.len())))
+                    .child(div().flex_1())
+                    .child(
+                        Button::new("select")
+                            .icon(IconName::Plus)
+                            .primary()
+                            .label("添加文件")
+                            .on_click(cx.listener(move |_, _, w, cx| {
+                                let sid = pick.clone();
+                                let prompt = cx.prompt_for_paths(PathPromptOptions {
+                                    files: true,
+                                    directories: false,
+                                    multiple: true,
+                                    prompt: None,
+                                });
+                                cx.spawn_in(w, async move |view, cx| {
+                                    if let Ok(Ok(Some(paths))) = prompt.await {
+                                        let _ = view.update_in(cx, |this, _, cx| {
+                                            this.selected(&sid, paths, cx)
+                                        });
+                                    }
+                                })
+                                .detach();
+                            })),
+                    )
+                    .child(
+                        Button::new("disconnect")
+                            .label("断开连接")
+                            .on_click(move |_, _, _| station.end(&end)),
+                    ),
+            )
+            .child(list)
+            .child(caption(
+                "断开后共享文件夹会清空。需要保留的文件请先下载或另存。",
+            ))
+            .into_any_element()
+    }
+}
+impl Render for Desk {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let id = self.snapshot["id"].as_str().unwrap_or("").to_owned();
+        let content = match self.snapshot["phase"].as_str() {
+            Some("pending") => self.pending(id),
+            Some("ready") => self.ready(id, cx),
+            _ => self.idle(cx),
+        };
+        v_flex()
+            .size_full()
+            .pb_3()
+            .bg(rgb(0xf1f5f7))
+            .text_color(rgb(0x10202d))
+            .child(
+                h_flex()
+                    .h(px(68.))
+                    .px_5()
+                    .flex_shrink_0()
+                    .window_control_area(WindowControlArea::Drag)
+                    .when(cfg!(target_os = "macos"), |bar| {
+                        // AppKit handles the native traffic lights before the content view.
+                        bar.on_mouse_down(MouseButton::Left, |_, window, _| {
+                            window.start_window_move();
+                        })
+                    })
+                    .gap_1()
+                    .child(
+                        h_flex()
+                            .flex_1()
+                            .h_full()
+                            .gap_3()
+                            .pl(px(if cfg!(target_os = "macos") { 76. } else { 0. }))
+                            .child(img(self.logo.clone()).w(px(136.)).h(px(32.)))
+                            .child(div().flex_1())
+                            .child(
+                                div().truncate().text_sm().text_color(rgb(0x00588e)).child(
+                                    format!("{}  ·  {}", self.station.hostname(), self.status),
+                                ),
+                            ),
+                    )
+                    .children(self.window_controls(cx)),
+            )
+            .child(v_flex().flex_1().min_h_0().px_5().child(content))
+            .child(
+                h_flex()
+                    .px_5()
+                    .gap_2()
+                    .mt_2()
+                    .min_h(px(36.))
+                    .child(caption("文件仅在端到端传输，断开后清理临时文件。").flex_shrink_0())
+                    .child(
+                        div()
+                            .flex_1()
+                            .truncate()
+                            .text_sm()
+                            .text_color(rgb(0x00588e))
+                            .child(self.note.clone()),
+                    )
+                    .child(
+                        Button::new("quit")
+                            .ghost()
+                            .label("退出应用")
+                            .on_click(|_, _, cx| cx.quit()),
+                    ),
+            )
+    }
+}
+fn foreground(window: &mut Window, cx: &mut App) {
+    cx.activate(true);
+    window.activate_window();
+    window.request_attention();
+}
+#[derive(Default)]
+struct Opening(bool);
+impl Global for Opening {}
+
+fn open(station: Station, auto_close: bool, cx: &mut App) {
+    if let Some(handle) = cx.windows().into_iter().next() {
+        let _ = handle.update(cx, |_, win, cx| foreground(win, cx));
+        return;
+    }
+    // Tray clicks and pairing notifications can arrive during async window creation.
+    if std::mem::replace(&mut cx.default_global::<Opening>().0, true) {
+        return;
+    }
+    #[cfg(target_os = "macos")]
+    cx.set_activation_policy(ActivationPolicy::Regular);
+    let bounds = Bounds::centered(None, size(px(770.), px(536.)), cx);
+    let options = WindowOptions {
+        window_bounds: Some(WindowBounds::Windowed(bounds)),
+        is_resizable: false,
+        app_owns_titlebar_drag: cfg!(target_os = "macos"),
+        // Integrate macOS traffic lights into the header, with native drag and hover.
+        titlebar: Some(TitlebarOptions {
+            title: Some("Portal · 文件互传".into()),
+            appears_transparent: true,
+            traffic_light_position: Some(point(px(20.), px(27.))),
+            ..Default::default()
+        }),
+        ..Default::default()
+    };
+    let task = gpui_kit::open_window(options, cx, move |window, cx| {
+        cx.new(|cx| Desk::new(station, auto_close, window, cx))
+    });
+    cx.spawn(async move |cx| {
+        let result = task.await;
+        cx.update(|cx| {
+            cx.default_global::<Opening>().0 = false;
+            match result {
+                Ok((handle, _)) => {
+                    let _ = handle.update(cx, |_, w, cx| foreground(w, cx));
+                }
+                Err(err) => eprintln!("打开窗口失败：{err}"),
+            }
+        });
+    })
+    .detach();
+}
+pub fn run() -> Result<()> {
+    let (id, config_path) = identity::load()?;
+    let hostname = id.hostname;
+    let base = identity::base_url(&env_or("QD_PUBLIC_BASE", &id.public_base))?;
+    if env::args().any(|arg| arg == "--init-config") {
+        if let Some(path) = config_path {
+            println!("{}", path.display());
+        } else {
+            println!("已由 PORTAL_HOSTNAME 指定设备，未使用本地配置文件");
+        }
+        return Ok(());
+    }
+    let rt = tokio::runtime::Builder::new_multi_thread()
+        .worker_threads(2)
+        .enable_all()
+        .build()?;
+    let cache_root = dirs::cache_dir().unwrap_or_else(env::temp_dir);
+    let cache = cache_root.join("Portal").join(format!("host-{hostname}"));
+    let d = Station::new(Config {
+        hostname,
+        base,
+        cache,
+    })?;
+    rt.spawn(d.clone().run());
+    let background = env::args().any(|arg| arg == "--background" || arg == "--direct")
+        && !env::args().any(|arg| arg == "--show");
+    let view = d.clone();
+    let app = gpui_kit::application()
+        .with_quit_mode(QuitMode::Explicit)
+        .with_assets(gpui_kit::assets::Assets);
+    #[cfg(target_os = "macos")]
+    {
+        let station = d.clone();
+        app.on_reopen(move |cx| open(station.clone(), false, cx));
+    }
+    app.run(move |cx| {
+        gpui_kit::init(cx);
+        Theme::change(ThemeMode::Light, None, cx);
+        Theme::update(cx, |theme| {
+            theme.primary = rgb(0x0075bb).into();
+            theme.primary_hover = rgb(0x0088ce).into();
+            theme.primary_active = rgb(0x00588e).into();
+            theme.primary_foreground = rgb(0xffffff).into();
+            theme.ring = theme.primary;
+            theme.button_primary = theme.primary;
+            theme.button_primary_hover = theme.primary_hover;
+            theme.button_primary_active = theme.primary_active;
+            theme.button_primary_foreground = theme.primary_foreground;
+        });
+        let sleeper = view.clone();
+        cx.on_system_sleep(move |_| sleeper.close()).detach();
+        let silent = match tray::install(view.hostname(), cx) {
+            Ok(mut commands) => {
+                #[cfg(target_os = "macos")]
+                cx.on_window_closed(|cx, _| {
+                    if cx.windows().is_empty() {
+                        cx.set_activation_policy(ActivationPolicy::Accessory);
+                    }
+                })
+                .detach();
+                let station = view.clone();
+                cx.spawn(async move |cx| {
+                    while let Some(command) = commands.recv().await {
+                        cx.update(|cx| match command {
+                            tray::Command::Open => open(station.clone(), false, cx),
+                            tray::Command::Quit => cx.quit(),
+                        });
+                    }
+                })
+                .detach();
+                background
+            }
+            Err(err) => {
+                eprintln!("无法创建托盘图标：{err}");
+                cx.set_quit_mode(QuitMode::LastWindowClosed);
+                false
+            }
+        };
+        if silent {
+            cx.set_activation_policy(ActivationPolicy::Accessory);
+        } else {
+            open(view.clone(), false, cx);
+        }
+        // Pairing must also wake the app after a user closes a regular window.
+        cx.spawn(async move |cx| {
+            loop {
+                view.notified().await;
+                if view.view()["phase"] == "pending" {
+                    cx.update(|cx| open(view.clone(), silent, cx));
+                }
+            }
+        })
+        .detach();
+    });
+    d.close();
+    Ok(())
+}

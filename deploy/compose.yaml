@@ -1,0 +1,22 @@
+services:
+  public:
+    image: portal:0.5.0
+    container_name: portal
+    build:
+      context: .
+      dockerfile: Dockerfile.public
+      network: none
+    network_mode: host
+    environment:
+      QD_BIND: 127.0.0.1:18317
+    restart: unless-stopped
+    read_only: true
+    cpus: 0.5
+    mem_limit: 64m
+    pids_limit: 128
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    logging:
+      options:
+        max-size: "2m"
+        max-file: "2"

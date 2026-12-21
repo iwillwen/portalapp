@@ -1,0 +1,23 @@
+[Unit]
+Description=Portal (%i)
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=simple
+User=Portal
+Group=Portal
+EnvironmentFile=/etc/Portal/%i.env
+ExecStart=/opt/Portal/Portal %i
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

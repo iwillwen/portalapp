@@ -1,0 +1,101 @@
+const {chromium,webkit}=require('playwright')
+const assert=require('node:assert/strict')
+const engine=process.env.WEBKIT?webkit:chromium
+const url=process.argv[2]||'http://127.0.0.1:18381/'
+;(async()=>{
+ const b=await engine.launch({executablePath:process.env.QD_BROWSER})
+ const a=await b.newPage({viewport:{width:1024,height:760}})
+ const c=await b.newPage()
+ try{
+  for(const p of [a,c]){
+   p.on('pageerror',e=>console.log('page error',e.name))
+   p.on('request',r=>{if(r.method()==='POST'){
+     assert.equal(new URL(r.url()).pathname,new URL('pair',url).pathname)
+     assert.ok(!/a=candidate|ice-ufrag|file\.bin/.test(r.postData()))
+   }})
+   p.setDefaultTimeout(18000)
+   if(process.env.QD_LOCAL_JS)await p.route('**/save.js',r=>r.fulfill({path:'ui/save.js',contentType:'text/javascript'}))
+   await p.addInitScript(opfs=>{
+     if(opfs){
+       window.showSaveFilePicker=undefined
+       Object.defineProperty(navigator,'canShare',{value:()=>true})
+       Object.defineProperty(navigator,'share',{value:async({files:[file]})=>{
+         const buf=new Uint8Array(await file.arrayBuffer())
+         window.saved={size:buf.length,valid:buf.every(v=>v===42)}
+       }})
+       return
+     }
+     window.showSaveFilePicker=async()=>({
+       createWritable:async()=>{
+         let size=0,valid=true
+         return {async write(buf){size+=buf.byteLength;valid=valid&&new Uint8Array(buf).every(v=>v===42)},
+           async close(){window.saved={size,valid}},async abort(){}}
+       }
+     })
+   },!!process.env.QD_OPFS)
+  }
+  await Promise.all([a.goto(url),c.goto(url)])
+  await a.waitForSelector('#code:visible')
+  const code=await a.textContent('#code')
+  await c.waitForSelector('#code:visible')
+  await c.fill('#target',code)
+  await c.click('#submit')
+  await a.waitForSelector('#confirm:visible')
+  await c.waitForSelector('#pending:visible')
+  assert.equal(await a.textContent('.digits'),await c.textContent('.digits'))
+  await a.click('#accept')
+  await c.waitForSelector('#ready:visible')
+  console.log('PASS',engine.name(),'ID and confirmation')
+  const f={name:'file.bin',mimeType:'application/octet-stream',buffer:Buffer.alloc(4194307,42)}
+  for(const page of [a,c]){
+    assert.equal(await page.getAttribute('body','class'),'mobile')
+    assert.equal(await page.textContent('#hostname'),'端到端直连')
+    assert.ok(await page.isVisible('#ready #send'))
+    assert.ok(await page.isVisible('#emptyFolder'))
+  }
+  await a.setInputFiles('#files',f)
+  await c.setInputFiles('#files',{...f,name:'other.bin'})
+  for(const page of [a,c]){
+    await page.waitForFunction(()=>document.querySelectorAll('#folder .file').length===2)
+    assert.equal(await page.locator('#folder button').count(),1)
+    assert.ok(await page.isHidden('#zip'))
+    assert.ok(!await page.evaluate(()=>window.saved))
+  }
+  assert.match(await a.locator('#folder .file:has(button)').innerText(),/other.bin/)
+  assert.match(await c.locator('#folder .file:has(button)').innerText(),/file.bin/)
+  if(process.env.QD_PREVIEW){
+    await c.setViewportSize({width:390,height:844})
+    await c.screenshot({path:'build/portal/peer-mobile.png'})
+    await a.screenshot({path:'build/portal/peer-desktop.png'})
+  }
+  await a.click('#folder button')
+  await c.click('#folder button')
+  if(process.env.QD_OPFS)await c.click('#save')
+  await c.waitForFunction(()=>window.saved)
+  if(process.env.QD_OPFS)await c.waitForFunction(async()=>{
+    let dir
+    try{dir=await navigator.storage.getDirectory()}catch{return window.saved?.valid===true}
+    for await(const k of dir.keys())if(k.startsWith('portal-'))return false
+    return true
+  })
+  assert.deepEqual(await c.evaluate(()=>window.saved),{size:f.buffer.length,valid:true})
+  console.log('PASS browser RTC download')
+  if(process.env.QD_OPFS)await a.click('#save')
+  await a.waitForFunction(()=>window.saved)
+  if(process.env.QD_OPFS)await a.waitForFunction(async()=>{
+    let dir
+    try{dir=await navigator.storage.getDirectory()}catch{return window.saved?.valid===true}
+    for await(const k of dir.keys())if(k.startsWith('portal-'))return false
+    return true
+  })
+  assert.deepEqual(await a.evaluate(()=>window.saved),{size:f.buffer.length,valid:true})
+  console.log('PASS browser RTC upload')
+  a.once('dialog',d=>d.accept())
+  await a.click('#end')
+  await c.waitForSelector('#idle:visible')
+ }catch(e){
+  console.error(e.name, e.stack.split('\n').find(l=>l.includes('browser.cjs')))
+  for (const p of [a,c]) console.log(await p.locator('#time,#message,#error,#toast').allTextContents().catch(()=>[]))
+  process.exitCode=1
+ }finally{await b.close()}
+})()

@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Portal · 文件互传</title>
+<link rel="icon" type="image/png" href="./portal.png">
+<link rel="stylesheet" href="./style.css">
+<script defer src="./qr.js"></script>
+<script defer src="./pair.js"></script>
+<script defer src="./save.js"></script>
+<script defer src="./ui.js"></script>
+<script defer src="./lan.js"></script>
+<script defer src="./phone.js"></script>
+<script defer src="./desk.js"></script>
+<script defer src="./scan.js"></script>
+</head>
+<body class="portal">
+<header><div class="brand"><span class="logo" role="img" aria-label="Portal"></span></div><span id="hostname">端到端直连</span></header>
+<main>
+  <section id="home">
+    <div class="connect">
+      <div class="intro">
+        <img class="transfer" src="./transfer.svg" alt="">
+        <h1>连接另一台设备</h1>
+        <p>让对方扫描本页二维码，或输入连接 ID。</p>
+        <button id="scanOpen" class="primary" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 8V5a2 2 0 0 1 2-2h3m8 0h3a2 2 0 0 1 2 2v3M3 16v3a2 2 0 0 0 2 2h3m8 0h3a2 2 0 0 0 2-2v-3M3 12h18"/></svg>扫一扫</button>
+      </div>
+      <div class="scan">
+        <canvas id="invite" aria-label="本机邀请二维码" hidden></canvas>
+        <small id="time" aria-live="off">正在生成连接 ID…</small>
+        <button id="code" type="button" aria-label="复制本机连接 ID" hidden></button>
+        <button id="renew" class="text" type="button" hidden>重新生成</button>
+      </div>
+    </div>
+    <form id="join">
+      <label for="target">加入对方的连接</label>
+      <input id="target" maxlength="18" placeholder="输入对方的连接 ID" spellcheck="false" autocomplete="off" autocapitalize="characters" required>
+      <button class="primary" id="submit">连接</button>
+    </form>
+    <p id="error" role="alert"></p>
+  </section>
+  <section id="confirm" class="center" hidden>
+    <div class="badge" data-icon="monitor"></div><h1>允许连接这台设备？</h1>
+    <p>请确认另一台设备显示相同的配对码。</p><div class="digits"></div>
+    <div class="actions"><button id="reject">拒绝</button><button class="primary" id="accept">允许连接</button></div>
+  </section>
+{{folder}}
+</main>
+<dialog id="scanner" aria-labelledby="scanTitle">
+  <div class="row"><h2 id="scanTitle">扫描 Portal 二维码</h2><button id="scanClose" class="text" type="button">关闭</button></div>
+  <div id="camera"><video id="preview" muted playsinline></video></div>
+  <p id="scanHint" role="status">将对方的二维码放入框内</p>
+  <input type="file" id="photo" accept="image/*" hidden>
+  <button type="button" id="choosePhoto" class="primary">从相册选择</button>
+  <small>仅在本机识别，不上传图片</small>
+</dialog>
+<footer>文件仅在端到端传输</footer>
+<div id="toast" role="status" hidden></div>
+</body></html>

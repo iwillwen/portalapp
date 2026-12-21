@@ -1,0 +1,18 @@
+{
+  "name": "portal",
+  "version": "0.5.0",
+  "private": true,
+  "description": "Portal browser pairing and tests",
+  "scripts": {
+    "start": "cargo run --release --bin Portal",
+    "test": "cargo test --release",
+    "smoke": "cargo test --release --test store store_smoke -- --ignored --nocapture",
+    "build:web": "node scripts/web.cjs"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.12",
+    "jsqr": "1.4.0",
+    "playwright": "1.60.0",
+    "qrcode": "1.5.4"
+  }
+}

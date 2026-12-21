@@ -1,0 +1,20 @@
+  <section id="ready" hidden>
+    <div class="row"><div class="status online">已连接</div><button class="text danger" id="end" data-icon="unlink">断开连接</button></div>
+    <input id="files" type="file" multiple hidden>
+    <button id="send" class="primary" data-icon="upload">添加文件</button>
+    <div id="upload"></div>
+    <button id="save" hidden>保存文件</button>
+    <div id="linkHelp" hidden><a class="text save-file" id="direct" rel="noreferrer">直接下载</a><button class="text" id="copyDirect">复制链接</button><small>未开始下载？复制链接到系统浏览器，保持本页连接。</small></div>
+    <div id="progress"></div>
+    <div class="row folder-header">
+      <h2>共享文件夹 <span id="fileCount">0</span></h2>
+      <button class="text" id="zip" hidden>打包下载电脑文件</button>
+    </div>
+    <div id="emptyFolder" hidden>
+      <img src="./transfer.svg" alt="">
+      <strong>还没有文件</strong>
+      <p>双方添加的文件都会出现在这里</p>
+    </div>
+    <div id="folder" aria-label="共享文件夹"></div>
+    <p class="notice">传输期间请保持此页面打开。断开后共享文件夹会清空。</p>
+  </section>

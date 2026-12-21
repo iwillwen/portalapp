@@ -1,0 +1,7 @@
+{
+ email ops@example.com
+ acme_ca https://acme-v02.api.letsencrypt.org/directory
+}
+go.example.com {
+ reverse_proxy 127.0.0.1:8317
+}

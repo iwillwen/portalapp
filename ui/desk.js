@@ -1,0 +1,131 @@
+const alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
+const randomCode=()=>Array.from(crypto.getRandomValues(new Uint8Array(12)),v=>alphabet[v%32]).join('')
+let session
+function show(id){
+  for(const section of document.querySelectorAll('main > section'))section.hidden=section.id!==id
+}
+function stop(){
+  const old=session
+  session=null
+  if(!old)return
+  clearTimeout(old.timer)
+  clearTimeout(old.poll)
+  clearInterval(old.tick)
+  old.mail?.('cancel').catch(()=>{})
+  if(old.dc?.readyState==='open'){
+    old.dc.send('{"op":"ended"}')
+    old.dc.onmessage=null
+    setTimeout(()=>old.pc.close(),350)
+  }else old.pc?.close()
+  if(old.dc && old.dc===channel)stopTransfers()
+  document.body.className='portal'
+}
+function reset(message){
+  stop()
+  show('home')
+  $('invite').hidden=$('code').hidden=true
+  $('time').textContent=message
+  $('renew').hidden=false
+}
+async function invite(){
+  reset('正在生成连接 ID…')
+  $('renew').hidden=true
+  const s=session={}
+  try{
+    const pc=s.pc=new RTCPeerConnection({iceServers:[]})
+    const dc=s.dc=pc.createDataChannel('portal-v1',{ordered:true,protocol:'portal-rtc-v1'})
+    dc.binaryType='arraybuffer'
+    await pc.setLocalDescription(await pc.createOffer())
+    await Pair.gather(pc)
+    if(s!==session)return
+    const offer='web~'+Pair.pack(pc.localDescription.sdp,true)
+    const code=randomCode()
+    const mail=s.mail=await Exchange.open(code)
+    if(s!==session)return
+    await mail('create',offer)
+    if(s!==session)return mail('cancel').catch(()=>{})
+    const link=new URL('s/Browser',location.href)
+    link.hash=offer+'!'+code
+    PortalQR.draw($('invite'),link.href)
+    $('invite').hidden=$('code').hidden=false
+    $('code').textContent=code.match(/..../g).join(' ')
+    $('code').onclick=async()=>{
+      try{await navigator.clipboard.writeText(code);toast('已复制连接 ID')}
+      catch{window.getSelection()?.selectAllChildren($('code'))}
+    }
+    const end=Date.now()+300000
+    function tick(){
+      const left=Math.ceil((end-Date.now())/1000)
+      if(left<=0)return reset('连接 ID 已过期')
+      $('time').textContent='本机连接 ID  ·  '+Math.floor(left/60)+':'+String(left%60).padStart(2,'0')+' 后失效'
+    }
+    tick()
+    s.tick=setInterval(tick,1000)
+    dc.onopen=()=>{if(session===s)pair(s)}
+    dc.onclose=()=>{if(session===s)reset('连接已结束')}
+    async function poll(){
+      try{
+        const answer=await mail('take')
+        if(s!==session)return
+        if(!answer){s.poll=setTimeout(poll,1400);return}
+        s.mail=null
+        clearInterval(s.tick)
+        $('time').textContent='正在建立端到端连接…'
+        $('code').hidden=$('invite').hidden=true
+        s.timer=setTimeout(()=>reset('请确认双方在同一局域网，并允许访问本地网络。'),20000)
+        await pc.setRemoteDescription(Pair.unpack(answer,'answer').description)
+      }catch{if(session===s)reset('连接 ID 已失效，请重新生成。')}
+    }
+    poll()
+  }catch(e){
+    if(s===session)reset(e.message.startsWith('没有可用')?e.message:'无法生成连接 ID，请检查网络与浏览器权限。')
+  }
+}
+$('renew').onclick=invite
+$('join').onsubmit=async e=>{
+  e.preventDefault()
+  $('submit').disabled=true
+  $('error').textContent=''
+  try{
+    const id=$('target').value.replace(/[\s-]/g,'').toUpperCase()
+    if($('code').textContent.replaceAll(' ','')===id)throw Error()
+    const mail=await Exchange.open(id)
+    const offer=await mail('get')
+    if(Pair.unpack(offer,'offer').native)throw Error()
+    const url=new URL('s/Browser',location.href)
+    url.hash=offer+'!'+id
+    stop()
+    location.assign(url.href)
+  }catch{
+    $('error').textContent='请检查对方的 12 位连接 ID，或请对方重新生成。'
+    $('submit').disabled=false
+  }
+}
+function pair(s){
+  if($('scanner').open)$('scanner').close()
+  clearTimeout(s.timer)
+  const dc=s.dc
+  const send=(op,fields={})=>dc.send(JSON.stringify({op,...fields}))
+  const code=String(crypto.getRandomValues(new Uint16Array(1))[0]%10000).padStart(4,'0')
+  document.querySelector('.digits').replaceChildren(...[...code].map(n=>element('span',n)))
+  show('confirm')
+  const expires=Date.now()+60000
+  function pending(){
+    const seconds=Math.ceil((expires-Date.now())/1000)
+    if(seconds<=0)return reset('配对请求已超时')
+    send('state',{phase:'pending',code,seconds})
+  }
+  pending()
+  s.tick=setInterval(pending,1000)
+  $('reject').onclick=()=>reset('连接已结束')
+  dc.onmessage=({data})=>{if(data!=='{"op":"ping"}')reset('连接已取消')}
+  $('accept').onclick=()=>{
+    if(Date.now()>=expires)return reset('配对请求已超时')
+    clearInterval(s.tick)
+    send('state',{phase:'ready'})
+    openPeerFolder(dc,()=>reset('连接已结束'))
+  }
+}
+window.addEventListener('pagehide',stop)
+window.addEventListener('pageshow',e=>{if(e.persisted)invite()})
+invite()

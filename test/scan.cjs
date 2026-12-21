@@ -1,0 +1,68 @@
+const {chromium,webkit}=require('playwright')
+const assert=require('node:assert/strict')
+const engine=process.env.WEBKIT?webkit:chromium
+const base=process.argv[2]||'http://127.0.0.1:18381/'
+;(async()=>{
+ const browser=await engine.launch({executablePath:process.env.QD_BROWSER})
+ try{
+  const host=await browser.newPage()
+  const mobile=await browser.newPage({isMobile:true,hasTouch:true,viewport:{width:390,height:844}})
+  for(const p of [host,mobile]){
+    p.setDefaultTimeout(14000)
+    p.on('pageerror',e=>console.log('error',e.name))
+  }
+  const hits=[]
+  mobile.on('request',r=>{
+    if(r.url().includes('guest-wifi')||new URL(r.url()).origin!==new URL(base).origin)hits.push('unexpected')
+  })
+  await mobile.addInitScript(()=>{
+    window.attempts=0
+    Object.defineProperty(navigator,'mediaDevices',{value:{async getUserMedia(){
+      window.attempts++
+      if(!window.fixture)throw new Error()
+      const img=new Image()
+      img.src=window.fixture
+      await img.decode()
+      const canvas=document.createElement('canvas')
+      canvas.width=canvas.height=img.width
+      const ctx=canvas.getContext('2d')
+      const stream=canvas.captureStream(10)
+      window.paint=setInterval(()=>ctx.drawImage(img,0,0),60)
+      return stream
+    }}})
+  })
+  assert.equal((await mobile.request.get(new URL('guest-wifi',base).href)).status(),404)
+  await Promise.all([mobile.goto(base),host.goto(base)])
+  await host.waitForSelector('#code:visible')
+  await mobile.waitForSelector('#code:visible')
+  assert.equal(await mobile.evaluate(()=>window.attempts),0)
+  await mobile.click('#scanOpen')
+  await mobile.waitForSelector('#scanHint:has-text("相机不可用")')
+  const image=async(p,other=false)=>Buffer.from(await p.evaluate(other=>{
+    const c=document.createElement('canvas')
+    if(other)PortalQR.draw(c,'https://example.org/')
+    return (other?c:document.querySelector('#invite')).toDataURL().split(',')[1]
+  },other),'base64')
+  const photo=buffer=>mobile.setInputFiles('#photo',{name:'invite.png',mimeType:'image/png',buffer})
+  await photo(await image(host,true))
+  await mobile.waitForSelector('#scanHint:has-text("本站")')
+  await photo(await image(mobile))
+  await mobile.waitForSelector('#scanHint:has-text("本机")')
+  const qr=await image(host)
+  if(engine===chromium){
+    await mobile.click('#scanClose')
+    // Use a same-origin image so the real canvas decoder sees video frames under CSP.
+    const src=new URL('camera-test.png',base).href
+    await mobile.route(src,r=>r.fulfill({contentType:'image/png',body:qr}))
+    await mobile.evaluate(src=>window.fixture=src,src)
+    await mobile.click('#scanOpen')
+  }else await photo(qr)
+  await host.waitForSelector('#confirm:visible')
+  await mobile.waitForSelector('#pending:visible')
+  assert.equal(await host.textContent('.digits'),await mobile.textContent('.digits'))
+  await host.click('#accept')
+  await mobile.waitForSelector('#ready:visible')
+  assert.deepEqual(hits,[])
+  console.log('PASS',engine.name(),engine===chromium?'camera stream':'album','pair, invalid/self QR, no Wi-Fi service')
+ }finally{await browser.close()}
+})().catch(e=>{console.error(e.name,e.stack.split('\n').find(l=>l.includes('scan.cjs:')));process.exitCode=1})

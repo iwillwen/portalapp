@@ -1,0 +1,11 @@
+    # Portal start
+    redir /quick-drop /quick-drop/ 308
+    handle_path /quick-drop/* {
+        header X-Robots-Tag "noindex, nofollow"
+        reverse_proxy 127.0.0.1:18317 {
+            header_up -Cookie
+            header_up -Authorization
+            header_down -Set-Cookie
+        }
+    }
+    # Portal end

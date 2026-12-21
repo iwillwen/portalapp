@@ -1,0 +1,54 @@
+"""Cross-build on macOS only. A native Windows build uses upstream fxc unchanged."""
+from pathlib import Path
+import shutil
+import subprocess
+import os
+
+base = Path(__file__).resolve().parents[1]
+os.chdir(base)
+out = base / 'build' / 'Portal-windows-cross'
+out.mkdir(parents=True, exist_ok=True)
+subprocess.run(['cargo','fetch','--target','x86_64-pc-windows-msvc'],check=True)
+source = next((Path(os.getenv('CARGO_HOME', Path.home()/'.cargo'))/'registry/src').glob('*/gpui_renderer_d3d11-0.3.0'))
+renderer = out/'renderer'
+shutil.copytree(source,renderer,dirs_exist_ok=True)
+manifest = renderer/'Cargo.toml'
+manifest.write_text(manifest.read_text().replace('"Win32_Graphics_Direct3D",', '"Win32_Graphics_Direct3D", "Win32_Graphics_Direct3D_Fxc",'))
+(renderer/'build.rs').write_text('fn main() {}')
+rs = renderer/'src/directx_renderer.rs'
+data = rs.read_text()
+start = data.index('    macro_rules! compiled_shader')
+end = data.index('    pub(crate) fn shader_bytes',start)
+# Compile the same bundled HLSL on the destination machine, caching each of the 16 programs.
+rs.write_text(data[:start]+'''
+    fn compile(name: &str) -> Result<Vec<u8>> {
+        use windows::{core::PCSTR, Win32::Graphics::Direct3D::Fxc::D3DCompile};
+        let src = include_bytes!("shaders.hlsl");
+        let (module, stage) = name.rsplit_once('_').unwrap();
+        let function = if stage == "vs" { "vertex" } else { "fragment" };
+        let entry = std::ffi::CString::new(format!("{module}_{function}"))?;
+        let target = std::ffi::CString::new(format!("{stage}_4_1"))?;
+        let mut output = None;
+        // Both input strings outlive the call. Copy the compiler-owned buffer before dropping the blob.
+        unsafe {
+            D3DCompile(src.as_ptr().cast(), src.len(), PCSTR::null(), None, None,
+                       PCSTR(entry.as_ptr().cast()), PCSTR(target.as_ptr().cast()), 0, 0,
+                       &mut output, None)?;
+            let blob = output.ok_or_else(||anyhow::anyhow!("missing shader"))?;
+            Ok(std::slice::from_raw_parts(blob.GetBufferPointer().cast::<u8>(), blob.GetBufferSize()).to_vec())
+        }
+    }
+    macro_rules! compiled_shader {
+        ($name:literal) => {{
+            static PROGRAM: std::sync::OnceLock<Vec<u8>> = std::sync::OnceLock::new();
+            if PROGRAM.get().is_none() { let _ = PROGRAM.set(compile($name)?); }
+            PROGRAM.get().unwrap().as_slice()
+        }};
+    }
+''' + data[end:])
+for name in ('src','ui'):
+    shutil.copytree(name,out/name,dirs_exist_ok=True)
+shutil.copy('Cargo.lock',out)
+shutil.copy('build.rs',out)
+(out/'Cargo.toml').write_text(Path('Cargo.toml').read_text()+'\n[patch.crates-io]\ngpui_renderer_d3d11 = { path = "renderer" }\n')
+subprocess.run(['cargo','xwin','build','--release','--target','x86_64-pc-windows-msvc','--manifest-path',str(out/'Cargo.toml'),'--target-dir',str(base/'target'),'--bin','Portal','-j','6'],check=True)

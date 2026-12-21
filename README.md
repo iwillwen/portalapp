@@ -1,0 +1,45 @@
+# Portal
+
+同一局域网里的设备可通过二维码或 5 分钟连接 ID 互传文件。无需账号。公网提供网页和短期加密配对消息。文件不经过公网服务器。
+
+## 两台电脑都使用浏览器
+
+1. 两边用系统浏览器打开同一个 Portal 首页，允许访问本地网络。
+2. 在一台电脑的「加入对方的连接」里填入另一台电脑显示的 12 位连接 ID。可以忽略空格和大小写。手机打开 Portal 首页，点击「扫一扫」即可使用后置相机，也可以从相册选择二维码截图。扫码仅在本机识别，支持同一入口的浏览器、桌面端和 CLI 邀请。
+3. 双方核对四位配对码，在发起端选择「允许连接」。连接 ID 一次有效，过期后点击「重新生成」。
+4. 在共享文件夹中添加文件。双方都可以添加文件。添加时只同步文件信息，点击对方文件旁的「下载」后才传输内容，支持同时双向下载。
+
+两端都使用浏览器时，文件通过 WebRTC DataChannel 双向传输。优先直接写入所选文件。浏览器只支持系统分享时，收到文件后还要点「分享或保存」。如果浏览器不允许使用临时目录，系统分享最多接收 32 MiB。浏览器两种保存能力都不支持时，建议在电脑上使用 Portal 桌面版，尤其是向手机发送大文件时。
+
+## 命令行发送
+
+在本机执行 `./dist/portal-cli send --qr -- 报告.pdf`。AI Agent 可使用 `--background --auto-approve --json` 立即获取单次邀请。详见 [CLI 参数、授权与示例](CLI.md)。
+
+## 使用桌面端
+
+- macOS 和 Windows 使用 Rust 与 GPUI Kit。启动后显示本机名称、动态二维码和通过 mDNS 发现的其他 Portal 电脑。发现列表仅用于查看设备，文件仍需要单独配对。
+- 手机用系统相机扫码并核对配对码。手机上传走 WebRTC，下载走桌面端的 HTTP 附件。单文件支持 Range 并发读取，批量下载返回流式 ZIP。实际并发数由下载器决定。
+- 关闭窗口后，应用在托盘运行。点击托盘图标可重新打开窗口。结束会话会撤销下载地址并清理会话临时文件，原文件和用户主动保存的副本保留。
+- 首次启动使用系统 hostname，配置方式见[部署说明](deploy/direct.md)。微信中请按页面引导使用默认浏览器打开。
+
+## 开发与测试
+
+网页资源随 Rust 编译。修改二维码打包脚本时执行 `npm ci && npm run build:web`，改图标后使用安装了 librsvg 的 Mac 执行 `node scripts/brand.cjs`。
+
+```sh
+cargo test --release --locked
+cargo run --release --no-default-features --bin Portal -- public
+```
+
+在另一终端运行以下命令。Playwright 需要对应浏览器，或将 QD_BROWSER 设为本机可执行文件路径。测试使用独立的浏览器上下文和合成文件。
+
+```sh
+npm ci
+node test/browser.cjs http://127.0.0.1:8317/
+QD_OPFS=1 node test/browser.cjs http://127.0.0.1:8317/
+WEBKIT=1 node test/browser.cjs http://127.0.0.1:8317/
+cargo test --release --lib discovers_other -- --ignored
+QD_RTC_MIB=8 npm run smoke
+```
+
+浏览器测试默认模拟保存选择器并校验每个字节。QD_OPFS=1 时使用浏览器临时存储或受限环境下的小文件备用路径，仅模拟系统分享界面。桌面联调用例需要可用的局域网 IPv4 与 unzip。详见[连接时序](deploy/sequence.md)。
