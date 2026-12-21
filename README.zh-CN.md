@@ -1,0 +1,83 @@
+<p align="center">
+  <a href="https://portalapp.link/"><img src="docs/portal.svg" alt="Portal — 一张照片从手机穿过传送门到达电脑" width="100%"></a>
+</p>
+
+<p align="center"><a href="README.md">English</a> · <strong>简体中文</strong></p>
+
+<h1 align="center">Portal · 手机和电脑在局域网内互传文件</h1>
+
+<p align="center">
+  两台设备打开 Portal，扫一次码，就能双向收发。<br>
+  <strong>免安装、免注册，文件只在局域网内传输。</strong>
+</p>
+
+<p align="center">
+  <a href="https://portalapp.link/"><strong>立即使用</strong></a> &nbsp; · &nbsp;
+  <a href="https://portalapp.link/download">下载桌面版</a> &nbsp; · &nbsp;
+  <a href="https://portalapp.link/cli">CLI 与 AI Agent</a> &nbsp; · &nbsp;
+  <a href="docs/how-it-works.zh-CN.md">工作原理</a>
+</p>
+
+## 第一次传文件
+
+想把手机里的照片传到电脑，再把电脑里的 PDF 发回手机？一次连接就够了。
+
+1. **连接设备。** 让两台设备加入同一局域网。电脑打开 [Portal](https://portalapp.link/)，用手机扫描页面上的二维码。不方便扫码时，两边都打开 Portal，在「加入对方的连接」里输入另一台设备显示的 **8 位连接 ID**。邀请 5 分钟内有效。
+2. **核对配对码。** 确认两边屏幕上的 **4 位数字**一致，再在发起端点击「允许连接」。
+3. **双向收发。** 手机上添加照片，电脑上把 PDF 拖进网页。双方都能点击「下载」接收自己需要的文件。如果接收后出现「保存」按钮，请在结束连接前点它保存文件。
+
+共享文件夹只在本次会话中有效。浏览器添加文件时，先把文件名和大小告诉对方。对方点击「下载」后，文件内容才开始传输。
+
+> [!TIP]
+> 安卓 Chrome 一直连不上时，打开系统「设置 → 应用 → Chrome → 权限」。如果有「附近的设备」或「本地网络」，请允许访问。重新打开 Portal，若浏览器另行询问网站权限，也请允许访问本地网络。
+
+## Portal、AirDrop、LocalSend 和 PairDrop 怎么选？
+
+| 工具 | 连接方式 | 适合的场景 |
+| --- | --- | --- |
+| **[Portal](https://portalapp.link/)** | 扫码或输入连接 ID，再核对 4 位配对码。 | 同一局域网内，两台设备只用浏览器就能互传，也可以让终端或本机 AI Agent 参与收发。 |
+| [AirDrop（隔空投送）](https://support.apple.com/guide/security/airdrop-security-sec2261183f4/web) | 附近的 Apple 设备通过蓝牙发现彼此，再用点对点 Wi-Fi 直连。 | 两台设备都支持隔空投送，无需接入同一个 Wi-Fi。 |
+| [LocalSend](https://localsend.org/) | 打开应用，选择附近的设备。接收方也可以[通过浏览器下载](https://github.com/localsend/protocol#51-browser-url)。 | 经常跨平台互传，希望断网时也能在局域网里自动发现设备。 |
+| [PairDrop](https://github.com/schlagmichdoch/PairDrop) | 用浏览器选择附近的设备、配对设备或加入临时房间。 | 希望用浏览器传文件或文字，也有跨网络分享的需求。 |
+
+## 文件经过哪里？
+
+Portal 官网提供网页，并交换短期有效的加密配对消息。**文件内容不经官网服务器中转。** 两台设备需要能在局域网内直接通信。访客 Wi-Fi 可能会隔离设备，即使网络名称相同也无法互传。
+
+- **浏览器之间互传** — 文件走加密的 WebRTC 数据通道。传输完成前，请保持两边的网页打开。
+- **电脑和手机互传** — [桌面版](https://portalapp.link/download)可以将收到的文件自动存到指定文件夹。手机从桌面版下载时，使用临时的局域网 HTTP 链接。
+- **没有互联网** — 在桌面版开启「纯局域网模式」，再扫描新的二维码。电脑会通过 HTTP 提供网页并收发文件。HTTP 传输未加密，请只在可信网络中使用。
+
+[查看配对流程图、传输方式和常见问题 →](docs/how-it-works.zh-CN.md)
+
+## 在终端或 AI Agent 中使用
+
+在 **Apple Silicon Mac** 或 **Windows x64** 电脑上安装 **Node.js 22.12+**，然后运行以下命令，开启双向会话。
+
+```sh
+npm install -g https://portalapp.link/getportalapp-cli-0.6.2.tgz
+portal-cli start --qr --receive-dir ./inbox
+```
+
+用手机扫码，核对配对码后，在终端输入 `allow 1234`，把 `1234` 换成实际显示的数字。输入 `share report.pdf` 分享文件，输入 `list` 查看清单，再用 `download <文件 ID>` 把选中的文件保存到 `./inbox`。
+
+[复制给本机 Agent 的指令](https://portalapp.link/cli) · [CLI 使用说明](CLI.md) · [TypeScript SDK](packages/sdk/README.md)
+
+## 本地开发
+
+[网页端](apps/web)使用 React 和 TypeScript，[桌面端](apps/desktop)使用 Rust 和 GPUI。[配对服务](services/signaling)运行在 Cloudflare Pages 上，使用 D1 存储短期消息。
+
+安装 Node.js 22.12+，在仓库根目录运行以下命令，即可在本机启动网页和配对服务。构建时会下载缺失的发布包并校验文件。
+
+```sh
+npm ci
+npm run build:pages
+npx wrangler d1 execute portalapp-pair --local --file services/signaling/schema.sql
+npx wrangler pages dev --port 8788
+```
+
+在两个浏览器中打开 [localhost:8788](http://localhost:8788/) 即可测试。桌面端构建、测试和自部署步骤见[开发与部署指南](docs/development.zh-CN.md)。
+
+## 许可证
+
+[MIT + NO CLAUDE (MITNC-1.0)](LICENSE) · [许可证原文](https://github.com/the-shop/mitnc)。第三方组件保留各自的许可证。

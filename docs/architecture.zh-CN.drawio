@@ -1,0 +1,118 @@
+<mxfile host="drawio">
+  <diagram name="浏览器配对">
+    <mxGraphModel background="#FFFFFF" pageWidth="1200" pageHeight="680">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="2" parent="1" vertex="1" value="" style="rounded=1;absoluteArcSize=1;arcSize=16;strokeWidth=2;strokeColor=none;fillColor=#FFFFFF;fontFamily=Helvetica;fontColor=#111827;fontSize=20;fontStyle=0;align=center;">
+          <mxGeometry x="0" y="0" width="1200" height="680" as="geometry" />
+        </mxCell>
+        <mxCell id="3" parent="1" vertex="1" value="Portal   /   浏览器之间的文件传输" style="rounded=1;absoluteArcSize=1;arcSize=16;strokeWidth=2;strokeColor=none;fillColor=none;fontFamily=Helvetica;fontColor=#111827;fontSize=34;fontStyle=1;align=left;">
+          <mxGeometry x="42" y="20" width="1110" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="4" parent="1" edge="1" style="strokeColor=#DAE2ED;strokeWidth=3;dashed=0;startArrow=none;endArrow=none;startFill=1;endFill=1;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="42" y="88" as="sourcePoint" />
+            <mxPoint x="1158" y="88" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="5" parent="1" edge="1" style="strokeColor=#00857D;strokeWidth=3;dashed=1;startArrow=block;endArrow=block;startFill=1;endFill=1;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="45" y="122" as="sourcePoint" />
+            <mxPoint x="117" y="122" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="6" parent="1" vertex="1" value="加密配对消息" style="rounded=1;absoluteArcSize=1;arcSize=16;strokeWidth=2;strokeColor=none;fillColor=none;fontFamily=Helvetica;fontColor=#475569;fontSize=20;fontStyle=0;align=left;">
+          <mxGeometry x="133" y="102" width="530" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="7" parent="1" edge="1" style="strokeColor=#184CFA;strokeWidth=3;dashed=0;startArrow=block;endArrow=block;startFill=1;endFill=1;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="515" y="122" as="sourcePoint" />
+            <mxPoint x="587" y="122" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="8" parent="1" vertex="1" value="局域网直连传输文件" style="rounded=1;absoluteArcSize=1;arcSize=16;strokeWidth=2;strokeColor=none;fillColor=none;fontFamily=Helvetica;fontColor=#475569;fontSize=20;fontStyle=0;align=left;">
+          <mxGeometry x="603" y="102" width="530" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="9" parent="1" vertex="1" value="" style="rounded=1;absoluteArcSize=1;arcSize=16;strokeWidth=2;strokeColor=#CB5800;fillColor=#FFF3CC;fontFamily=Helvetica;fontColor=#111827;fontSize=20;fontStyle=0;align=center;">
+          <mxGeometry x="395" y="160" width="410" height="155" as="geometry" />
+        </mxCell>
+        <mxCell id="10" parent="1" vertex="1" value="①  配对服务" style="rounded=1;absoluteArcSize=1;arcSize=16;strokeWidth=2;strokeColor=#CB5800;fillColor=#FFF3CC;fontFamily=Helvetica;fontColor=#CB5800;fontSize=22;fontStyle=1;align=center;">
+          <mxGeometry x="395" y="160" width="410" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="11" parent="1" vertex="1" value="portalapp.link&#10;邀请有效期为 5 分钟" style="rounded=1;absoluteArcSize=1;arcSize=16;strokeWidth=2;strokeColor=none;fillColor=#FFFFFF;fontFamily=Helvetica;fontColor=#111827;fontSize=20;fontStyle=0;align=center;">
+          <mxGeometry x="407" y="226" width="386" height="77" as="geometry" />
+        </mxCell>
+        <mxCell id="12" parent="1" vertex="1" value="" style="rounded=1;absoluteArcSize=1;arcSize=16;strokeWidth=2;strokeColor=#475569;fillColor=#F1F5F9;fontFamily=Helvetica;fontColor=#111827;fontSize=20;fontStyle=0;align=center;">
+          <mxGeometry x="42" y="370" width="304" height="146" as="geometry" />
+        </mxCell>
+        <mxCell id="13" parent="1" vertex="1" value="浏览器 A" style="rounded=1;absoluteArcSize=1;arcSize=16;strokeWidth=2;strokeColor=#475569;fillColor=#F1F5F9;fontFamily=Helvetica;fontColor=#475569;fontSize=22;fontStyle=1;align=center;">
+          <mxGeometry x="42" y="370" width="304" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="14" parent="1" vertex="1" value="创建邀请" style="rounded=1;absoluteArcSize=1;arcSize=16;strokeWidth=2;strokeColor=none;fillColor=#FFFFFF;fontFamily=Helvetica;fontColor=#111827;fontSize=20;fontStyle=0;align=center;">
+          <mxGeometry x="54" y="436" width="280" height="68" as="geometry" />
+        </mxCell>
+        <mxCell id="15" parent="1" edge="1" style="strokeColor=#00857D;strokeWidth=3;dashed=1;startArrow=block;endArrow=none;startFill=1;endFill=1;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="395" y="238" as="sourcePoint" />
+            <mxPoint x="194" y="238" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="16" parent="1" edge="1" style="strokeColor=#00857D;strokeWidth=3;dashed=1;startArrow=none;endArrow=block;startFill=1;endFill=1;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="194" y="238" as="sourcePoint" />
+            <mxPoint x="194" y="370" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="17" parent="1" vertex="1" value="发布连接提议" style="rounded=1;absoluteArcSize=1;arcSize=16;strokeWidth=2;strokeColor=none;fillColor=none;fontFamily=Helvetica;fontColor=#00857D;fontSize=20;fontStyle=1;align=center;">
+          <mxGeometry x="42" y="181" width="304" height="44" as="geometry" />
+        </mxCell>
+        <mxCell id="18" parent="1" vertex="1" value="" style="rounded=1;absoluteArcSize=1;arcSize=16;strokeWidth=2;strokeColor=#475569;fillColor=#F1F5F9;fontFamily=Helvetica;fontColor=#111827;fontSize=20;fontStyle=0;align=center;">
+          <mxGeometry x="854" y="370" width="304" height="146" as="geometry" />
+        </mxCell>
+        <mxCell id="19" parent="1" vertex="1" value="浏览器 B" style="rounded=1;absoluteArcSize=1;arcSize=16;strokeWidth=2;strokeColor=#475569;fillColor=#F1F5F9;fontFamily=Helvetica;fontColor=#475569;fontSize=22;fontStyle=1;align=center;">
+          <mxGeometry x="854" y="370" width="304" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="20" parent="1" vertex="1" value="扫码或输入连接 ID" style="rounded=1;absoluteArcSize=1;arcSize=16;strokeWidth=2;strokeColor=none;fillColor=#FFFFFF;fontFamily=Helvetica;fontColor=#111827;fontSize=20;fontStyle=0;align=center;">
+          <mxGeometry x="866" y="436" width="280" height="68" as="geometry" />
+        </mxCell>
+        <mxCell id="21" parent="1" edge="1" style="strokeColor=#00857D;strokeWidth=3;dashed=1;startArrow=block;endArrow=none;startFill=1;endFill=1;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="805" y="238" as="sourcePoint" />
+            <mxPoint x="1006" y="238" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="22" parent="1" edge="1" style="strokeColor=#00857D;strokeWidth=3;dashed=1;startArrow=none;endArrow=block;startFill=1;endFill=1;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1006" y="238" as="sourcePoint" />
+            <mxPoint x="1006" y="370" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="23" parent="1" vertex="1" value="返回连接应答" style="rounded=1;absoluteArcSize=1;arcSize=16;strokeWidth=2;strokeColor=none;fillColor=none;fontFamily=Helvetica;fontColor=#00857D;fontSize=20;fontStyle=1;align=center;">
+          <mxGeometry x="854" y="181" width="304" height="44" as="geometry" />
+        </mxCell>
+        <mxCell id="24" parent="1" vertex="1" value="②  核对四位配对码并允许连接" style="rounded=1;absoluteArcSize=1;arcSize=16;strokeWidth=2;strokeColor=none;fillColor=none;fontFamily=Helvetica;fontColor=#111827;fontSize=21;fontStyle=1;align=center;">
+          <mxGeometry x="350" y="380" width="500" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="25" parent="1" edge="1" style="strokeColor=#184CFA;strokeWidth=3;dashed=0;startArrow=block;endArrow=block;startFill=1;endFill=1;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="346" y="444" as="sourcePoint" />
+            <mxPoint x="854" y="444" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="26" parent="1" vertex="1" value="WebRTC DataChannel" style="rounded=1;absoluteArcSize=1;arcSize=16;strokeWidth=2;strokeColor=none;fillColor=none;fontFamily=Helvetica;fontColor=#184CFA;fontSize=21;fontStyle=1;align=center;">
+          <mxGeometry x="350" y="454" width="500" height="44" as="geometry" />
+        </mxCell>
+        <mxCell id="27" parent="1" vertex="1" value="" style="rounded=1;absoluteArcSize=1;arcSize=16;strokeWidth=2;strokeColor=#184CFA;fillColor=#EFF6FF;fontFamily=Helvetica;fontColor=#111827;fontSize=20;fontStyle=0;align=center;">
+          <mxGeometry x="42" y="552" width="1116" height="95" as="geometry" />
+        </mxCell>
+        <mxCell id="28" parent="1" vertex="1" value="③  双方均可按需下载" style="rounded=1;absoluteArcSize=1;arcSize=16;strokeWidth=2;strokeColor=none;fillColor=none;fontFamily=Helvetica;fontColor=#184CFA;fontSize=22;fontStyle=1;align=center;">
+          <mxGeometry x="52" y="561" width="1096" height="35" as="geometry" />
+        </mxCell>
+        <mxCell id="29" parent="1" vertex="1" value="共享文件名和大小    →    选择下载    →    接收文件内容    →    保存到本机" style="rounded=1;absoluteArcSize=1;arcSize=16;strokeWidth=2;strokeColor=none;fillColor=none;fontFamily=Helvetica;fontColor=#111827;fontSize=20;fontStyle=0;align=center;">
+          <mxGeometry x="52" y="599" width="1096" height="36" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
