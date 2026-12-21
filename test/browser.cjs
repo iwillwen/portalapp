@@ -5,7 +5,7 @@ const url=process.argv[2]||'http://127.0.0.1:18381/'
 ;(async()=>{
  const b=await engine.launch({executablePath:process.env.QD_BROWSER})
  const a=await b.newPage({locale:'zh-CN',viewport:{width:1024,height:760}})
- const c=await b.newPage({locale:'zh-CN'})
+ const c=await b.newPage({locale:'zh-CN',hasTouch:true,isMobile:true,viewport:{width:360,height:800}})
  try{
   for(const p of [a,c]){
    p.on('pageerror',e=>console.log('page error',e.name))
@@ -131,6 +131,22 @@ const url=process.argv[2]||'http://127.0.0.1:18381/'
     assert.equal(await p.locator('#folder [data-source="phone"] progress').count(),0)
   }
   console.log('PASS confirmed sender progress in both directions')
+  assert.ok(await a.isHidden('#takePhoto'))
+  const camera=c.getByRole('button',{name:'拍照发送'})
+  const rect=await camera.boundingBox()
+  assert.ok(rect&&rect.width===rect.height&&rect.x+rect.width<=c.viewportSize().width)
+  const capture=async()=>{
+    const [chooser]=await Promise.all([c.waitForEvent('filechooser'),camera.tap()])
+    assert.equal(await chooser.element().getAttribute('capture'),'environment')
+    return chooser
+  }
+  const before=await a.locator('#folder .file').count()
+  await (await capture()).setFiles([])
+  await (await capture()).setFiles({name:'shot.jpg',mimeType:'image/jpeg',buffer:Buffer.alloc(1024,42)})
+  await a.waitForSelector('#folder .file:has-text("shot.jpg")')
+  assert.equal(await a.locator('#folder .file').count(),before+1)
+  assert.equal(await c.inputValue('#photo'),'')
+  console.log('PASS mobile camera, cancellation, automatic sharing')
   a.once('dialog',d=>d.dismiss())
   await a.click('header .brand')
   assert.ok(await a.isVisible('#ready'))

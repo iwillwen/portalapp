@@ -24,7 +24,8 @@ function stopTransfers() {
   clearDownload(tr('连接已结束'))
   $('upload').replaceChildren()
   if($('copyTransferLog'))$('copyTransferLog').hidden=true
-  $('send').disabled = false
+  photoChannel=null
+  $('send').disabled = $('takePhoto').disabled = false
 }
 let httpProgress
 function showMeter(el,file,sending=false) {
@@ -204,6 +205,20 @@ function upload(file,position) {
     command('upload',{name:file.name,size:file.size})
   })
 }
+let photoChannel
+$('takePhoto').onclick=()=>{
+  if(!canDrop())return
+  photoChannel=channel
+  $('photo').click()
+}
+$('photo').oncancel=()=>{photoChannel=null}
+$('photo').onchange=event=>{
+  const file=event.target.files[0]
+  event.target.value=''
+  const owner=photoChannel
+  photoChannel=null
+  if(file&&owner===channel&&canDrop())sendFiles([file])
+}
 $('files').onchange = event => {
   const files=Array.from(event.target.files)
   event.target.value=''
@@ -247,7 +262,7 @@ async function sendFiles(files) {
   const owner=channel
   if (!active || uploadJob || !files.length) return
   if(peerFolder)return peerFolder.add(files)
-  $('send').disabled=true
+  $('send').disabled=$('takePhoto').disabled=true
   let count=0
   try {
     for (const file of files) {
@@ -261,7 +276,7 @@ async function sendFiles(files) {
     if(channel===owner) toast(tr('已添加 ')+count+tr(' 个。')+e.message)
   } finally {
     if(channel===owner) {
-      $('send').disabled=false
+      $('send').disabled=$('takePhoto').disabled=false
       $('upload').replaceChildren()
     }
   }

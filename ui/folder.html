@@ -1,7 +1,11 @@
   <section id="ready" hidden>
     <div class="row"><div class="status online">已连接</div><button class="text danger" id="end" data-icon="unlink">断开连接</button></div>
     <input id="files" type="file" multiple hidden>
-    <button id="send" class="primary" data-icon="upload">添加文件</button>
+    <input id="photo" type="file" accept="image/*" capture="environment" hidden>
+    <div class="sendActions">
+      <button id="send" class="primary" data-icon="upload">添加文件</button>
+      <button type="button" id="takePhoto" class="primary" data-icon="camera" aria-label="拍照发送"></button>
+    </div>
     <div id="dropHint" hidden><strong>松开发送文件</strong></div>
     <div id="upload"></div>
     <div class="row folder-header">

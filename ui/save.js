@@ -149,7 +149,11 @@ async function openSink(name,size,parallel=false) {
   if(!Number.isSafeInteger(size)||size<0||typeof name!=='string'||!name||
     name.length>255||/[\\/\x00-\x1f]/.test(name)||/^\.{1,2}$/.test(name))throw Error(tr('无效的文件信息'))
   let handle,root,lease,writer,parts,pool
-  const picker=!!window.showSaveFilePicker
+  // Some HarmonyOS browsers expose a save picker backed by an upload dialog.
+  // Receive privately first and export on a fresh tap in the browser instead.
+  const harmony=/HarmonyOS|OpenHarmony|\bOHOS\b|HuaweiBrowser\//i.test(navigator.userAgent)
+  const picker=!harmony&&!!window.showSaveFilePicker
+  if(harmony)connectionLog.note('HarmonyOS skip save picker')
   const remove=async()=>{
     if(!lease)return
     const {key,release}=lease
@@ -157,6 +161,7 @@ async function openSink(name,size,parallel=false) {
     try{await root.removeEntry(key,{recursive:true})}catch{}finally{release()}
   }
   if(picker) {
+    connectionLog.note('opening save picker')
     handle=await window.showSaveFilePicker({suggestedName:name})
     writer=await handle.createWritable()
   } else {
@@ -213,7 +218,7 @@ async function openSink(name,size,parallel=false) {
       // Sharing policy depends on both type and size. Test the completed
       // file only, and keep the next user gesture for the actual export.
       let share=false
-      try{share=!!navigator.share&&!!navigator.canShare?.({files:[file]})}
+      try{share=!(harmony&&/HuaweiBrowser\//i.test(navigator.userAgent))&&!!navigator.share&&!!navigator.canShare?.({files:[file]})}
       catch(e){connectionLog.error('canShare',e)}
       connectionLog.note('save='+(share?'share':'download'))
       return {name,remove,file,share:share?()=>navigator.share({files:[file]}):null}

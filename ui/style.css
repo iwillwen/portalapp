@@ -106,7 +106,13 @@ dialog button{width:100%}
 .retryActions #go:disabled + .homeLink{display:none}
 .mobile footer{justify-content:center;min-height:80px;padding-bottom:env(safe-area-inset-bottom)}
 .mobile #ready{flex:1;padding:15px 18px}
-.mobile #send{margin:16px 0 0}
+.sendActions{display:flex;gap:10px;align-items:center}
+.mobile .sendActions .primary{margin:16px 0 0}
+.sendActions #send{flex:1;min-width:0;min-height:52px}
+.sendActions #takePhoto{display:none;flex:0 0 52px;height:52px;padding:0;border-radius:50%}
+@media (pointer:coarse){
+  #send:not([hidden]) + #takePhoto{display:flex}
+}
 .folder-header{flex-wrap:wrap;gap:0 6px;margin:14px 0 10px}
 .mobile .folder-header h2{margin:0;line-height:38px}
 #zip{padding:6px 0;font-size:13px}

@@ -1,5 +1,6 @@
 const $ = id => document.getElementById(id)
 const lines = {
+  camera: '<path d="M10 3h4l2 3h4a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4z"/><circle cx="12" cy="13" r="4"/>',
   monitor: '<rect x="2" y="3" width="20" height="14" rx="3"/><path d="M12 17v4M7 21h10"/>',
   phone: '<rect x="5" y="2" width="14" height="20" rx="3"/><path d="M11 18h2"/>',
   copy: '<rect x="8" y="8" width="13" height="13" rx="3"/><path d="M15 5a2 2 0 0 0-2-2H6a3 3 0 0 0-3 3v7a2 2 0 0 0 2 2"/>',
