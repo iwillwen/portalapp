@@ -1,7 +1,7 @@
 // Mount on the integrating app's origin at /pair. Configure a per-client
 // rate limit there too: the upstream sees the proxy's egress address.
 export default {
-  async fetch(request) {
+  async fetch(request, env) {
     const url = new URL(request.url)
     if (url.pathname !== '/pair' || url.search) return new Response(null, { status: 404 })
     if (request.method !== 'POST') return new Response(null, { status: 405 })
@@ -22,7 +22,9 @@ export default {
       bytes.set(value, offset)
       offset += value.byteLength
     }
-    const response = await fetch('https://portalapp.link/pair', {
+    // Configure your own upstream on the server, never from invitation data.
+    if (!env.PORTAL_SIGNALING_URL) return new Response(null, { status: 503 })
+    const response = await fetch(env.PORTAL_SIGNALING_URL, {
       method: 'POST',
       redirect: 'error',
       headers: { 'Content-Type': 'application/json' },

@@ -29,8 +29,9 @@
     "Portal-0.6.8-win-x64-setup.exe": "50305c62f250e931b60b14d6df56fde18c9de2654cd01bdb774ca0f9e34745e5",
     "getportalapp-cli-0.6.2.tgz": "b4d0f38ef12a8e66135cf15d2d9752a81067f202451692d02e6941b9a8356610",
     "Portal-0.6.9-mac-arm64.dmg": "c7809943df5146fd4da85f58bc4c054bf673fc3e70edc9fc435990bf3918d15b",
-    "Portal-0.6.9-win-x64-setup.exe": "734b38265d60d01c7591b0197e77bf06dd82727dd7bc7b4161e8b5250c979684"
+    "Portal-0.6.9-win-x64-setup.exe": "734b38265d60d01c7591b0197e77bf06dd82727dd7bc7b4161e8b5250c979684",
+    "getportalapp-sdk-0.2.0.tgz": "b48c54bdb2cbf3d5762b6fb55261c990340718fe5fa19113e74c36841350d584"
   },
   "cli": "getportalapp-cli-0.6.2.tgz",
-  "sdk": "getportalapp-sdk-0.1.1.tgz"
+  "sdk": "getportalapp-sdk-0.2.0.tgz"
 }

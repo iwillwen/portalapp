@@ -76,17 +76,17 @@ For a local agent, add `--json` to `start` or `join` and keep stdin open. Send o
 
 ### TypeScript SDK for web apps
 
-Use the SDK to build your own pairing screen and file list. `new Portal()` uses Portal’s default signaling service at `https://portalapp.link/pair`.
+Use the SDK to build your own pairing screen and file list. The SDK requires your own [signaling service](services/signaling/rust). Set `baseURL` to the HTTPS root of your app and route `/pair` to the service.
 
 ```sh
-npm install https://portalapp.link/getportalapp-sdk-0.1.1.tgz
+npm install https://portalapp.link/getportalapp-sdk-0.2.0.tgz
 ```
 
 ```ts
 import { Portal } from '@getportalapp/sdk'
 
 async function joinAndShare(invite: string, file: File, showCode: (code: string) => void) {
-  const portal = new Portal()
+  const portal = new Portal({ baseURL: 'https://app.example.com/' })
   const session = await portal.join(invite)
   session.on('pending', ({ code }) => showCode(code))
   if (session.code) showCode(session.code)
@@ -103,6 +103,10 @@ Pass the invitation ID or link, a file chosen by the user, and a function that d
 For browser apps on a different origin, see the [cross-origin setup](packages/sdk/README.md#cross-origin-and-self-hosted-apps).
 
 ## Self-hosted Portal
+
+**SDK signaling only** · [Deploy the standalone Rust container](services/signaling/rust) for your own app.
+
+### Full web app
 
 The [web client](apps/web) uses React and TypeScript. The [desktop app](apps/desktop) uses Rust and GPUI. The [pairing service](services/signaling) runs on Cloudflare Pages with D1.
 

@@ -26,6 +26,9 @@ async function sourceKey(request) {
 
 async function pair(request, db, scope) {
   if (request.method !== 'POST') return respond(405)
+  // Browser pairing is same-origin. Native desktop and CLI clients omit Origin.
+  const origin = request.headers.get('Origin')
+  if (origin !== null && origin !== new URL(request.url).origin) return respond(403)
   if (!/^application\/json(?:;|$)/i.test(request.headers.get('content-type'))) return respond(415)
   let input
   try {

@@ -23,7 +23,7 @@ try {
   await p.goto(baseURL)
   const link = await p.evaluate(async (url) => {
     const { Portal } = await import('./sdk.js')
-    const s = await new Portal().join(url)
+    const s = await new Portal({ baseURL: location.origin }).join(url)
     const files = s.files().length
       ? s.files()
       : new Promise((r) =>

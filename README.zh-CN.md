@@ -76,17 +76,17 @@ portal-cli start --qr --receive-dir ./inbox
 
 ### TypeScript SDK · 在网页中集成互传
 
-用 SDK 可以自定义配对界面和文件列表。`new Portal()` 默认使用 Portal 官方信令服务 `https://portalapp.link/pair`。
+用 SDK 可以自定义配对界面和文件列表。SDK 需要[自托管信令服务](services/signaling/rust/README.zh-CN.md)。将 `baseURL` 设为你的应用 HTTPS 根地址，并把 `/pair` 转发到信令服务。
 
 ```sh
-npm install https://portalapp.link/getportalapp-sdk-0.1.1.tgz
+npm install https://portalapp.link/getportalapp-sdk-0.2.0.tgz
 ```
 
 ```ts
 import { Portal } from '@getportalapp/sdk'
 
 async function joinAndShare(invite: string, file: File, showCode: (code: string) => void) {
-  const portal = new Portal()
+  const portal = new Portal({ baseURL: 'https://app.example.com/' })
   const session = await portal.join(invite)
   session.on('pending', ({ code }) => showCode(code))
   if (session.code) showCode(session.code)
@@ -100,9 +100,13 @@ async function joinAndShare(invite: string, file: File, showCode: (code: string)
 
 [SDK 接入与下载示例](PORTAL-SDK.md)
 
-如果网页与官网不同源，请参阅[跨域接入说明](PORTAL-SDK.md#跨域与自托管)。
+如果应用和自建信令服务不同源，请参阅[跨域接入说明](PORTAL-SDK.md#跨域与自托管)。
 
 ## 自托管（Self-hosted）
+
+**只部署 SDK 信令服务** · [使用 Docker 启动独立 Rust 服务](services/signaling/rust/README.zh-CN.md)，接入自己的应用。
+
+### 部署完整网页端
 
 [网页端](apps/web)使用 React 和 TypeScript，[桌面端](apps/desktop)使用 Rust 和 GPUI。[配对服务](services/signaling)运行在 Cloudflare Pages 上，使用 D1 存储短期消息。
 

@@ -12,6 +12,14 @@ async function pair(op, status, data = {}) {
   if (r.ok) return r.json()
 }
 async function run() {
+  const endpoint = new URL('pair', base)
+  const foreign = { Origin: 'https://external.example', 'Content-Type': 'application/json' }
+  const preflight = await fetch(endpoint, { method: 'OPTIONS', headers: foreign })
+  assert.equal(preflight.status, 405)
+  assert.equal(preflight.headers.get('Access-Control-Allow-Origin'), null)
+  const blocked = await fetch(endpoint, { method: 'POST', headers: foreign, body: '{}' })
+  assert.equal(blocked.status, 403)
+  assert.equal(blocked.headers.get('Access-Control-Allow-Origin'), null)
   assert.equal(await (await fetch(new URL('health',base))).text(),'ok')
   assert.equal((await fetch(new URL('s/-bad',base))).status,404)
   const wx = await fetch(base,{headers:{'User-Agent':'MicroMessenger'}})

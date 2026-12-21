@@ -116,7 +116,7 @@ export async function run() {
   } else {
     const { default: wrtc } = await import('@roamhq/wrtc')
     const p = new Portal({
-      baseURL: process.env.QD_PUBLIC_BASE,
+      baseURL: process.env.QD_PUBLIC_BASE || 'https://portalapp.link/',
       createPeer: () => new wrtc.RTCPeerConnection({ iceServers: [] }),
     })
     s = host ? await p.create() : await p.join(target)

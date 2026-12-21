@@ -54,8 +54,9 @@ type Send = {
   timer?: Timer
   ending?: boolean
 }
-export type Options = { baseURL?: string; signaling?: string; createPeer?: () => RTCPeerConnection }
-const defaultBase = 'https://portalapp.link/'
+export type Options = { baseURL: string; signaling?: string; createPeer?: () => RTCPeerConnection }
+// Only the separately bundled official CLI targets the hosted pairing service.
+declare const __PORTAL_CLI__: boolean
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms))
 const valid = (f: Source | SharedFile) =>
   typeof f.name === 'string' &&
@@ -70,8 +71,9 @@ export class Portal {
   private base: URL
   private endpoint: URL
   private make: () => RTCPeerConnection
-  constructor(options: Options = {}) {
-    this.base = new URL(options.baseURL ?? defaultBase)
+  constructor(options: Options) {
+    if (!options?.baseURL) throw Error('BASE_URL_REQUIRED')
+    this.base = new URL(options.baseURL)
     if (!this.base.pathname.endsWith('/')) this.base.pathname += '/'
     this.endpoint = options.signaling
       ? new URL(options.signaling, globalThis.location?.href ?? this.base)
@@ -88,6 +90,11 @@ export class Portal {
         )
       )
         throw Error('INVALID_ENDPOINT')
+    }
+    if (typeof __PORTAL_CLI__ === 'undefined' || !__PORTAL_CLI__) {
+      const host = this.endpoint.hostname.replace(/\.$/, '')
+      if (['portalapp.link', 'www.portalapp.link', 'portalapp.pages.dev'].includes(host))
+        throw Error('SELF_HOSTED_SIGNALING_REQUIRED')
     }
     this.make = options.createPeer ?? (() => new RTCPeerConnection({ iceServers: [] }))
   }

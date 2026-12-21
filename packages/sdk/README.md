@@ -4,12 +4,12 @@ Headless TypeScript sessions for Portal. Two devices on the same LAN can share f
 
 ## Integration
 
-Install the SDK tarball or build the workspace with `npm run build:sdk`. By default, `new Portal()` uses `https://portalapp.link/pair` for signaling. Browser apps on other origins need the [cross-origin setup](#cross-origin-and-self-hosted-apps).
+Install the SDK tarball or build the workspace with `npm run build:sdk`. Supply your own HTTPS app root as `baseURL`. The SDK uses your deployment’s `/pair` endpoint. [Deploy the Rust signaling service](https://github.com/iwillwen/portalapp/tree/main/services/signaling/rust).
 
 ```ts
 import { Portal, type Session } from '@getportalapp/sdk'
 
-const portal = new Portal()
+const portal = new Portal({ baseURL: 'https://app.example.com/' })
 
 // Device A
 const a = await portal.create()
@@ -66,6 +66,4 @@ The SDK accepts a WritableStream of Uint8Array or a writer with async write, clo
 
 ## Cross-origin and self-hosted apps
 
-The public signaling endpoint accepts same-origin browser requests. If your page runs on a different origin, mount the [same-origin proxy](https://github.com/iwillwen/portalapp/blob/main/services/signaling/proxy-example.mjs) at `/pair` and set `signaling` to `'/pair'` in the constructor options. The proxy forwards encrypted pairing messages to Portal.
-
-If you host both the app and signaling service, set `baseURL` to your own HTTPS root URL. The SDK resolves `pair` relative to that URL. Keep endpoint configuration under your control.
+For a separate host, set `signaling` to your service’s full URL, e.g. `https://signal.example.com/pair`, and set `PORTAL_ORIGINS=https://app.example.com` on that server. Keep `baseURL` pointed at the web app that opens invitations under `/s/`. Never take the signaling endpoint from an invitation. Portal’s hosted endpoint is reserved for official clients.

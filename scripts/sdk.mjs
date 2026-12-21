@@ -29,19 +29,19 @@ for (const file of fs.readdirSync('packages/sdk/dist')) {
   const path = 'packages/sdk/dist/' + file
   fs.writeFileSync(path, fs.readFileSync(path, 'utf8').replace(/from '([.][^']*)'/g, "from '$1.js'"))
 }
-await build({
+const config = {
   entryPoints: ['packages/sdk/src/index.ts'],
   bundle: true,
   platform: 'browser',
   format: 'esm',
-  outfile: 'packages/sdk/dist/index.js',
   target: 'es2022',
-})
+}
+await build({ ...config, outfile: 'packages/sdk/dist/index.js', define: { __PORTAL_CLI__: 'false' } })
+await build({ ...config, outfile: 'packages/cli/session-sdk.mjs', define: { __PORTAL_CLI__: 'true' } })
 fs.writeFileSync(
   'packages/sdk/dist/NOTICE.txt',
   ['qrcode/license', 'dijkstrajs/LICENSE.md']
     .map((name) => fs.readFileSync('node_modules/' + name, 'utf8'))
     .join('\n'),
 )
-fs.copyFileSync('packages/sdk/dist/index.js', 'packages/cli/session-sdk.mjs')
 fs.copyFileSync('packages/sdk/dist/NOTICE.txt', 'packages/cli/NOTICE.txt')

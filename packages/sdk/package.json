@@ -1,6 +1,6 @@
 {
   "name": "@getportalapp/sdk",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "type": "module",
   "description": "Headless LAN file sharing for Portal using WebRTC",
   "license": "SEE LICENSE IN LICENSE",

@@ -2,6 +2,11 @@ import assert from 'node:assert/strict'
 import wrtc from '@roamhq/wrtc'
 import { randomBytes } from 'node:crypto'
 import { Portal } from '../packages/sdk/dist/index.js'
+assert.throws(() => new Portal(), /BASE_URL_REQUIRED/)
+assert.throws(() => new Portal({ baseURL: 'https://portalapp.link/' }), /SELF_HOSTED_SIGNALING_REQUIRED/)
+assert.throws(() => new Portal({
+  baseURL: 'https://app.example/', signaling: 'https://portalapp.link/pair'
+}), /SELF_HOSTED_SIGNALING_REQUIRED/)
 const portal = new Portal({
   baseURL: process.argv[2],
   createPeer: () => new wrtc.RTCPeerConnection({ iceServers: [] }),

@@ -83,12 +83,12 @@ portal-cli join ABCD2345 --json --receive-dir ./received
 
 ## @getportalapp/sdk 草案
 
-`new Portal()` 默认使用官方信令服务 `https://portalapp.link/pair`。核心是无 UI 的 TypeScript 包。创建方与加入方均返回 Session，创建方额外获得 Invitation。所有事件可取消订阅。pending 和 ready 是可读取的状态，防止在异步注册监听器前错过事件。
+SDK 需要自托管信令服务，必须配置应用的 `baseURL`。核心是无 UI 的 TypeScript 包。创建方与加入方均返回 Session，创建方额外获得 Invitation。所有事件可取消订阅。pending 和 ready 是可读取的状态，防止在异步注册监听器前错过事件。
 
 ```ts
 import { Portal } from '@getportalapp/sdk'
 
-const portal = new Portal()
+const portal = new Portal({ baseURL: 'https://app.example.com/' })
 
 // A
 const a = await portal.create()
@@ -122,7 +122,7 @@ SDK 提供状态快照和错误码，区分邀请失效、拒绝、限流、局�
 1. **先打通一条完整链路**。从 apps/web/src/pairing/pair.ts、host.ts、join.ts 抽离独立会话，移除对页面全局变量、DOM 和 React 的依赖。网页直接消费 SDK。沿用 Web 邀请格式，让新 CLI 和 SDK 创建的邀请都能被网页读取。Rust 端补齐 Web 邀请生成、ID 查询和加入流程。建立跨语言测试样本，覆盖双向建联、一次性消费、过期和旧版邀请。
 2. **对等传输**。将 apps/web/src/transfer/session.ts 和 parallel.ts 中的共享清单、分片、流控、确认、取消和进度抽离。Rust CLI 实现同一套 Web 对等协议。新会话先支持单路 RTC 双向同时收发，双方均支持时启用现有三路并行与失败回退。原生桌面旧协议保留局域网 HTTP Range 下载和 RTC 上传。仅在双方声明且接收环境允许时选择 HTTP。浏览器不承担 HTTP 服务端角色。
 3. **接收端落盘**。CLI 写入接收目录内的临时文件，校验长度后无覆盖提交，取消或断开清理未完成文件。浏览器优先流式写入，其次 OPFS，内存回退有上限。移动 WebView 由宿主提供文件权限和分块写入桥接，避免整文件 Base64。对端分享只同步清单，下载由接收方决定。
-4. **第三方接入**。当前 Worker 只支持同源 POST。第一版提供同源 /pair 代理示例，固定上游、限制请求大小和频率。跨域直连需增加 OPTIONS 和明确的来源白名单。信令地址由宿主配置，禁止从陌生邀请切换上游。完整链接、短 ID、配对码和文件路径默认从诊断日志中移除。
+4. **第三方接入**。官方信令仅供官方客户端使用。第三方应用自行部署 Rust 服务。信令地址由宿主配置，禁止从陌生邀请切换上游。完整链接、短 ID、配对码和文件路径默认从诊断日志中移除。
 5. **发布与兼容**。先发 SDK 和 CLI 预览版，网页联调后再发布稳定版。原有 send 命令和原生链接继续兼容。旧端只支持单向时明确告知能力限制。暂不承诺手机锁屏后持续接收、跨公网直连或多设备房间。
 
 ## 验收
@@ -134,6 +134,4 @@ SDK 提供状态快照和错误码，区分邀请失效、拒绝、限流、局�
 
 ## 跨域与自托管
 
-官方信令端点仅支持浏览器同源请求。如果网页与官网不同源，请将[同源代理](services/signaling/proxy-example.mjs)挂载在自己网站的 `/pair`，再将构造选项 `signaling` 设为 `'/pair'`。代理将加密的配对消息转发给官方服务。
-
-如果网页和信令服务均由自己托管，将 `baseURL` 设为自有站点的 HTTPS 根地址即可。SDK 会相对于该地址解析 `pair`。请勿从陌生邀请中读取信令配置。
+请先部署 [Rust 信令服务](services/signaling/rust/README.zh-CN.md)。应用与服务同源时，将 `/pair` 转发到容器即可。若使用独立域名，请将构造选项 `signaling` 设为自建服务的完整地址，例如 `https://signal.example.com/pair`，并在容器上设置 `PORTAL_ORIGINS=https://app.example.com`。`baseURL` 始终指向负责处理 `/s/` 邀请链接的应用。不要从邀请中读取信令地址。
