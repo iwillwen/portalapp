@@ -129,3 +129,33 @@ function pair(s){
 window.addEventListener('pagehide',stop)
 window.addEventListener('pageshow',e=>{if(e.persisted)invite()})
 invite()
+
+// Keep the QR and join form stationary while the illustrated examples change.
+function setupScenes(){
+  const slides=[...document.querySelectorAll('.scenes article')]
+  const drawings=document.querySelectorAll('.diagram > g')
+  const steps=document.querySelector('.steps')
+  let current=0
+  function select(index){
+    current=index
+    slides.forEach((slide,i)=>{
+      slide.hidden=i!==index
+      drawings[i].toggleAttribute('hidden',i!==index)
+      steps.children[i].setAttribute('aria-pressed',String(i===index))
+    })
+  }
+  for(const [i,slide] of slides.entries()){
+    const button=document.createElement('button')
+    button.type='button'
+    button.setAttribute('aria-label',slide.querySelector('h1').textContent)
+    button.onclick=()=>{clearInterval(timer);select(i)}
+    steps.append(button)
+  }
+  select(0)
+  const reduced=matchMedia('(prefers-reduced-motion:reduce)')
+  const timer=setInterval(()=>{
+    if(document.hidden||reduced.matches||!steps.offsetWidth||steps.closest('.scenes').matches(':hover,:focus-within'))return
+    select((current+1)%slides.length)
+  },6500)
+}
+setupScenes()

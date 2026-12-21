@@ -14,15 +14,41 @@ function stopTransfers() {
   clearDirect()
   channel = undefined
   active = false
+  httpProgress=undefined
   discardSaved()
   uploadJob?.fail(tr('传输中断'))
   clearDownload(tr('连接已结束'))
   $('upload').replaceChildren()
   $('send').disabled = false
 }
+let httpProgress
+function showMeter(el,file) {
+  el.hidden=!file
+  if(!file)return
+  if(!el.firstChild){
+    const bar=document.createElement('progress')
+    bar.setAttribute('aria-label',tr('下载中'))
+    el.append(document.createElement('small'),bar)
+  }
+  const percent=file.size?Math.min(100,Math.floor(100*file.bytes/file.size)):0
+  el.firstChild.textContent=percent+'%'
+  el.lastChild.value=percent/100
+}
 function buttons() {
-  $('zip').disabled = !!downloadJob
-  for (const b of $('folder').querySelectorAll('button')) b.disabled = !!downloadJob
+  const job=downloadJob
+  const current=job?.web?job:httpProgress
+  const zip=$('zip')
+  zip.disabled=!!job
+  zip.hidden=current?.id==='all'||(list||[]).filter(f=>f.source==='computer').length<2||!!peerFolder
+  showMeter($('progress'),current?.id==='all'?current:null)
+  for(const b of $('folder').querySelectorAll('button')){
+    const id=b.dataset.file
+    b.disabled=!!job
+    b.hidden=current?.id===id
+    b.textContent=tr(savedFile?.id===id?'分享或保存':'下载')
+    showMeter(b.nextElementSibling,b.hidden?current:null)
+    if(b.hidden&&job?.web)job.meter=b.nextElementSibling
+  }
 }
 function archiveKey() {
   return list.filter(f => f.source === 'computer').map(f => f.id).join(',')
@@ -33,12 +59,13 @@ function clearDownload(message) {
   clearTimeout(job.timer)
   downloadJob=undefined
   closeDownloadTab(job)
-  if(job.web){job.cancel();$('progress').replaceChildren()}
+  if(job.web)job.cancel()
   if(message)toast(message)
   buttons()
 }
 function download(id) {
   if(!active||downloadJob)return
+  if(savedFile?.id===id)return shareSaved()
   if(peerFolder)return webDownload(list.find(f=>f.id===id))
   clearDirect()
   const request=downloadEvents?crypto.randomUUID():undefined
@@ -58,8 +85,14 @@ function receiveControl(dc,event,hosts) {
 
       active = event.phase === 'ready'
       phase(event)
-      $('progress').replaceChildren()
-      if (event.sending) progress($('progress'),tr('下载中'),event.sending)
+      if(event.sending){
+        const p=event.sending
+        const matches=(list||[]).filter(f=>f.source==='computer'&&f.name===p.name&&f.size===p.size)
+        const id=p.id||(directId==='all'?'all':matches.find(f=>f.id===directId)?.id)
+          ||matches[0]?.id||httpProgress?.id||directId
+        httpProgress={...p,id}
+      }else httpProgress=undefined
+      buttons()
       break
     case 'list':
       list = []
@@ -190,7 +223,7 @@ async function sendFiles(files) {
 async function webDownload(file){
   if(!file||file.source!=='computer')return
   if(savedFile)return toast(tr('请先保存已接收的文件。'))
-  const job=downloadJob={web:true,id:file.id,file,queue:Promise.resolve(),credit:8,cancel(){
+  const job=downloadJob={web:true,id:file.id,file,size:file.size,bytes:0,queue:Promise.resolve(),credit:8,cancel(){
     this.sink?.cancel()
     if(channel?.readyState==='open')command('abortDownload',{id:this.id})
   }}
@@ -220,8 +253,8 @@ function webChunk(data){
     watchWeb(job)
     job.credit++
     command('credit',{id:job.id})
-    $('progress').replaceChildren()
-    progress($('progress'),tr('下载中'),{...job.file,bytes:job.sink.bytes})
+    job.bytes=job.sink.bytes
+    if(job.meter)showMeter(job.meter,job)
   }).catch(()=>{if(job===downloadJob)clearDownload(tr('文件写入失败'))})
 }
 function webEnd(event){
@@ -234,9 +267,9 @@ function webEnd(event){
     if(job!==downloadJob)return result?.remove()
     clearTimeout(job.timer)
     downloadJob=undefined
-    $('progress').replaceChildren()
+    if(result)savedFile={...result,id:job.id}
+    else toast(tr('文件已保存'))
     buttons()
-    presentSave(result,toast)
   }).catch(()=>{if(job===downloadJob)clearDownload(tr('文件接收不完整'))})
 }
 

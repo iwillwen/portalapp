@@ -54,19 +54,17 @@ let savedFile
 function discardSaved(){
   savedFile?.remove()
   savedFile=null
-  const b=document.getElementById('save')
-  b.hidden=true
-  b.onclick=null
+  buttons()
 }
-function presentSave(result,notify){
-  if(!result)return notify(tr('文件已保存'))
-  savedFile=result
-  const b=document.getElementById('save')
-  b.hidden=false
-  b.textContent=tr('分享或保存 · ')+result.name
-  b.onclick=async()=>{
-    try{await result.share();if(savedFile===result)discardSaved()}
-    catch{notify(tr('尚未保存，可再次点击。'))}
-  }
+async function shareSaved(){
+  const result=savedFile
+  if(result.busy)return
+  result.busy=true
+  try{
+    await result.share()
+    if(savedFile===result)discardSaved()
+  }catch{
+    if(savedFile===result)toast(tr('尚未保存，可再次点击。'))
+  }finally{result.busy=false}
 }
 window.addEventListener('pagehide',discardSaved)

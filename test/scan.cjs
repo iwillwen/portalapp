@@ -35,6 +35,15 @@ const base=process.argv[2]||'http://127.0.0.1:18381/'
   await Promise.all([mobile.goto(base),host.goto(base)])
   await host.waitForSelector('#code:visible')
   await mobile.waitForSelector('#code:visible')
+  assert.ok(await host.isHidden('#scanOpen'))
+  assert.ok(await mobile.isHidden('.scenes'))
+  const qrBounds=await host.locator('#invite').boundingBox()
+  for(const i of [1,2,0]){
+    await host.locator('.steps button').nth(i).click()
+    assert.ok(await host.locator('.scenes article').nth(i).isVisible())
+    assert.equal(await host.locator('.diagram > g:visible').count(),1)
+    assert.deepEqual(await host.locator('#invite').boundingBox(),qrBounds)
+  }
   assert.equal(await mobile.evaluate(()=>window.attempts),0)
   await mobile.click('#scanOpen')
   await mobile.waitForSelector('#scanHint:has-text("相机不可用")')

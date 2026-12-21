@@ -159,7 +159,9 @@ dialog button{width:100%}
 #submit{min-width:100px}
 #error:not(:empty){color:#ac3900;text-align:center;padding:0 16px 24px}
 #filename{flex:1;min-width:96px}
-#save{overflow-wrap:anywhere;margin:14px 0}
+.meter{display:grid;justify-items:end;width:85px;max-width:38%;color:var(--primary);font-variant-numeric:tabular-nums}
+.meter progress{margin:2px 0 0;height:8px}
+#folder .file button{max-width:48%;white-space:normal;overflow-wrap:anywhere}
 .portal footer{justify-content:center}
 .portal .status:before{background:#ff831f}
 .mobile #title{overflow-wrap:anywhere;max-width:100%}
@@ -245,3 +247,21 @@ article+article .release{background:#ffab32;color:var(--ink)}
   .portal #hostname{max-width:48%;text-align:right}
   .cover h1:lang(de),.cover h1:lang(fr){font-size:clamp(22px,7vw,28px)}
 }
+
+.scenes{display:none}
+@media (min-width:701px) and (pointer:fine), (min-width:701px) and (hover:hover){
+  .portal .intro>:not(.scenes){display:none}
+  .portal .intro{padding:24px 16px 12px;background:linear-gradient(145deg,#f5fbfe99,#dbf1fcbb),radial-gradient(#a3cede 1px,transparent 1px) 0 0/17px 17px,#e8f7ff}
+  .scenes{display:grid;grid-template-columns:minmax(0,1fr);width:100%;justify-items:center}
+  .diagram{width:94%;max-width:370px;height:auto;grid-row:1;grid-column:1}
+  .scenes article{grid-area:2/1;text-wrap:balance;align-self:start}
+  .scenes article[hidden]{display:block!important;visibility:hidden}
+  .scenes h1{font-size:clamp(22px,3vw,28px);line-height:1.2;margin:14px 0 9px}
+  .portal .scenes p{line-height:1.55;margin:0 auto;max-width:345px}
+  .steps{display:flex;margin-top:8px}
+  .steps button{width:34px;height:36px;background:none;padding:0;border:none}
+  .steps button:before{content:"";border-radius:6px;width:8px;height:8px;background:#8eafbf}
+  .steps button:hover:before{background:var(--ink)}
+  .steps button[aria-pressed=true]:before{width:26px;background:var(--primary)}
+}
+@media (pointer:fine), (hover:hover){#scanOpen{display:none}}

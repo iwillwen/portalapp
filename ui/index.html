@@ -23,7 +23,82 @@
   <section id="home">
     <div class="connect">
       <div class="intro">
-        <img class="transfer" src="./transfer.svg" alt="">
+        <div class="scenes">
+          <svg class="diagram" viewBox="0 0 360 176" aria-hidden="true" fill="currentColor">
+            <defs>
+              <g id="handset">
+                <rect width="42" height="78" rx="8"/>
+                <rect x="4" y="5" width="34" height="67" rx="4" fill="white"/>
+                <path d="M14 5h14" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>
+                <path d="M15 67h12" stroke="currentColor" stroke-width="2"/>
+              </g>
+              <g id="terminal">
+                <rect width="78" height="53" rx="4"/>
+                <path fill="white" d="M5 5h68v40H5z"/>
+                <path d="M33 52h12v11h12v4H21v-4h12z"/>
+              </g>
+              <g id="runner" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" fill="none">
+                <circle cx="16" cy="-42" r="11" fill="currentColor" stroke="none"/>
+                <path stroke-width="18" d="M6-21L-9 7"/>
+                <path stroke-width="10" d="M5-23L-22-20-37-1M6-21L21-3 42-14"/>
+                <path stroke-width="13" d="M-9 7L-30 28-54 19M-8 7L19 21 25 51"/>
+              </g>
+              <g id="scene-photo">
+                <rect width="48" height="38" rx="3" fill="white" stroke="currentColor" stroke-width="3.5"/>
+                <circle fill="#ff9000" cx="34" cy="11" r="4"/>
+                <path fill="#008de4" d="M5 32l12-21 12 15 6-6 8 12z"/>
+              </g>
+              <g id="door">
+                <ellipse rx="17" ry="61" fill="#fff" stroke="currentColor" stroke-width="7"/>
+                <ellipse rx="11" ry="54" fill="currentColor" opacity=".19"/>
+              </g>
+              <g id="person">
+                <circle cy="-41" r="11"/>
+                <path d="M-5 7l-10 46M4 7l13 46M0-18l-16 19 4 18M2-19l19 16 13-17" fill="none" stroke="currentColor" stroke-width="10" stroke-linejoin="round" stroke-linecap="round"/>
+                <rect x="-10" y="-26" width="21" height="43" rx="9"/>
+                <use href="#handset" transform="translate(24 -42) rotate(-12) scale(.32)"/>
+              </g>
+            </defs>
+            <path d="M9 151H351" stroke="currentColor" stroke-width="3"/>
+            <path d="M10 158h55m236 0h49" stroke="currentColor" stroke-width="5" stroke-dasharray="2 4"/>
+            <g>
+              <use href="#door" color="#0098ff" transform="translate(86 86) rotate(-9)"/>
+              <use href="#door" color="#ff9000" transform="translate(255 86) rotate(9)"/>
+              <use href="#handset" x="10" y="71"/>
+              <use href="#scene-photo" transform="translate(17 98) scale(.58)"/>
+              <use href="#terminal" x="278" y="82"/>
+              <use href="#runner" transform="translate(162 92)"/>
+              <use href="#scene-photo" transform="translate(196 42) rotate(-9) scale(.86)"/>
+              <path d="M84 63h42m-28 11h17m-34 25h39" stroke="#0098ff" stroke-width="4"/>
+              <path d="M294 98h39m-7-7 7 7-7 7M333 113h-39m7-7-7 7 7 7" stroke="#ff9000" stroke-width="4" fill="none"/>
+            </g>
+            <g hidden>
+              <use href="#terminal" x="5" y="82"/>
+              <use href="#terminal" x="277" y="82"/>
+              <use href="#door" color="#0098ff" transform="translate(99 105) scale(.85 .7)"/>
+              <use href="#door" color="#ff9000" transform="translate(261 105) scale(.85 .7)"/>
+              <path d="M71 63Q180-30 289 63" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="5 6"/>
+              <path d="M271 60l20 5-7-20z"/>
+              <use href="#runner" transform="translate(159 89) rotate(9) scale(.98)"/>
+              <path d="M196 66V38h18l6 6h23v33h-47z" fill="#ffa51d" stroke="currentColor" stroke-width="4" transform="translate(3 10) rotate(10 215 55) scale(.97)"/>
+              <path d="M24 105h40m-11-10 11 10-11 10" fill="none" stroke="#0098ff" stroke-width="5"/>
+              <path d="M301 105l10 9 18-21" fill="none" stroke="#ff9000" stroke-width="5"/>
+            </g>
+            <g hidden>
+              <use href="#person" transform="translate(48 92)"/>
+              <use href="#person" transform="translate(312 92) scale(-1 1)"/>
+              <use href="#door" color="#0098ff" transform="translate(116 86) rotate(8)"/>
+              <use href="#door" color="#ff9000" transform="translate(244 86) rotate(-8)"/>
+              <use href="#scene-photo" transform="translate(152 60) rotate(-10) scale(1.1)"/>
+              <path d="M143 37h74l-11-10m11 10-11 10" stroke="#0098ff" stroke-width="5" fill="none"/>
+              <path d="M217 120h-74l11 10m-11-10 11-10" stroke="#ff9000" stroke-width="4" fill="none"/>
+            </g>
+          </svg>
+          <article><h1>手机与电脑互传</h1><p>用手机扫描右侧二维码，连接后双方都能发送文件。</p></article>
+          <article hidden><h1>两台电脑互传文件</h1><p>在另一台电脑打开 Portal，输入右侧的连接 ID。</p></article>
+          <article hidden><h1>两部手机互传</h1><p>两部手机都打开 Portal，用一部扫描另一部的二维码。</p></article>
+          <div class="steps"></div>
+        </div>
         <h1>连接另一台设备</h1>
         <p>让对方扫描本页二维码，或输入连接 ID。</p>
         <button id="scanOpen" class="primary" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 8V5a2 2 0 0 1 2-2h3m8 0h3a2 2 0 0 1 2 2v3M3 16v3a2 2 0 0 0 2 2h3m8 0h3a2 2 0 0 0 2-2v-3M3 12h18"/></svg>扫一扫</button>

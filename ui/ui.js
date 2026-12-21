@@ -70,7 +70,10 @@ function renderFolder(files, download) {
       button.className = 'text'
       button.dataset.file = file.id
       button.onclick = () => download(file.id)
-      row.append(button)
+      const meter = document.createElement('span')
+      meter.className = 'meter'
+      meter.hidden = true
+      row.append(button, meter)
     }
     list.append(row)
   }

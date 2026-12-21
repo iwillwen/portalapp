@@ -20,6 +20,10 @@ const url=process.argv[2]||'http://127.0.0.1:18381/'
        window.showSaveFilePicker=undefined
        Object.defineProperty(navigator,'canShare',{value:()=>true})
        Object.defineProperty(navigator,'share',{value:async({files:[file]})=>{
+         if(!window.cancelled){
+           window.cancelled=true
+           throw new DOMException('Cancelled','AbortError')
+         }
          const buf=new Uint8Array(await file.arrayBuffer())
          window.saved={size:buf.length,valid:buf.every(v=>v===42)}
        }})
@@ -82,8 +86,17 @@ const url=process.argv[2]||'http://127.0.0.1:18381/'
     await a.screenshot({path:'build/portal/peer-desktop.png'})
   }
   await a.click('#folder button')
+  await a.waitForSelector('#folder .meter progress:visible')
+  assert.ok(await a.isHidden('#folder button'))
   await c.click('#folder button')
-  if(process.env.QD_OPFS)await c.click('#save')
+  if(process.env.QD_OPFS){
+    await c.waitForSelector('#folder button:has-text("分享或保存")')
+    assert.equal(await c.locator('#save').count(),0)
+    await c.click('#folder button')
+    await c.waitForSelector('#toast:has-text("尚未保存")')
+    await c.click('#folder button:has-text("分享或保存")')
+    await c.waitForSelector('#folder button:has-text("下载")')
+  }
   await c.waitForFunction(()=>window.saved)
   if(process.env.QD_OPFS)await c.waitForFunction(async()=>{
     let dir
@@ -93,7 +106,11 @@ const url=process.argv[2]||'http://127.0.0.1:18381/'
   })
   assert.deepEqual(await c.evaluate(()=>window.saved),{size:f.buffer.length,valid:true})
   console.log('PASS browser RTC download')
-  if(process.env.QD_OPFS)await a.click('#save')
+  if(process.env.QD_OPFS){
+    await a.click('#folder button:has-text("分享或保存")')
+    await a.waitForSelector('#toast:has-text("尚未保存")')
+    await a.click('#folder button:has-text("分享或保存")')
+  }
   await a.waitForFunction(()=>window.saved)
   if(process.env.QD_OPFS)await a.waitForFunction(async()=>{
     let dir
