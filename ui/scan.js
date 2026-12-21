@@ -26,7 +26,7 @@
         !url.pathname.startsWith(root.pathname)||!(/^[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?$/).test(url.pathname.slice(root.pathname.length)))throw Error()
       const [offer,code,...extra]=url.hash.slice(1).split('!')
       const {native}=Pair.unpack(offer,'offer')
-      if(extra.length||(native?code!==undefined:!code||!/^[A-Z2-9]{12}$/.test(code)))throw Error()
+      if(extra.length||(native?code!==undefined:!code||!/^[A-Z2-9]{8}(?:[A-Z2-9]{4})?$/.test(code)))throw Error()
       if(code&&code===$('code').textContent.replaceAll(' ','')){
         hint.textContent=tr('这是本机的二维码，请扫描另一台设备。')
         return

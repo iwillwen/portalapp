@@ -60,7 +60,7 @@ const Exchange=(()=>{
     let secret
     if(native)secret=code
     else{
-      if(!/^[A-Z2-9]{12}$/.test(code))throw Error(tr('请填写 12 位连接 ID'))
+      if(!/^[A-Z2-9]{8}(?:[A-Z2-9]{4})?$/.test(code))throw Error(tr('请填写 8 位连接 ID'))
       const key=await crypto.subtle.importKey('raw',text.encode(code),'PBKDF2',false,['deriveBits'])
       secret=hex(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:text.encode('Portal Web v1'),iterations:150000},key,256))
     }

@@ -41,6 +41,7 @@ const url=process.argv[2]||'http://127.0.0.1:18381/'
   await Promise.all([a.goto(url),c.goto(url)])
   await a.waitForSelector('#code:visible')
   const code=await a.textContent('#code')
+  assert.match(code,/^[A-Z2-9]{4} [A-Z2-9]{4}$/)
   await c.waitForSelector('#code:visible')
   await c.fill('#target',code)
   await c.click('#submit')

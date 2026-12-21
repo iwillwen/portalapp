@@ -1,5 +1,5 @@
 const alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
-const randomCode=()=>Array.from(crypto.getRandomValues(new Uint8Array(12)),v=>alphabet[v%32]).join('')
+const randomCode=()=>Array.from(crypto.getRandomValues(new Uint8Array(8)),v=>alphabet[v%32]).join('')
 let session
 function show(id){
   for(const section of document.querySelectorAll('main > section'))section.hidden=section.id!==id
@@ -97,7 +97,7 @@ $('join').onsubmit=async e=>{
     stop()
     location.assign(url.href)
   }catch{
-    $('error').textContent=tr('请检查对方的 12 位连接 ID，或请对方重新生成。')
+    $('error').textContent=tr('请检查对方的 8 位连接 ID，或请对方重新生成。')
     $('submit').disabled=false
   }
 }
