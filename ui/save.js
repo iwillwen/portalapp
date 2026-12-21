@@ -2,7 +2,7 @@
 async function openSink(name,size) {
   if(!Number.isSafeInteger(size)||size<0||typeof name!=='string'||!name||
     name.length>255||/[\\/\x00-\x1f]/.test(name)||/^\.{1,2}$/.test(name))throw Error(tr('无效的文件信息'))
-  let handle,root,key,writer
+  let handle,root,key,writer,parts
   const remove=async()=>{
     if(root&&key)await root.removeEntry(key,{recursive:true}).catch(()=>{})
   }
@@ -26,7 +26,7 @@ async function openSink(name,size) {
       // for the native Share sheet. Never construct an object URL.
       if(size>32*1024*1024)throw Error(tr('浏览器临时存储不可用，只能分享 32 MiB 以内的文件。请切换到普通窗口或使用桌面端。'))
       root=null
-      let parts=[]
+      parts=[]
       writer={write:chunk=>parts.push(chunk),abort:()=>{parts=[]},close:()=>{}}
       handle={getFile:()=>new File(parts,name)}
     }
@@ -35,6 +35,13 @@ async function openSink(name,size) {
   let bytes=0
   return {
     get bytes(){return bytes},
+    randomAccess:!!parts||typeof writer.seek==='function',
+    async writeAt(position,data,index){
+      if(position!==index*rangeSize||data.byteLength!==Math.min(rangeSize,size-position))throw Error()
+      if(parts)parts[index]=data
+      else await writer.write({type:'write',position,data})
+      bytes+=data.byteLength
+    },
     async write(chunk){
       if(!chunk.byteLength||chunk.byteLength>16384||bytes+chunk.byteLength>size)throw Error()
       await writer.write(chunk)

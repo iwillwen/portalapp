@@ -6,9 +6,11 @@ const blockWindow=36
 
 function peerTransport(primary,primaryPC,host,disconnect){
   const lanes=[{id:0,dc:primary,pc:primaryPC,live:true}]
-  const pending=new Map(), reorder=new Map()
+  const pending=new Map(), reorder=new Map(), retired=new Set()
   let closed=false, enabled=false, large=false, seq=0, next=1, ackTimer, recovery, serial=0
-  const usable=l=>l.live&&l.dc?.readyState==='open'&&!['closed','failed'].includes(l.pc.connectionState)
+  const usable=l=>l.live&&l.dc?.readyState==='open'&&
+    !['closed','failed'].includes(l.pc.connectionState)&&
+    !['closed','failed'].includes(l.pc.sctp?.transport?.state)
   const open=()=>lanes.filter(usable)
   const link={
     get readyState(){return !closed&&open().length?'open':'closed'},
@@ -23,6 +25,25 @@ function peerTransport(primary,primaryPC,host,disconnect){
     },
     paths(size){return size>=parallelThreshold?open():open().slice(0,1)},
     check(lane){if(!usable(lane))drop(lane)},
+    // Coalesce disk completions on each path. A late ACK on a retired path
+    // is unnecessary: replay on a survivor is idempotent.
+    written(lane,token,index){
+      if(closed||!usable(lane))return
+      if(lane.batch?.token!==token)lane.batch={token,indices:new Set()}
+      lane.batch.indices.add(index)
+      if(lane.batch.indices.size>=rangeWindow){
+        clearTimeout(lane.flush)
+        flush()
+      }else if(!lane.flush)lane.flush=setTimeout(flush,20)
+      function flush(){
+        lane.flush=null
+        const batch=lane.batch
+        lane.batch=null
+        if(closed||!usable(lane))return
+        try{lane.dc.send(JSON.stringify({op:'rangeAck',token:batch.token,indices:[...batch.indices]}))}
+        catch{drop(lane)}
+      }
+    },
     send(data){
       if(closed)throw Error()
       if(!enabled || typeof data!=='string')return primary.send(data)
@@ -38,6 +59,7 @@ function peerTransport(primary,primaryPC,host,disconnect){
       clearTimeout(recovery)
       for(const lane of lanes)if(lane){
         clearTimeout(lane.timer)
+        clearTimeout(lane.flush)
         // Allow the final disconnect frame to leave an auxiliary path.
         if(lane.id)setTimeout(()=>lane.pc?.close(),350)
       }
@@ -67,15 +89,16 @@ function peerTransport(primary,primaryPC,host,disconnect){
     lane.pc?.close()
     connectionLog.note('lane '+lane.id+' closed')
     if(!open().length)return disconnect()
-    if(enabled&&notify)link.send(JSON.stringify({op:'retire',id:lane.id}))
-    // Several paths can close together. Let queued retire notices drain
-    // before replaying control messages on the surviving connection.
+    if(enabled&&notify)retired.add(lane.id)
+    // Coalesce simultaneous failures before selecting a surviving path.
     clearTimeout(recovery)
     recovery=setTimeout(()=>{
       if(closed)return
       for(const wire of pending.values())control(wire)
+      for(const id of retired)link.send(JSON.stringify({op:'retire',id}))
+      retired.clear()
       link.onpaths?.()
-    },50)
+    },30)
   }
   function attach(lane,dc){
     lane.dc=dc
@@ -88,19 +111,25 @@ function peerTransport(primary,primaryPC,host,disconnect){
       try{
         if(typeof data!=='string'){
           if(data.byteLength>16384)throw Error()
-          return link.onmessage?.({data})
+          return link.onmessage?.({data,lane})
         }
         if(data.length>20000)throw Error()
         const m=JSON.parse(data)
         if(m.op==='parallel-v1'&&lane.id===0){
           if(!enabled){
             enabled=true
-            if(!host)primary.send(JSON.stringify({op:'parallel-v1'}))
+            link.ranges=m.ranges===true
+            if(!host)primary.send(JSON.stringify({op:'parallel-v1',ranges:true}))
             if(large)link.prepare(parallelThreshold)
           }
           return
         }
-        if(!enabled||(lane.id===0&&next===1&&m.op))return link.onmessage?.({data})
+        if(link.ranges&&m.op==='rangeAck'){
+          if(!Array.isArray(m.indices)||m.indices.length>64)throw Error()
+          for(const i of m.indices)link.rangeAck?.(m.token,i)
+          return
+        }
+        if(!enabled||(lane.id===0&&next===1&&m.op))return link.onmessage?.({data,lane})
         if(Number.isSafeInteger(m.ack)){
           if(m.ack>seq)throw Error()
           while(lastAck<m.ack)pending.delete(++lastAck)
@@ -170,7 +199,7 @@ function peerTransport(primary,primaryPC,host,disconnect){
   }
   attach(lanes[0],primary)
   link.primaryFailed=()=>drop(lanes[0])
-  if(host)primary.send(JSON.stringify({op:'parallel-v1'}))
+  if(host)primary.send(JSON.stringify({op:'parallel-v1',ranges:true}))
   return link
 }
 
@@ -257,5 +286,175 @@ function stripedReceive(job,data){
       if(job.next%4===0||job.bytes===job.size)command('written',{token:job.token,n:job.next})
     }
     job.writing=false
+  }).catch(()=>{if(job===downloadJob)clearDownload(tr('文件写入失败'))})
+}
+
+// Range mode: one independent reader and credit window per connection.
+// An 8-frame range is the unit of disk I/O, acknowledgement and replay.
+const framesPerRange=8
+const rangeSize=framesPerRange*payloadSize
+const rangeWindow=4
+const rangeScript=typeof document==='undefined'?null:document.currentScript.src
+
+async function readRange(file,token,index){
+  const offset=index*rangeSize
+  const bytes=new Uint8Array(await file.slice(offset,offset+rangeSize).arrayBuffer())
+  if(bytes.length!==Math.min(file.size-offset,rangeSize))throw Error()
+  const frames=[]
+  for(let start=0;start<bytes.length;start+=payloadSize){
+    const part=bytes.subarray(start,start+payloadSize)
+    const frame=new Uint8Array(8+part.length)
+    const header=new DataView(frame.buffer)
+    header.setUint32(0,token)
+    header.setUint32(4,(offset+start)/payloadSize)
+    frame.set(part,8)
+    frames.push(frame.buffer)
+  }
+  return frames
+}
+
+// Reuse this same-origin script as a dedicated worker, including under /store/.
+if(typeof document==='undefined'){
+  let file,token
+  self.onmessage=async({data})=>{
+    if(data.file){file=data.file;token=data.token;return}
+    const {index}=data
+    try{
+      const frames=await readRange(file,token,index)
+      self.postMessage({index,frames},frames)
+    }catch{self.postMessage({index})}
+  }
+}
+
+function rangeSend(link,job,complete,failed){
+  const total=Math.ceil(job.size/rangeSize)
+  const readers=new Map(), pending=new Map(), retries=[]
+  let cursor=0,stopped=false
+  const timer=setInterval(pump,250)
+  function close(){
+    stopped=true
+    clearInterval(timer)
+    for(const r of readers.values())r.worker?.terminate()
+    readers.clear()
+    pending.clear()
+    link.onpaths=link.rangeAck=null
+  }
+  function reader(path){
+    const r={path,load:0,reading:false,paused:false}
+    path.dc.bufferedAmountLowThreshold=256*1024
+    readers.set(path,r)
+    function fallback(){
+      r.worker?.terminate()
+      r.worker=null
+      if(!stopped&&r.reading)readLocal(r)
+    }
+    try{
+      r.worker=new Worker(rangeScript,{name:'portal-reader-'+path.id})
+      r.worker.onerror=e=>{e.preventDefault();fallback()}
+      r.worker.onmessageerror=fallback
+      r.worker.onmessage=({data})=>ready(r,data.index,data.frames)
+      r.worker.postMessage({file:job.file,token:job.token})
+    }catch{fallback()}
+    return r
+  }
+  function readLocal(r){
+    const i=r.index
+    readRange(job.file,job.token,i).then(frames=>ready(r,i,frames),()=>ready(r,i))
+  }
+  function ready(r,index,frames){
+    if(stopped||!r.reading||r.index!==index)return
+    r.reading=false
+    const task=pending.get(index)
+    if(task?.reader!==r)return pump()
+    if(!frames)return failed()
+    task.sent=performance.now()
+    try{
+      for(const frame of frames){
+        if(!r.path.live||r.path.dc.readyState!=='open')break
+        r.path.dc.send(frame)
+        link.check(r.path)
+      }
+    }catch{r.path.dc.close();link.check(r.path)}
+    pump()
+  }
+  function pump(){
+    if(stopped)return
+    const paths=link.paths(job.size)
+    if(!paths.length)return
+    const now=performance.now()
+    for(const [i,task] of pending){
+      const r=task.reader
+      if(paths.includes(r.path)&&now-task.sent<2000)continue
+      // An unresponsive reader must not pin the last range of the transfer.
+      if(r.reading&&r.index===i){
+        r.worker?.terminate()
+        r.worker=null
+        r.reading=false
+      }
+      r.paused=true
+      r.load--
+      pending.delete(i)
+      retries.push(i)
+    }
+    const available=paths.map(p=>readers.get(p)||reader(p))
+    if(available.every(r=>r.paused))for(const r of available)r.paused=false
+    for(const r of available){
+      if(r.paused||r.reading||r.load>=rangeWindow||r.path.dc.bufferedAmount>512*1024)continue
+      if(!retries.length&&cursor===total)break
+      const index=retries.length?retries.shift():cursor++
+      pending.set(index,{reader:r,sent:now})
+      r.load++
+      r.reading=true
+      r.index=index
+      if(r.worker)r.worker.postMessage({index})
+      else readLocal(r)
+    }
+  }
+  link.onpaths=pump
+  link.rangeAck=(token,index)=>{
+    const task=pending.get(index)
+    if(stopped||token!==job.token||!task)return
+    pending.delete(index)
+    task.reader.load--
+    job.bytes+=Math.min(rangeSize,job.size-index*rangeSize)
+    complete(job.bytes===job.size)
+    pump()
+  }
+  return {pump,close}
+}
+
+function rangeReceive(job,data,lane){
+  if(job.ending||data.byteLength<9)return
+  const header=new DataView(data)
+  if(header.getUint32(0)!==job.token)return
+  const frame=header.getUint32(4),index=Math.floor(frame/framesPerRange)
+  const start=index*rangeSize, length=Math.min(rangeSize,job.size-start)
+  if(data.byteLength-8!==Math.min(payloadSize,job.size-frame*payloadSize))throw Error()
+  const mask=1<<(index%8)
+  const ack=()=>channel.written(lane,job.token,index)
+  if(job.written[index>>3]&mask){
+    if(frame%framesPerRange===0)ack()
+    return
+  }
+  let part=job.parts.get(index)
+  if(!part){
+    if(job.parts.size>=rangeWindow*3+3)throw Error()
+    part={data:new Uint8Array(length),seen:0,bytes:0}
+    job.parts.set(index,part)
+  }
+  const slot=frame%framesPerRange
+  if(part.seen&(1<<slot))return
+  part.seen|=1<<slot
+  part.data.set(new Uint8Array(data,8),slot*payloadSize)
+  part.bytes+=data.byteLength-8
+  if(part.bytes!==length)return
+  job.sink.writeAt(start,part.data,index).then(()=>{
+    if(job!==downloadJob)return
+    job.parts.delete(index)
+    job.written[index>>3]|=mask
+    job.bytes=job.sink.bytes
+    watchWeb(job)
+    if(job.meter)showMeter(job.meter,job)
+    ack()
   }).catch(()=>{if(job===downloadJob)clearDownload(tr('文件写入失败'))})
 }

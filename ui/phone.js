@@ -271,8 +271,11 @@ async function webDownload(file){
       job.token=channel.token()
       job.parts=new Map()
       job.next=0
+      if(channel.ranges&&sink.randomAccess&&file.size>=parallelThreshold){
+        job.written=new Uint8Array(Math.ceil(file.size/(rangeSize*8)))
+      }
     }
-    command('download',{id:file.id,receipt:true,token:job.token})
+    command('download',{id:file.id,receipt:true,token:job.token,ranges:!!job.written})
     watchWeb(job)
   }catch(e){
     if(job===downloadJob)clearDownload(e.name==='AbortError'?'':e.message)
@@ -282,9 +285,10 @@ function watchWeb(job){
   clearTimeout(job.timer)
   job.timer=setTimeout(()=>{if(job===downloadJob)clearDownload(tr('下载超时'))},45000)
 }
-function webChunk(data){
+function webChunk(data,lane){
   const job=downloadJob
   if(!job?.web||!job.sink||job.ending)return
+  if(job.written)return rangeReceive(job,data,lane)
   if(job.token)return stripedReceive(job,data)
   if(--job.credit<0)throw Error()
   job.queue=job.queue.then(async()=>{
@@ -410,12 +414,12 @@ function openPeerFolder(primary,pc,disconnect,host=false){
     },60000)
   }
   dc.onbufferedamountlow=()=>output?.stripes?output.stripes.pump():pump()
-  dc.onmessage=({data})=>{
+  dc.onmessage=({data,lane})=>{
     if(!live())return
     try{
       if(typeof data!=='string'){
         if(data.byteLength>16384)throw Error()
-        return webChunk(data)
+        return webChunk(data,lane)
       }
       if(data.length>16384)throw Error()
       const m=JSON.parse(data)
@@ -440,7 +444,8 @@ function openPeerFolder(primary,pc,disconnect,host=false){
           if(dc.enabled && file.size>0 && Number.isInteger(m.token) && m.token>0 && m.token<=0xffffffff){
             const job=output
             job.token=m.token
-            job.stripes=stripedSend(dc,job,done=>{
+            const start=dc.ranges&&m.ranges===true&&file.size>=parallelThreshold?rangeSend:stripedSend
+            job.stripes=start(dc,job,done=>{
               showMeter(job.meter,job,true)
               watchOutput(job)
               if(done){
@@ -457,7 +462,7 @@ function openPeerFolder(primary,pc,disconnect,host=false){
           break
         }
         case 'written':
-          if(output?.stripes&&m.token===output.token)output.stripes.ack(m.n)
+          if(output?.stripes&&m.token===output.token)output.stripes.ack?.(m.n)
           break
         case 'credit':
           // Each credit follows a completed sink.write, not a local dc.send.

@@ -9,19 +9,34 @@ const url=process.argv[2]||'http://127.0.0.1:8788/'
     const errors=[]
     for(const page of [a,b]){
       page.setDefaultTimeout(18000)
-      page.on('pageerror',e=>errors.push(e.name))
-      await page.addInitScript(()=>{
+      page.on('pageerror',e=>errors.push(e.name||'transport error'))
+      await page.addInitScript(sender=>{
         window.pcs=[]
         window.counts={}
         window.writes=[]
+        window.workers=[]
+        const WorkerClass=window.Worker
+        window.Worker=class extends WorkerClass {
+          constructor(url,options){super(url,options);workers.push(options?.name)}
+        }
+        const delayed=[]
         const Native=window.RTCPeerConnection
         window.RTCPeerConnection=class extends Native{
           constructor(...args){super(...args);pcs.push(this)}
         }
         const send=RTCDataChannel.prototype.send
-        RTCDataChannel.prototype.send=function(data){
+        if(sender)RTCDataChannel.prototype.send=function(data){
           if(typeof data!=='string'){
             counts[this.label]=(counts[this.label]||0)+1
+            if(window.hold && this.label==='portal-lane-2'){
+              delayed.push([this,data])
+              return
+            }
+            if(window.hold && (counts['portal-v1']||0)+(counts['portal-lane-1']||0)>=160){
+              window.hold=false
+              window.heldCount=delayed.length
+              for(const [dc,packet] of delayed.splice(0))send.call(dc,packet)
+            }
             // Lose a frame silently, then take down two independent associations.
             if(window.breakLinks && this.label==='portal-lane-2' && !window.lost){
               window.lost=true
@@ -37,14 +52,24 @@ const url=process.argv[2]||'http://127.0.0.1:8788/'
         }
         window.showSaveFilePicker=async()=>({createWritable:async()=>{
           let n=0,valid=true
+          const offsets=new Set()
           return {
+            async seek(){},
             async write(data){
-              for(const v of new Uint8Array(data))if(v!==(n++*17%251))valid=false
+              let pos=n
+              if(data.type==='write'){
+                pos=data.position
+                if(offsets.has(pos))valid=false
+                offsets.add(pos)
+                data=data.data
+              }
+              for(const v of new Uint8Array(data))if(v!==(pos++*17%251))valid=false
+              n+=data.byteLength
             },
             async close(){writes.push({n,valid})},async abort(){}
           }
         }})
-      })
+      },page===a)
       await page.goto(url)
       await page.waitForSelector('#code:visible')
     }
@@ -56,6 +81,12 @@ const url=process.argv[2]||'http://127.0.0.1:8788/'
       await a.evaluate(({name,size,fail})=>{
         window.counts={}
         window.breakLinks=fail
+        window.hold=name==='slow.bin'
+        window.workers=[]
+        if(name==='fallback.bin'){
+          window.originalWorker=window.Worker
+          window.Worker=class{constructor(){throw Error()}}
+        }else if(window.originalWorker)window.Worker=window.originalWorker
         const data=new Uint8Array(size)
         for(let i=0;i<size;i++)data[i]=i*17%251
         const t=new DataTransfer()
@@ -79,11 +110,19 @@ const url=process.argv[2]||'http://127.0.0.1:8788/'
         assert.equal(stats.pcs,3)
         assert.equal(stats.lost,fail)
       }else assert.ok(stats.channels.length<=1)
+      if(name==='slow.bin'){
+        const result=await a.evaluate(()=>({workers:workers.sort(),held:heldCount}))
+        assert.deepEqual(result.workers,['portal-reader-0','portal-reader-1','portal-reader-2'])
+        assert.ok(result.held>0&&result.held<=32)
+        console.log('PASS independent windows, 160 frames while one lane stalled, held',result.held)
+      }
       console.log('PASS',engine.name(),name,stats.channels.length,'paths',elapsed,'ms')
     }
     await send('small.bin',48001)
     assert.equal(await a.evaluate(()=>pcs.length),1)
     await send('large.bin',8*1024*1024+13)
+    await send('slow.bin',8*1024*1024+17)
+    await send('fallback.bin',2*1024*1024+7)
     await send('failover.bin',8*1024*1024+15,true)
     await send('survivor.bin',80293)
     await send('empty.bin',0)
