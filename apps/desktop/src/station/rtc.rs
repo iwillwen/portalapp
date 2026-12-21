@@ -479,7 +479,11 @@ impl Peer {
                         let items=files.as_array().unwrap();
                         control(dc,json!({"op":"list","count":items.len()})).await?;
                         for batch in items.chunks(8){
-                            control(dc,json!({"op":"items","items":batch})).await?;
+                            // Inline snippets can exceed the frame budget in groups of eight.
+                            let width = if batch.iter().any(|i| i["text"].is_string()) { 1 } else { 8 };
+                            for group in batch.chunks(width) {
+                                control(dc,json!({"op":"items","items":group})).await?;
+                            }
                         }
                         last_files=files;
                     }
@@ -522,7 +526,7 @@ impl Peer {
                             let result = Upload::start(d,id,name,size);
                             if let Ok(s)=d.lock().ready(id){s.save_failed=result.is_err();}
                             match result{
-                                Ok(u)=>{upload=Some(u);blocks=0; control(dc,json!({"op":"uploadCredit","n":32})).await?;}
+                                Ok(mut u)=>{if cmd["snippet"] == true { u.mark_text(); } upload=Some(u);blocks=0; control(dc,json!({"op":"uploadCredit","n":32})).await?;}
                                 Err(e)=>control(dc,json!({"op":"uploadError","error":e.to_string()})).await?
                             }
                         }
@@ -731,8 +735,14 @@ impl Native {
                     );
                     let name = files::safe(item["name"].as_str().context("name")?);
                     let size = item["size"].as_u64().context("size")?;
-                    self.incoming
-                        .push(json!({"id":key,"name":name,"size":size,"source":"remote"}));
+                    let mut entry = json!({"id":key,"name":name,"size":size,"source":"remote"});
+                    if let Some(text) = item["text"].as_str()
+                        && size <= 4096
+                        && size == text.len() as u64
+                    {
+                        entry["text"] = json!(text);
+                    }
+                    self.incoming.push(entry);
                 }
                 if self.incoming.len() == self.count {
                     link.remote = std::mem::take(&mut self.incoming);

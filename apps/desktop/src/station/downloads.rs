@@ -57,6 +57,43 @@ mod tests {
     use super::super::files::Upload;
     use super::*;
 
+    #[cfg(feature = "desktop")]
+    #[tokio::test]
+    async fn text_round_trip_and_revoke() -> Result<()> {
+        let tmp = tempfile::tempdir()?;
+        let d = Station::new(Config {
+            hostname: "Test".into(),
+            cache: tmp.path().join("cache"),
+            base: url::Url::parse("https://example.org/")?,
+        })?;
+        let id = d.begin()?;
+        d.approve(&id);
+        let value = "你好 🌍\n  <b>abc</b>";
+        assert!(d.share_text(&id, "中".repeat(1366)).is_err());
+        d.share_text(&id, value.into())?;
+        let first = &d.view()["files"][0];
+        assert_eq!(first["text"], value);
+        let path = d.lock().session.as_ref().unwrap().files[0].path.clone();
+        assert_eq!(fs::read_to_string(&path)?, value);
+        d.revoke(&id, first["id"].as_str().unwrap())?;
+        assert!(!path.exists());
+        for snippet in [false, true] {
+            let mut upload = Upload::start(&d, &id, "Portal-1.txt", value.len() as u64)?;
+            if snippet {
+                upload.mark_text();
+            }
+            upload.push(&value.as_bytes()[..1]).await?;
+            upload.push(&value.as_bytes()[1..]).await?;
+            upload.finish().await?;
+        }
+        let view = d.view();
+        assert!(view["files"][0]["text"].is_null());
+        assert_eq!(view["files"][1]["text"], value);
+        d.end(&id);
+        assert!(!d.view().to_string().contains("你好"));
+        Ok(())
+    }
+
     #[tokio::test]
     async fn received_files_survive_disconnect() -> Result<()> {
         let tmp = tempfile::tempdir()?;

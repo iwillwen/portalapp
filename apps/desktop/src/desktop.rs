@@ -11,6 +11,7 @@ use gpui_kit::{
         Disableable, Icon, Theme, ThemeMode,
         button::*,
         h_flex,
+        input::{Textarea, TextareaState},
         menu::{DropdownMenu as _, PopupMenuItem},
         v_flex,
     },
@@ -43,6 +44,7 @@ impl AssetSource for PortalAssets {
 }
 
 struct Desk {
+    draft: Option<Entity<TextareaState>>,
     settings: bool,
     update: settings::Update,
 
@@ -208,6 +210,9 @@ impl Desk {
                                 this.note.clear();
                                 this.settings = false;
                             }
+                            if this.snapshot["id"] != next["id"] || next["phase"] != "ready" {
+                                this.draft = None;
+                            }
                             this.snapshot = next;
                             this.status = status;
                             cx.notify()
@@ -221,6 +226,7 @@ impl Desk {
         })
         .detach();
         Self {
+            draft: None,
             settings: false,
             update: settings::Update::Idle,
 
@@ -554,6 +560,7 @@ impl Desk {
         let station = self.station.clone();
         let end = id.clone();
         let pick = id.clone();
+        let clipboard_session = id.clone();
         let mut list = v_flex().id("files").flex_1().min_h_0().overflow_y_scroll();
         let files = self.snapshot["files"].as_array().unwrap();
         let sending = &self.snapshot["sending"];
@@ -623,6 +630,31 @@ impl Desk {
             let desc = format!("{source} · {}{done}", file_size(nbytes));
             if !from_phone && sending["file_id"] == item["id"] {
                 list = list.child(file_row(name, desc, meter(sending, tr("发送中"))));
+                continue;
+            }
+            if from_phone && let Some(text) = item["text"].as_str() {
+                let value = text.to_owned();
+                let mut actions = h_flex().child(
+                    Button::new(("copy-text", n))
+                        .label(tr("复制文本"))
+                        .on_click(cx.listener(move |this, _, _, cx| {
+                            cx.write_to_clipboard(ClipboardItem::new_string(value.clone()));
+                            this.note = tr("已复制").into();
+                            cx.notify()
+                        })),
+                );
+                if let Some(path) = self.station.saved_path(&sid, &file) {
+                    actions = actions.child(
+                        Button::new(("show-text", n))
+                            .label(tr("显示文件"))
+                            .on_click(move |_, _, cx| cx.reveal_path(&path)),
+                    );
+                }
+                list = list.child(file_row(
+                    text.lines().next().unwrap_or("").chars().take(80).collect(),
+                    desc,
+                    actions,
+                ));
                 continue;
             }
             let action = if from_phone {
@@ -724,30 +756,99 @@ impl Desk {
                     ),
             )
             .child(
-                Button::new("select")
-                    .w_full()
-                    .h(px(44.))
-                    .rounded(px(22.))
-                    .icon(Icon::new(AssetIcon::Upload))
-                    .primary()
-                    .label(tr("添加文件"))
-                    .on_click(cx.listener(move |_, _, w, cx| {
-                        let sid = pick.clone();
-                        let prompt = cx.prompt_for_paths(PathPromptOptions {
-                            files: true,
-                            directories: false,
-                            multiple: true,
-                            prompt: None,
-                        });
-                        cx.spawn_in(w, async move |view, cx| {
-                            if let Ok(Ok(Some(paths))) = prompt.await {
-                                let _ = view
-                                    .update_in(cx, |this, _, cx| this.selected(&sid, paths, cx));
-                            }
-                        })
-                        .detach();
-                    })),
+                h_flex()
+                    .gap_2()
+                    .child(
+                        Button::new("select")
+                            .flex_1()
+                            .h(px(44.))
+                            .rounded(px(22.))
+                            .icon(Icon::new(AssetIcon::Upload))
+                            .primary()
+                            .label(tr("添加文件"))
+                            .on_click(cx.listener(move |_, _, w, cx| {
+                                let sid = pick.clone();
+                                let prompt = cx.prompt_for_paths(PathPromptOptions {
+                                    files: true,
+                                    directories: false,
+                                    multiple: true,
+                                    prompt: None,
+                                });
+                                cx.spawn_in(w, async move |view, cx| {
+                                    if let Ok(Ok(Some(paths))) = prompt.await {
+                                        let _ = view.update_in(cx, |this, _, cx| {
+                                            this.selected(&sid, paths, cx)
+                                        });
+                                    }
+                                })
+                                .detach();
+                            })),
+                    )
+                    .child(
+                        Button::new("compose")
+                            .label(tr("发送文本"))
+                            .on_click(cx.listener(move |this, _, w, cx| {
+                                let draft = this.draft.get_or_insert_with(|| {
+                                    cx.new(|cx| {
+                                        TextareaState::new(w, cx)
+                                            .rows(3)
+                                            .placeholder(tr("输入或粘贴纯文本"))
+                                    })
+                                });
+                                draft.update(cx, |v, cx| v.focus(w, cx));
+                                cx.notify();
+                            })),
+                    ),
             )
+            .when_some(self.draft.as_ref(), |view, draft| {
+                view.child(Textarea::new(draft)).child(
+                    h_flex()
+                        .gap_2()
+                        .child(Button::new("paste").label(tr("粘贴")).on_click(cx.listener(
+                            |this, _, w, cx| {
+                                if let Some(value) = cx.read_from_clipboard().and_then(|c| c.text())
+                                    && let Some(draft) = &this.draft
+                                {
+                                    draft.update(cx, |v, cx| {
+                                        v.insert(value, w, cx);
+                                        v.focus(w, cx)
+                                    });
+                                }
+                            },
+                        )))
+                        .child(div().flex_1())
+                        .child(
+                            Button::new("cancel-text")
+                                .label(tr("取消"))
+                                .on_click(cx.listener(|this, _, _, cx| {
+                                    this.draft = None;
+                                    cx.notify()
+                                })),
+                        )
+                        .child(
+                            Button::new("send-text")
+                                .primary()
+                                .label(tr("发送文本"))
+                                .on_click(cx.listener(move |this, _, _, cx| {
+                                    let Some(draft) = &this.draft else { return };
+                                    let value = draft.read(cx).value().to_string();
+                                    if value.trim().is_empty() || value.len() > 4096 {
+                                        this.note = format!("{} · 1–4096 B", tr("发送文本"));
+                                    } else if this
+                                        .station
+                                        .share_text(&clipboard_session, value)
+                                        .is_ok()
+                                    {
+                                        this.draft = None;
+                                        this.note = tr("已添加到共享文件夹").into();
+                                    } else {
+                                        this.note = tr("读取或发送文件失败").into();
+                                    }
+                                    cx.notify()
+                                })),
+                        ),
+                )
+            })
             .child(
                 h_flex()
                     .gap_2()

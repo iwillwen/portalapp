@@ -172,6 +172,9 @@ async fn upload(
         .into_owned();
     let mut sink =
         files::Upload::start(&site.desk, &c.id, &name, size).map_err(|_| StatusCode::CONFLICT)?;
+    if crate::header(h, "x-portal-text") == "1" {
+        sink.mark_text();
+    }
     let mut body = req.into_body().into_data_stream();
     while let Some(chunk) = timeout(Duration::from_secs(60), body.next())
         .await

@@ -1,7 +1,7 @@
 import { confirmDisconnect } from '../components/Modal'
 import { tr } from '../i18n'
 import { $, connectionLog, phase } from '../shared/ui'
-import { receiveControl, stopTransfers, type LocalChannel } from '../transfer/session'
+import { textUploads, receiveControl, stopTransfers, type LocalChannel } from '../transfer/session'
 import { progress } from '../transfer/Files'
 import { invitation } from './invitation'
 
@@ -85,6 +85,7 @@ export function connectLocal(key = invitation.slice(4), manual = false) {
         xhr.open('POST', '/portal/upload')
         xhr.setRequestHeader('X-Portal', token)
         xhr.setRequestHeader('X-Name', encodeURIComponent(file.name))
+        if (textUploads.has(file)) xhr.setRequestHeader('X-Portal-Text', '1')
         xhr.setRequestHeader('X-Size', String(file.size))
         const abort = () => xhr.abort()
         controller.signal.addEventListener('abort', abort, { once: true })

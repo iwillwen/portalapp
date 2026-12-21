@@ -166,6 +166,39 @@ const url=process.argv[2]||'http://127.0.0.1:18381/'
   assert.equal(await a.locator('#folder .file').count(),before+1)
   assert.equal(await c.inputValue('#photo'),'')
   console.log('PASS mobile camera, cancellation, automatic sharing')
+  const sample='你好 🌏\n  <b>Portal</b> & "copy"'
+  for (const p of [a,c]) await p.evaluate(value=>{
+    Object.defineProperty(navigator,'clipboard',{configurable:true,value:{
+      readText:async()=>value,writeText:async text=>{window.copied=text},
+    }})
+  },sample)
+  for(const [sender,receiver] of [[a,c],[c,a]]){
+    await sender.click('#sendText')
+    const field=sender.locator('.portal-modal textarea')
+    await field.fill('中'.repeat(1366))
+    assert.ok(await sender.isDisabled('.portal-modal .primary'))
+    await field.fill('')
+    await sender.click('.portal-modal button:has-text("粘贴")')
+    assert.equal(await field.inputValue(),sample)
+    await sender.click('.portal-modal .primary')
+    await receiver.click('#folder [data-source="computer"] button:has-text("复制文本")')
+    assert.equal(await receiver.inputValue('.portal-modal textarea'),sample)
+    await receiver.click('.portal-modal .primary')
+    await receiver.waitForFunction(value=>window.copied===value,sample)
+    await receiver.click('.portal-modal button:has-text("关闭")')
+  }
+  await c.evaluate(()=>Object.defineProperty(navigator,'clipboard',{value:undefined}))
+  await c.click('#sendText')
+  await c.click('.portal-modal button:has-text("粘贴")')
+  await c.waitForSelector('.portal-modal :text("请在输入框中手动粘贴")')
+  await c.click('.portal-modal button:has-text("取消")')
+  await c.click('#folder [data-source="computer"] button:has-text("复制文本")')
+  await c.click('.portal-modal .primary')
+  await c.waitForSelector('.portal-modal :text("已选中，请手动复制")')
+  assert.ok(await c.locator('.portal-modal textarea').evaluate(el=>
+    el.selectionStart===0 && el.selectionEnd===el.value.length))
+  await c.click('.portal-modal button:has-text("关闭")')
+  console.log('PASS bidirectional plain text, clipboard fallback and byte limit')
   await a.click('header .brand')
   await a.click('#disconnect-cancel')
   assert.ok(await a.isVisible('#ready'))

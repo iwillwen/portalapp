@@ -82,6 +82,10 @@ pub struct Item {
     path: PathBuf,
     #[serde(skip)]
     modified: SystemTime,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    text: Option<String>,
+    #[serde(skip)]
+    _temporary: Option<Arc<tempfile::TempPath>>,
 }
 #[derive(Clone, Serialize)]
 struct Progress {
@@ -343,8 +347,39 @@ impl Station {
                 done: false,
                 path,
                 modified: meta.modified()?,
+                text: None,
+                _temporary: None,
             });
         }
+        self.add_items(id, files)
+    }
+    #[cfg(feature = "desktop")]
+    pub fn share_text(&self, id: &str, text: String) -> Result<()> {
+        use std::io::Write;
+        ensure!(!text.trim().is_empty() && text.len() <= 4096, "剪贴板文本");
+        ensure!(serde_json::to_vec(&text)?.len() < 14000, "剪贴板文本");
+        // Keep a downloadable UTF-8 file for peers that only understand files.
+        let mut file = tempfile::NamedTempFile::new()?;
+        file.write_all(text.as_bytes())?;
+        let modified = file.as_file().metadata()?.modified()?;
+        let tmp = file.into_temp_path();
+        let key = random_id();
+        self.add_items(
+            id,
+            vec![Item {
+                name: format!("Portal-{}.txt", &key[..12]),
+                id: key,
+                size: text.len() as u64,
+                source: Source::Computer,
+                done: false,
+                path: tmp.to_path_buf(),
+                modified,
+                text: Some(text),
+                _temporary: Some(Arc::new(tmp)),
+            }],
+        )
+    }
+    fn add_items(&self, id: &str, files: Vec<Item>) -> Result<()> {
         let mut st = self.lock();
         let s = st.ready(id)?;
         ensure!(

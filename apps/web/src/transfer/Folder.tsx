@@ -1,7 +1,8 @@
+import { TextPanel } from './Text'
 import { Files, UploadProgress, useFolder } from './Files'
 import { tr } from '../i18n'
 import transfer from '../../assets/transfer.svg'
-import { Copy, Unlink, Upload, Camera } from 'lucide-react'
+import { Copy, Unlink, Upload, Camera, Type } from 'lucide-react'
 
 export function Folder() {
   const { files } = useFolder()
@@ -31,7 +32,11 @@ export function Folder() {
           >
             <Camera aria-hidden="true" />
           </button>
+          <button type="button" id="sendText" className="primary" title={tr('发送文本')} aria-label={tr('发送文本')}>
+            <Type aria-hidden />
+          </button>
         </div>
+        <TextPanel />
         <div id="dropHint" hidden>
           <strong>{tr('松开发送文件')}</strong>
         </div>

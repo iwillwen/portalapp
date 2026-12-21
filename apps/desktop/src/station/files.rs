@@ -133,6 +133,7 @@ pub(super) struct Upload {
     name: String,
     size: u64,
     written: u64,
+    snippet: Option<Vec<u8>>,
 }
 impl Upload {
     pub fn start(d: &Station, id: &str, name: &str, size: u64) -> Result<Self> {
@@ -161,6 +162,7 @@ impl Upload {
         Ok(Self {
             guard: Transfer::receive(d, id),
             dest: tokio::fs::File::from_std(file),
+            snippet: None,
             path,
             name,
             size,
@@ -168,10 +170,18 @@ impl Upload {
             permanent: downloads.is_some(),
         })
     }
+    pub fn mark_text(&mut self) {
+        if cfg!(feature = "desktop") && self.size <= 4096 {
+            self.snippet = Some(Vec::new());
+        }
+    }
     pub async fn push(&mut self, chunk: &[u8]) -> Result<()> {
         self.written += chunk.len() as u64;
         ensure!(self.written <= self.size, "上传超出声明大小");
         self.dest.write_all(chunk).await.context("无法写入文件")?;
+        if let Some(snippet) = &mut self.snippet {
+            snippet.extend_from_slice(chunk);
+        }
         self.guard.progress(self.written);
         Ok(())
     }
@@ -195,6 +205,11 @@ impl Upload {
             done: true,
             path,
             modified: SystemTime::now(),
+            text: self
+                .snippet
+                .and_then(|bytes| String::from_utf8(bytes).ok())
+                .filter(|s| !s.trim().is_empty() && json!(s).to_string().len() < 14000),
+            _temporary: None,
         });
         self.guard.complete = true;
         Ok(())

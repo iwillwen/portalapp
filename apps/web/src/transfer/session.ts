@@ -1,3 +1,4 @@
+import { textPanel, textBytes } from './Text'
 import { keepAwake, resetWakeLock } from './wake'
 import { confirmDisconnect, closeModal } from '../components/Modal'
 import { tr } from '../i18n'
@@ -102,6 +103,7 @@ export function command(op: string, fields = {}) {
   channel.send(JSON.stringify({ op, ...fields }))
 }
 export function stopTransfers() {
+  textPanel(null)
   resetWakeLock()
   closeModal()
   hideDrop()
@@ -121,7 +123,7 @@ export function stopTransfers() {
   progress()
   if ($('copyTransferLog')) $('copyTransferLog').hidden = true
   photoChannel = null
-  $('send').disabled = $('takePhoto').disabled = false
+  $('send').disabled = $('sendText').disabled = $('takePhoto').disabled = false
 }
 const nativeDownload = {}
 let httpProgress: (Meter & { id?: string }) | undefined
@@ -326,6 +328,7 @@ export function receiveControl(
 $('zip').onclick = () => download('all')
 $('send').onclick = () => $('files').click()
 
+export const textUploads = new WeakSet<File>()
 function upload(file: File, position: string) {
   return new Promise<void>((resolve, reject) => {
     const dc = channel as RTCDataChannel
@@ -397,8 +400,25 @@ function upload(file: File, position: string) {
       }
     }
     job.report(0)
-    command('upload', { name: file.name, size: file.size })
+    command('upload', { name: file.name, size: file.size, snippet: textUploads.has(file) || undefined })
   })
+}
+$('sendText').onclick = () => {
+  if (!canDrop()) return
+  const owner = channel
+  textPanel({ send(text) {
+    if (!canDrop() || channel !== owner || uploadJob) return false
+    const file = new File([text], 'Portal-' + Date.now() + '.txt', { type: 'text/plain' })
+    if (peerFolder) {
+      // Escaping a command inside the reliable control envelope can expand its byte length.
+      const fits = textBytes(JSON.stringify(JSON.stringify(text))) <= 14000
+      peerFolder.add([file], fits ? text : undefined)
+    } else {
+      textUploads.add(file)
+      void sendFiles([file])
+    }
+    return true
+  } })
 }
 let photoChannel: typeof channel | null
 $('takePhoto').onclick = () => {
@@ -467,7 +487,7 @@ async function sendFiles(files: File[]) {
   const owner = channel
   if (!active || uploadJob || $('send').disabled || !files.length) return
   if (peerFolder) return peerFolder.add(files)
-  $('send').disabled = $('takePhoto').disabled = true
+  $('send').disabled = $('sendText').disabled = $('takePhoto').disabled = true
   let count = 0
   keepAwake(files, true)
   try {
@@ -491,7 +511,7 @@ async function sendFiles(files: File[]) {
   } finally {
     keepAwake(files, false)
     if (channel === owner) {
-      $('send').disabled = $('takePhoto').disabled = false
+      $('send').disabled = $('sendText').disabled = $('takePhoto').disabled = false
       progress()
     }
   }
@@ -624,7 +644,7 @@ function webEnd(event: { id: string; receipt?: boolean }) {
 
 // Browser peers share the same folder. File handles always stay on the owner.
 export let peerFolder:
-  | { primary: RTCDataChannel; primaryFailed(): void; release(): void; add(files: File[]): void }
+  | { primary: RTCDataChannel; primaryFailed(): void; release(): void; add(files: File[], text?: string): void }
   | undefined
 export function openPeerFolder(
   primary: RTCDataChannel,
@@ -692,13 +712,13 @@ export function openPeerFolder(
       dc.onmessage = dc.onbufferedamountlow = null
       $('end').onclick = null
     },
-    add(files) {
+    add(files, text) {
       for (const file of files) {
         if (local.size >= 1000) {
           toast(tr('最多共享 1000 个文件'))
           break
         }
-        const info = { id: crypto.randomUUID(), name: file.name, size: file.size }
+        const info = { id: crypto.randomUUID(), name: file.name, size: file.size, text }
         if (file.name.length > 255) {
           toast(tr('文件名过长'))
           continue
@@ -778,7 +798,8 @@ export function openPeerFolder(
             throw Error()
           remote.add(m.id)
           dc.prepare(m.size)
-          list.push({ id: m.id, name: m.name, size: m.size, source: 'computer' })
+          list.push({ id: m.id, name: m.name, size: m.size, source: 'computer',
+            text: typeof m.text === 'string' && m.text.length <= 4096 ? m.text : undefined })
           refresh()
           break
         case 'revoke':

@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import { flushSync } from 'react-dom'
-import { FileText } from 'lucide-react'
+import { textPanel, textBytes } from './Text'
+import { FileText, Type } from 'lucide-react'
 import { tr } from '../i18n'
 import { bytes } from '../shared/format'
 
@@ -10,6 +11,7 @@ export type SharedFile = {
   source: 'phone' | 'computer'
   name: string
   size: number
+  text?: string
   done?: boolean
   sending?: import('./session').Outgoing
 }
@@ -61,23 +63,27 @@ export function useFolder() {
 export function Files() {
   const { files, native, download } = useFolder()
   return files.map((file) => {
+    const text = typeof file.text === 'string' && file.text.length <= 4096 &&
+      file.size <= 4096 && textBytes(file.text) === file.size ? file.text : undefined
     const incoming = file.source === 'computer'
     const source = native ? (incoming ? '电脑' : '手机') : incoming ? '对方' : '本机'
     return (
       <div className="file" data-source={file.source} key={file.id}>
         <span className="glyph">
-          <FileText aria-hidden="true" />
+          {text ? <Type aria-hidden /> : <FileText aria-hidden />}
         </span>
         <div>
           <div dir="auto" title={file.name}>
-            {file.name}
+            {text || file.name}
           </div>
           <small>
             {tr(source)} · {bytes(file.size)}
             {file.done && tr(' · 已传输')}
           </small>
         </div>
-        {incoming ? (
+        {text ? (
+          <button className="text" onClick={() => textPanel({ value: text })}>{tr('复制文本')}</button>
+        ) : incoming ? (
           <>
             <button className="text" data-file={file.id} onClick={() => download(file.id)}>
               {tr('下载')}

@@ -125,6 +125,7 @@ export function Cli() {
               </button>
             </div>
           ))}
+          <p>{tr('SDK 需要自托管信令服务。')}</p>
           <p>{tr('将 ABCD2345 换成对方的连接 ID。核对四位码后，创建端输入 allow 和四位码。')}</p>
           <p>
             <a href="https://github.com/iwillwen/portalapp/blob/main/CLI.md">Portal CLI ↗</a> ·{' '}
