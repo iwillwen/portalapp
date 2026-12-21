@@ -1,4 +1,5 @@
-//! One invitation, one approved receiver, no GUI and no inbound uploads.
+//! Headless one-shot sender and interactive HTTP host.
+mod http;
 #[path = "../../../apps/desktop/src/desktop/identity.rs"]
 mod identity;
 use anyhow::{Context, Result, bail, ensure};
@@ -21,7 +22,9 @@ use std::{
 use tokio::time::{sleep, timeout};
 
 const HELP: &str = r#"Portal CLI · 单次发送
-portal-cli send [选项] [--] 文件 [文件…]
+portal-cli list-ips
+portal-cli start --lan [--ip IPv4] [--receive-dir DIR] [--qr] [--json] [-- 文件…]
+portal-cli send [--lan] [--ip IPv4] [选项] [--] 文件 [文件…]
   --qr             将二维码输出到终端的 stderr
   --svg PATH       另存二维码 SVG，不覆盖已有文件
   --json           stdout 输出 JSON Lines，首行为邀请
@@ -33,6 +36,10 @@ portal-cli send [选项] [--] 文件 [文件…]
 
 #[derive(Default)]
 struct Options {
+    lan: bool,
+    interactive: bool,
+    ip: Option<std::net::Ipv4Addr>,
+    dir: Option<PathBuf>,
     paths: Vec<PathBuf>,
     svg: Option<PathBuf>,
     qr: bool,
@@ -43,8 +50,15 @@ struct Options {
 }
 fn options() -> Result<Options> {
     let mut args = env::args_os().skip(1);
-    match args.next().as_deref().and_then(|s| s.to_str()) {
-        Some("send") => {}
+    let interactive = match args.next().as_deref().and_then(|s| s.to_str()) {
+        Some("list-ips") => {
+            for ip in Station::available_lan_ips() {
+                println!("{ip}");
+            }
+            std::process::exit(0)
+        }
+        Some("send") => false,
+        Some("start") => true,
         None | Some("-h" | "--help" | "help") => {
             println!("{HELP}");
             std::process::exit(0)
@@ -54,8 +68,9 @@ fn options() -> Result<Options> {
             std::process::exit(0)
         }
         _ => bail!("{HELP}"),
-    }
+    };
     let mut o = Options {
+        interactive,
         wait: 300,
         ..Default::default()
     };
@@ -63,6 +78,16 @@ fn options() -> Result<Options> {
     while let Some(arg) = args.next() {
         match if positional { None } else { arg.to_str() } {
             Some("--") => positional = true,
+            Some("--lan") => o.lan = true,
+            Some("--ip") => {
+                o.ip = Some(
+                    args.next()
+                        .context("Missing IPv4")?
+                        .to_string_lossy()
+                        .parse()?,
+                )
+            }
+            Some("--receive-dir") => o.dir = Some(args.next().context("Missing directory")?.into()),
             Some("--qr") => o.qr = true,
             Some("--json") => o.json = true,
             Some("--auto-approve") => o.auto = true,
@@ -85,7 +110,16 @@ fn options() -> Result<Options> {
     }
     ensure!((1..=300).contains(&o.wait), "等待时长需在 1–300 秒之间");
     ensure!(!o.bg || o.auto, "后台模式需显式指定 --auto-approve");
-    ensure!((1..=500).contains(&o.paths.len()), "请指定 1–500 个文件");
+    ensure!(o.ip.is_none() || o.lan, "--ip requires --lan");
+    ensure!(
+        !interactive || (o.lan && !o.auto && !o.bg),
+        "start --lan requires manual approval"
+    );
+    ensure!(interactive || o.dir.is_none(), "send is read only");
+    ensure!(
+        (if interactive { 0 } else { 1 }..=500).contains(&o.paths.len()),
+        "请指定 1–500 个文件"
+    );
     if let Some(path) = &o.svg {
         ensure!(!path.try_exists()?, "二维码文件已存在")
     }
@@ -174,13 +208,31 @@ fn background(o: &Options) -> Result<()> {
 
 async fn serve(o: Options, child: bool) -> Result<()> {
     let (id, _) = identity::load()?;
-    let base = identity::base_url(&env_or("QD_PUBLIC_BASE", &id.public_base))?;
+    let base = if o.lan {
+        identity::base_url("https://unused.invalid/")?
+    } else {
+        identity::base_url(&env_or("QD_PUBLIC_BASE", &id.public_base))?
+    };
     let temp = tempfile::Builder::new().prefix("portal-cli-").tempdir()?;
-    let desk = Station::sender(Config {
+    let cfg = Config {
         base,
         hostname: id.hostname,
         cache: temp.path().to_owned(),
-    })?;
+    };
+    let desk = if o.interactive {
+        let desk = Station::new(cfg)?;
+        let dir = o.dir.clone().unwrap_or(env::current_dir()?);
+        fs::create_dir_all(&dir)?;
+        ensure!(dir.is_dir(), "Invalid directory");
+        desk.set_download_dir(dir.canonicalize()?);
+        desk
+    } else {
+        Station::sender(cfg)?
+    };
+    desk.set_lan_only(o.lan);
+    if let Some(ip) = o.ip {
+        desk.select_lan_ip(ip)?;
+    }
     let run = tokio::spawn(desk.clone().run());
     let link = timeout(Duration::from_secs(12), async {
         loop {
@@ -222,6 +274,9 @@ async fn serve(o: Options, child: bool) -> Result<()> {
         }
         let state = desk.view();
         let id = state["id"].as_str().context("连接已结束")?;
+        if o.interactive {
+            return http::interact(&desk, id, &o).await;
+        }
         if !o.auto {
             report("pending");
             eprint!("请输入手机显示的四位配对码，回车取消：");
@@ -241,7 +296,7 @@ async fn serve(o: Options, child: bool) -> Result<()> {
             );
         }
         desk.approve(id);
-        desk.share(id, o.paths)?;
+        desk.share(id, o.paths.clone())?;
         report("ready");
         if !child && !o.json {
             eprintln!("已连接，请在手机上点击下载。按 Ctrl+C 结束。")

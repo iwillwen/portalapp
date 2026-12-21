@@ -11,7 +11,9 @@ if (!binary) {
   )
   process.exit(1)
 }
-if (['start', 'join'].includes(process.argv[2])) {
+const flags = process.argv.slice(3)
+const local = flags.slice(0, flags.includes('--') ? flags.indexOf('--') : flags.length).includes('--lan')
+if (process.argv[2] === 'join' || (process.argv[2] === 'start' && !local)) {
   if (+process.versions.node.split('.')[0] < 22) {
     console.error('Portal sessions require Node.js 22 or newer.')
     process.exit(1)
@@ -34,7 +36,9 @@ if (process.argv[2] === '--version') {
 }
 if (['--help', 'help', '-h'].includes(process.argv[2])) {
   console.log('portal-cli start [--qr] [--svg file] [--json] [--receive-dir path] [-- files...]')
-  console.log('portal-cli join <ID | --link-stdin | --qr-image path> [--json] [--receive-dir path]')
+  console.log(
+    'portal-cli join [--lan] <ID | URL | --link-stdin | --qr-image path> [--json] [--receive-dir path]',
+  )
 }
 const child = spawnSync(path.join(__dirname, 'native', binary), process.argv.slice(2), {
   stdio: 'inherit',

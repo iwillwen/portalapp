@@ -1,5 +1,5 @@
 import { Portal } from './session-sdk.mjs'
-import wrtc from '@roamhq/wrtc'
+import { joinLocal } from './http.mjs'
 import { openAsBlob } from 'node:fs'
 import { mkdir, open, link, unlink, lstat, readFile, writeFile } from 'node:fs/promises'
 import { createInterface } from 'node:readline'
@@ -9,6 +9,7 @@ import { parseArgs } from 'node:util'
 import QRCode from 'qrcode'
 
 const options = {
+  lan: { type: 'boolean' },
   json: { type: 'boolean' },
   qr: { type: 'boolean' },
   svg: { type: 'string' },
@@ -94,10 +95,6 @@ export async function run() {
   const dir = resolve(v['receive-dir'] ?? '.')
   const input = createInterface({ input: process.stdin, crlfDelay: Infinity })
   const lines = input[Symbol.asyncIterator]()
-  const p = new Portal({
-    baseURL: process.env.QD_PUBLIC_BASE,
-    createPeer: () => new wrtc.RTCPeerConnection({ iceServers: [] }),
-  })
   const host = mode === 'start'
   if (
     !host &&
@@ -113,7 +110,17 @@ export async function run() {
         ? await image(v['qr-image'])
         : positionals.shift()
   const sources = await Promise.all(positionals.map(source))
-  const s = host ? await p.create() : await p.join(target)
+  let s
+  if (!host && (v.lan || (target?.startsWith('http://') && target.includes('#lan-')))) {
+    s = await joinLocal(target)
+  } else {
+    const { default: wrtc } = await import('@roamhq/wrtc')
+    const p = new Portal({
+      baseURL: process.env.QD_PUBLIC_BASE,
+      createPeer: () => new wrtc.RTCPeerConnection({ iceServers: [] }),
+    })
+    s = host ? await p.create() : await p.join(target)
+  }
   const print = (event, data = {}) => {
     if (v.json) return console.log(JSON.stringify({ event, ...data }))
     if (event === 'invite') console.log(data.url + '\nID  ' + data.id)

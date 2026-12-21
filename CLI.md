@@ -14,11 +14,25 @@ portal-cli send --qr -- "报告.pdf"
 
 以下示例使用本地构建时的路径。通过 npm 安装后将 `./portal-cli` 换为 `portal-cli`。
 
-将命令行工具运行在与手机互通的局域网电脑上。无需启动桌面程序。macOS 使用 `./portal-cli`，Windows PowerShell 使用 `.\portal-cli.exe`。手机需能打开公网 HTTPS 页面，同时可以访问这台电脑的局域网 IPv4。请允许本地网络访问，并使用可信网络。
+将命令行工具运行在与手机互通的局域网电脑上。无需启动桌面程序。macOS 使用 `./portal-cli`，Windows PowerShell 使用 `.\portal-cli.exe`。默认模式下手机需能打开公网 HTTPS 页面，同时可以访问这台电脑的局域网 IPv4。请允许本地网络访问，并使用可信网络。
+
+## 纯局域网 HTTP 模式（本地构建版）
+
+```sh
+portal-cli list-ips
+portal-cli start --lan --qr --receive-dir ./inbox
+portal-cli start --lan --ip 192.168.1.20 --qr --receive-dir ./inbox -- report.pdf
+portal-cli send --lan --qr -- report.pdf
+portal-cli join --lan --link-stdin --receive-dir ./received
+```
+
+先用 list-ips 查看可选地址。start 和 send 可用 --ip 指定其中一个，不指定时自动选择。手机用系统相机扫码。另一台电脑可把完整链接作为 join 的首行输入，或用 --qr-image 读取二维码。纯局域网模式不使用公网 ID 或 WebRTC，HTTP 页面和文件仅适合可信网络。
+
+start 端核对后输入 `allow 1234`，将数字换为实际配对码。主机用 `share 文件路径` 分享，加入端用 `download 文件ID` 下载。加入端用 `share 文件路径` 直接上传，主机自动保存到接收目录（默认当前目录）。主机可用 `revoke 文件ID` 撤回分享。双方都可用 `list` 和 `close`。send 只允许对方下载，按提示输入四位码确认。
 
 ## 双向会话（CLI 0.6.0，Node.js 22.12+）
 
-使用本地构建的 npm 包，或先在工作区执行 `npm ci && npm run build:sdk` 并将下文的 portal-cli 替换为 `node packages/cli/portal.cjs`。原生单文件发送器只支持 send。
+使用本地构建的 npm 包，或先在工作区执行 `npm ci && npm run build:sdk` 并将下文的 portal-cli 替换为 `node packages/cli/portal.cjs`。原生程序支持 send 和 start --lan。join 需使用 Node.js 入口。
 
 ```sh
 portal-cli start --qr --receive-dir ./inbox -- report.pdf

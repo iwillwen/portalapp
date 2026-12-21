@@ -12,6 +12,7 @@
     "native/portal-cli",
     "native/portal-cli.exe",
     "session.mjs",
+    "http.mjs",
     "session-sdk.mjs",
     "NOTICE.txt"
   ],

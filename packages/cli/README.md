@@ -31,3 +31,15 @@ portal-cli send --qr -- report.pdf
 ```
 
 For read-only send, enter just the four digits shown on the phone. The --background and --auto-approve options remain specific to send. See [the CLI guide](https://github.com/iwillwen/portalapp/blob/main/CLI.md).
+
+## Offline HTTP
+
+Run `portal-cli list-ips` to see available private IPv4 addresses. Run
+`portal-cli start --lan --qr --receive-dir ./inbox` for an interactive host or
+`portal-cli send --lan --qr -- report.pdf` for read-only sharing. Add `--ip 192.168.1.20`
+to select an interface. Scan with a phone camera or use `portal-cli join --lan --link-stdin`
+with the full invitation on the first line. No public ID, mDNS or WebRTC is used.
+
+Use HTTP only on trusted LANs. Compare the code before accepting. In this mode
+the host automatically saves uploads from the joining peer. The peer chooses
+which host files to download. Only the host can revoke a shared file.

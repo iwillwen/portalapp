@@ -7,12 +7,20 @@ import { createInterface } from 'node:readline'
 import { randomBytes } from 'node:crypto'
 import QRCode from 'qrcode'
 const dir = await mkdtemp(join(tmpdir(), 'portal-'))
+const local = process.argv[2] === '--lan'
 const children = []
 function cli(...args) {
   const p = spawn(
     process.execPath,
-    [process.env.PORTAL_TEST_CLI || 'packages/cli/portal.cjs', ...args, '--json', '--receive-dir', dir],
-    { env: { ...process.env, QD_PUBLIC_BASE: process.argv[2] } },
+    [
+      process.env.PORTAL_TEST_CLI || 'packages/cli/portal.cjs',
+      ...args,
+      ...(local ? ['--lan'] : []),
+      '--json',
+      '--receive-dir',
+      dir,
+    ],
+    { env: { ...process.env, QD_PUBLIC_BASE: local ? 'https://unused.invalid/' : process.argv[2] } },
   )
   children.push(p)
   const stdout = createInterface({ input: p.stdout })[Symbol.asyncIterator]()
@@ -40,7 +48,8 @@ function cli(...args) {
 try {
   const a = cli('start', '--qr', '--svg', join(dir, 'invite.svg'))
   const inv = await a.next('invite')
-  assert.match(inv.id, /^[A-Z2-9]{8}$/)
+  if (local) assert.match(inv.url, /^http:\/\/([0-9.]+):\d+\/s\/[^#]+#lan-[a-f0-9]{64}$/)
+  else assert.match(inv.id, /^[A-Z2-9]{8}$/)
   const qr = join(dir, 'invite.png')
   await QRCode.toFile(qr, inv.url, { scale: 7 })
   const b = cli('join', '--qr-image', qr)
@@ -58,13 +67,19 @@ try {
     }),
   )
   const files = await Promise.all(
-    peers.map(async (p) => {
+    peers.map(async (p, i) => {
+      if (local && i === 0) {
+        const saved = await p.next('saved')
+        assert.ok((await readFile(saved.path)).equals(buffers[1]))
+        return
+      }
       const msg = await p.next('files', (e) => e.files.some((f) => f.source === 'peer'))
       return msg.files.find((f) => f.source === 'peer')
     }),
   )
   await Promise.all(
     peers.map(async (p, i) => {
+      if (local && i === 0) return
       p.send({ command: 'download', id: files[i].id })
       const saved = await p.next('saved')
       assert.match(saved.path, /\(1\)\.bin$/)
