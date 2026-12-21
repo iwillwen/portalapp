@@ -48,7 +48,7 @@ QD_RTC_MIB=8 npm run smoke
 
 Pages 入口与 Rust 公网端共用网页。Worker 处理路由和配对，D1 只存短期配对记录。连接 ID 在 5 分钟后失效，领取或取消会删除对应记录。下次创建记录时清理过期行。有效期不代表数据库备份的保留期。文件仍在设备间传输。
 
-在项目根目录启动本地环境，默认数据库 ID 仅用于本地模拟。
+在项目根目录启动本地环境，本地模拟使用独立数据。
 
 ```sh
 npm ci
@@ -64,7 +64,7 @@ npx wrangler pages dev --port 8788
 ```sh
 npx wrangler login --use-keyring --scopes account:read user:read pages:write d1:write
 npx wrangler d1 create portalapp-pair
-npx wrangler pages project create portalapp --production-branch main
+npx wrangler pages project create portalapp --production-branch main --force
 ```
 
 将 wrangler.jsonc 中的 database_id 替换为返回的 D1 数据库 ID。以下命令初始化表并直接上传生产版本。GitHub 推送不会触发自动发布。
