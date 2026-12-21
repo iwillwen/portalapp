@@ -1,0 +1,10 @@
+{
+  "name": "portalapp",
+  "pages_build_output_dir": "./build/cloudflare-pages",
+  "compatibility_date": "2026-01-01",
+  "d1_databases": [{
+    "binding": "PAIR_DB",
+    "database_name": "portalapp-pair",
+    "database_id": "00000000-0000-0000-0000-000000000000"
+  }]
+}

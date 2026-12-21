@@ -43,3 +43,36 @@ QD_RTC_MIB=8 npm run smoke
 ```
 
 浏览器测试默认模拟保存选择器并校验每个字节。QD_OPFS=1 时使用浏览器临时存储或受限环境下的小文件备用路径，仅模拟系统分享界面。桌面联调用例需要可用的局域网 IPv4 与 unzip。详见[连接时序](deploy/sequence.md)。
+
+## Cloudflare Pages
+
+Pages 入口与 Rust 公网端共用网页。Worker 处理路由和配对，D1 只存短期配对记录。连接 ID 在 5 分钟后失效，领取或取消会删除对应记录。下次创建记录时清理过期行。有效期不代表数据库备份的保留期。文件仍在设备间传输。
+
+在项目根目录启动本地环境，默认数据库 ID 仅用于本地模拟。
+
+```sh
+npm ci
+npm run build:pages
+npx wrangler d1 execute portalapp-pair --local --file deploy/cloudflare/schema.sql
+npx wrangler pages dev --port 8788
+```
+
+另开终端运行 `node test/pages.cjs` 和 `node test/browser.cjs http://127.0.0.1:8788/`。
+
+首次部署时在目标 Cloudflare 账号创建 D1 和 Pages 项目。已有资源可直接复用，先核对归属。
+
+```sh
+npx wrangler login --use-keyring --scopes account:read user:read pages:write d1:write
+npx wrangler d1 create portalapp-pair
+npx wrangler pages project create portalapp --production-branch main
+```
+
+将 wrangler.jsonc 中的 database_id 替换为返回的 D1 数据库 ID。以下命令初始化表并直接上传生产版本。GitHub 推送不会触发自动发布。
+
+```sh
+npm run build:pages
+npx wrangler d1 execute portalapp-pair --remote --file deploy/cloudflare/schema.sql
+npx wrangler pages deploy build/cloudflare-pages --project-name portalapp --branch main
+```
+
+用实际部署的 HTTPS 根地址作为 `node test/pages.cjs` 和 `node test/browser.cjs` 的第一个参数，保留末尾斜杠。确认通过后再切换客户端的 publicBase。
