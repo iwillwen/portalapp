@@ -2,7 +2,7 @@ import { confirmDisconnect } from '../components/Modal'
 import { tr } from '../i18n'
 import { $, connectionLog, phase } from '../shared/ui'
 import { openPeerFolder, peerFolder, stopTransfers, receiveControl } from '../transfer/session'
-import { Pair, Exchange } from './pair'
+import { Pair, Exchange, appliedRemote } from './pair'
 // Retire only the previous release's registration. Other apps on the host
 // may use their own scopes. No registration or download depends on this.
 async function retireLegacyDownload() {
@@ -197,6 +197,7 @@ function guide() {
     }
     try {
       await pc.setRemoteDescription(offer.description)
+      if (!offer.native && link === current) appliedRemote(offerText.split('!')[0])
       await pc.setLocalDescription(await pc.createAnswer())
       if (!offer.native) await Pair.gather(pc)
       if (link !== current) return

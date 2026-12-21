@@ -2,7 +2,7 @@ import { showInvite, closeModal } from '../components/Modal'
 import { tr } from '../i18n'
 import { $, connectionLog, toast, element } from '../shared/ui'
 import { openPeerFolder, peerFolder, stopTransfers } from '../transfer/session'
-import { Pair, Exchange } from './pair'
+import { Pair, Exchange, appliedRemote } from './pair'
 import { draw } from './qr'
 import { register, normalize } from '@sdk/invite'
 type Session = {
@@ -166,6 +166,7 @@ async function invite(event?: Event, retryKey?: string, refreshed = false) {
           failed(tr('请确认双方在同一局域网，并允许访问本地网络。'))
         }, 20000)
         await pc.setRemoteDescription(Pair.unpack(answer, 'answer').description)
+        if (session === s) appliedRemote(answer)
       } catch (e) {
         if (session !== s) return
         connectionLog.error(s.mail ? 'take' : 'remote answer', e)

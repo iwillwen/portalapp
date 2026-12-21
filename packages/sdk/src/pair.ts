@@ -20,12 +20,35 @@ export const Pair = (() => {
       field('a=setup:'),
     ]
     if (candidates) {
-      const paths = lines
+      const eligible = lines
         .filter((l) => l.startsWith('a=candidate:'))
         .map((l) => l.split(/\s+/))
-        .filter((f) => f[2].toLowerCase() === 'udp' && f[7] === 'host' && address(f[4], true))
-        .slice(0, 4)
-        .map((f) => f[4] + ':' + f[5])
+        .filter((f) => f[2]?.toLowerCase() === 'udp' && f[7] === 'host' && address(f[4], true) && validPort(f[5]))
+      // Prefer low-cost interfaces when Chrome advertises several networks.
+      // Retain one endpoint per host before spending the remaining wire budget
+      // on additional ports. Older peers accept at most 300 characters.
+      const cost = (f: string[]) => {
+        const i = f.indexOf('network-cost')
+        return i >= 0 && /^\d+$/.test(f[i + 1]) ? Number(f[i + 1]) : 0
+      }
+      const hosts = new Set<string>()
+      const first: string[] = [], extra: string[] = []
+      for (const f of eligible.sort((a, b) => cost(a) - cost(b))) {
+        const host = f[4].toLowerCase()
+        const endpoint = host + ':' + f[5]
+        if (first.includes(endpoint) || extra.includes(endpoint)) continue
+        if (hosts.has(host)) extra.push(endpoint)
+        else first.push(endpoint)
+        hosts.add(host)
+      }
+      const paths: string[] = []
+      let length = 0
+      for (const endpoint of [...first, ...extra]) {
+        const next = length + (paths.length ? 1 : 0) + endpoint.length
+        if (next > 300) continue
+        paths.push(endpoint)
+        length = next
+      }
       if (!paths.length) throw Error('NO_LAN')
       auth.push(paths.join(','))
     }
