@@ -76,6 +76,47 @@ impl Desk {
         cx.notify()
     }
 
+    pub(super) fn lan_mode_switch(&self, cx: &mut Context<Self>) -> AnyElement {
+        h_flex()
+            .gap_2()
+            .child(caption(tr("纯局域网模式")))
+            .child(
+                gpui_kit::component::switch::Switch::new("lan-only")
+                    .accessibility_label(tr("纯局域网模式"))
+                    .checked(self.station.lan_only())
+                    .disabled(self.snapshot["phase"] != "idle")
+                    .on_change(cx.listener(|this, enabled: &bool, _, cx| {
+                        if this.station.view()["phase"] != "idle" {
+                            return;
+                        }
+                        match mode_path().and_then(|file| persist(&file, enabled)) {
+                            Ok(()) => {
+                                this.station.set_lan_only(*enabled);
+                                this.invite = None;
+                                this.qr = None;
+                                this.note.clear();
+                            }
+                            Err(_) => this.note = tr("无法保存设置").into(),
+                        }
+                        cx.notify();
+                    })),
+            )
+            .when(self.station.lan_only(), |row| {
+                row.child(
+                    Button::new("lan-settings")
+                        .ghost()
+                        .icon(Icon::new(AssetIcon::Settings))
+                        .accessibility_label(tr("局域网 IP 地址"))
+                        .on_click(cx.listener(|this, _, _, cx| {
+                            this.settings = true;
+                            this.note.clear();
+                            cx.notify();
+                        })),
+                )
+            })
+            .into_any_element()
+    }
+
     pub(super) fn settings_panel(&self, cx: &mut Context<Self>) -> AnyElement {
         let dir = self.station.download_dir().unwrap_or_default();
         v_flex()
@@ -87,54 +128,29 @@ impl Desk {
             .border_1()
             .border_color(rgb(0xd8e5ec))
             .child(
-                h_flex().justify_between().child(title(tr("设置"))).child(
-                    Button::new("back")
-                        .ghost()
-                        .label(tr("关闭"))
-                        .on_click(cx.listener(|this, _, _, cx| {
-                            this.settings = false;
-                            this.note.clear();
-                            cx.notify();
-                        })),
-                ),
-            )
-            .child(
                 h_flex()
-                    .gap_4()
+                    .justify_between()
                     .child(
-                        v_flex()
-                            .flex_1()
-                            .gap_1()
-                            .child(
-                                div()
-                                    .text_lg()
-                                    .font_weight(FontWeight::SEMIBOLD)
-                                    .child(tr("纯局域网模式")),
-                            )
-                            .child(caption(tr("由本机提供扫码网页和配对服务，无需互联网。"))),
+                        h_flex()
+                            .gap_3()
+                            .child(title(tr("设置")))
+                            .child(caption(concat!("Portal v", env!("CARGO_PKG_VERSION"))))
+                            .child(self.update_button(cx)),
                     )
                     .child(
-                        gpui_kit::component::switch::Switch::new("lan-only")
-                            .accessibility_label(tr("纯局域网模式"))
-                            .checked(self.station.lan_only())
-                            .disabled(self.snapshot["phase"] != "idle")
-                            .on_change(cx.listener(|this, enabled: &bool, _, cx| {
-                                if this.station.view()["phase"] != "idle" {
-                                    return;
-                                }
-                                match mode_path().and_then(|file| persist(&file, enabled)) {
-                                    Ok(()) => {
-                                        this.station.set_lan_only(*enabled);
-                                        this.invite = None;
-                                        this.qr = None;
-                                        this.note.clear();
-                                    }
-                                    Err(_) => this.note = tr("无法保存设置").into(),
-                                }
+                        Button::new("back")
+                            .ghost()
+                            .label(tr("关闭"))
+                            .on_click(cx.listener(|this, _, _, cx| {
+                                this.settings = false;
+                                this.note.clear();
                                 cx.notify();
                             })),
                     ),
             )
+            .when(self.station.lan_only(), |panel| {
+                panel.child(self.lan_picker(cx))
+            })
             .child(
                 v_flex()
                     .border_t_1()
@@ -217,6 +233,21 @@ impl Desk {
 
 #[cfg(test)]
 mod tests {
+    use super::{Update, compare_version};
+    #[test]
+    fn desktop_update_versions() {
+        assert!(matches!(
+            compare_version(env!("CARGO_PKG_VERSION")),
+            Ok(Update::Current)
+        ));
+        assert!(matches!(compare_version("0.0.1"), Ok(Update::Current)));
+        assert!(matches!(
+            compare_version("999.10.0"),
+            Ok(Update::Available(_))
+        ));
+        assert!(compare_version("<html>").is_err());
+    }
+
     use super::{Result, configured, fs, store};
     #[test]
     fn directory_preference_is_persistent() -> Result<()> {
@@ -231,5 +262,86 @@ mod tests {
         fs::write(&file, b"null")?;
         assert!(configured(&file).is_none());
         Ok(())
+    }
+}
+
+pub(super) struct Updater(pub tokio::runtime::Handle);
+impl Global for Updater {}
+
+pub(super) enum Update {
+    Idle,
+    Checking,
+    Current,
+    Failed,
+    Available(semver::Version),
+}
+
+const SITE: &str = include_str!("../../../web/config/public-base.txt");
+
+async fn check_version() -> Result<Update> {
+    let version = reqwest::Client::builder()
+        .timeout(Duration::from_secs(10))
+        .redirect(reqwest::redirect::Policy::none())
+        .build()?
+        .get(format!("{}desktop-version.txt", SITE.trim()))
+        .send()
+        .await?
+        .error_for_status()?
+        .text()
+        .await?;
+    compare_version(version.trim())
+}
+
+fn compare_version(version: &str) -> Result<Update> {
+    let latest = semver::Version::parse(version)?;
+    Ok(
+        if latest
+            .cmp_precedence(&semver::Version::parse(env!("CARGO_PKG_VERSION"))?)
+            .is_gt()
+        {
+            Update::Available(latest)
+        } else {
+            Update::Current
+        },
+    )
+}
+
+impl Desk {
+    fn update_button(&self, cx: &mut Context<Self>) -> Button {
+        let label = match &self.update {
+            Update::Idle => tr("检查更新").to_owned(),
+            Update::Checking => tr("检查中…").to_owned(),
+            Update::Current => tr("已是最新版本").to_owned(),
+            Update::Failed => tr("检查失败，重试").to_owned(),
+            Update::Available(v) => format!("{} v{v}", tr("下载新版")),
+        };
+        Button::new("check-update")
+            .outline()
+            .label(label)
+            .disabled(matches!(self.update, Update::Checking))
+            .on_click(cx.listener(|this, _, _, cx| {
+                if matches!(this.update, Update::Available(_)) {
+                    cx.open_url(&format!("{}download", SITE.trim()));
+                    return;
+                }
+                if matches!(this.update, Update::Checking) {
+                    return;
+                }
+                this.update = Update::Checking;
+                cx.notify();
+                let task = cx.global::<Updater>().0.spawn(check_version());
+                cx.spawn(async move |view, cx| {
+                    let status = task
+                        .await
+                        .ok()
+                        .and_then(Result::ok)
+                        .unwrap_or(Update::Failed);
+                    let _ = view.update(cx, |this, cx| {
+                        this.update = status;
+                        cx.notify();
+                    });
+                })
+                .detach();
+            }))
     }
 }

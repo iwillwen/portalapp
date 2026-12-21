@@ -111,6 +111,12 @@ async function route(request, env) {
 
 export default {
   async fetch(request, env) {
+    const target = new URL(request.url)
+    if (target.hostname === 'www.portalapp.link' || (target.hostname === 'portalapp.link' && target.protocol === 'http:')) {
+      target.host = 'portalapp.link'
+      target.protocol = 'https:'
+      return Response.redirect(target.href, 308)
+    }
     const result = await route(request, env)
     const response = new Response(request.method === 'HEAD' ? null : result.body, result)
     response.headers.set('Cache-Control','no-store, no-transform')

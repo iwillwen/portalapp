@@ -22,6 +22,7 @@ const base=process.argv[2]||'http://127.0.0.1:8788/'
       const noDisk={getDirectory:async()=>{throw Error()}}
       const size=33*1024*1024+321
       async function check(mode,length,cancel=false){
+        Object.defineProperty(navigator,'userAgent',{configurable:true,value:mode==='disk-ios'?'iPhone Version/27':'Browser'})
         writers=new Set()
         file=null
         Object.defineProperty(navigator,'storage',{configurable:true,value:mode.startsWith('disk')?realStorage:noDisk})
@@ -70,6 +71,8 @@ const base=process.argv[2]||'http://127.0.0.1:8788/'
         await check('disk',size)
         await check('disk',size,true)
         await check('disk-fallback',size)
+        await check('disk-ios',size)
+        await check('disk-ios',size,true)
       }
       await check('blobs',4*1024*1024+717)
       await check('blobs',4*1024*1024+717,true)
@@ -80,7 +83,8 @@ const base=process.argv[2]||'http://127.0.0.1:8788/'
       return stats
     })
     for(const r of results){
-      if(r.mode==='disk'&&engine===webkit)assert.ok([0,3].includes(r.writers))
+      if(r.mode==='disk-ios')assert.equal(r.writers,1)
+      else if(r.mode==='disk'&&engine===webkit)assert.ok([0,3].includes(r.writers))
       else assert.equal(r.writers,['blocked','disk-fallback'].includes(r.mode)?0:3)
     }
     if(engine===chromium)assert.ok(results.some(r=>r.mode==='disk'))

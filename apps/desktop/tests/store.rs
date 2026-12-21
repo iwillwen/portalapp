@@ -135,6 +135,7 @@ async fn store_smoke() {
     let mut paired = false;
     let mut saved = false;
     let mut rejected = false;
+    let mut reconnects = 0;
     for _ in 0..4000 {
         let v = second.view();
         if !paired && v["phase"] == "pending" {
@@ -165,6 +166,16 @@ async fn store_smoke() {
             assert_eq!(v["files"][5]["size"], 0);
             saved = true;
         }
+        if saved && reconnects < 2 && v["phase"] == "pending" {
+            assert_eq!(v["files"].as_array().unwrap().len(), 0);
+            sleep(Duration::from_millis(700)).await;
+            second.approve(v["id"].as_str().unwrap());
+            reconnects += 1;
+            if reconnects == 1 {
+                sleep(Duration::from_millis(900)).await;
+                second.end(v["id"].as_str().unwrap());
+            }
+        }
         let other = first.view();
         if other["phase"] == "pending" {
             assert_eq!(second.view()["phase"], "idle");
@@ -179,7 +190,7 @@ async fn store_smoke() {
         sleep(Duration::from_millis(40)).await;
     }
     assert!(child.try_wait().unwrap().is_some_and(|s| s.success()));
-    assert!(paired && saved && rejected);
+    assert!(paired && saved && rejected && reconnects == 2);
     if local {
         assert_eq!(requests.load(std::sync::atomic::Ordering::Relaxed), 0);
         for enabled in [false, true] {

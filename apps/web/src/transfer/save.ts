@@ -52,7 +52,7 @@ function sinkWorker(i: number) {
   return { call, stop }
 }
 
-async function openWritePool(handle: FileSystemFileHandle | null, size: number) {
+async function openWritePool(handle: FileSystemFileHandle | null, size: number, exclusive = false) {
   const pool: ReturnType<typeof sinkWorker>[] = []
   const span = Math.ceil(size / (3 * rangeSize))
   async function abort() {
@@ -60,10 +60,10 @@ async function openWritePool(handle: FileSystemFileHandle | null, size: number) 
     for (const w of pool) w.stop()
   }
   try {
-    for (let i = 0; i < 3; i++) pool.push(sinkWorker(i))
-    // Probe all three handles before any transfer starts. Some browsers only
+    for (let i = 0; i < (exclusive ? 1 : 3); i++) pool.push(sinkWorker(i))
+    // Probe all handles before any transfer starts. Some browsers only
     // allow exclusive access, even when they accept the mode option.
-    const opened = await Promise.allSettled(pool.map((w) => w.call('open', { handle })))
+    const opened = await Promise.allSettled(pool.map((w) => w.call('open', { handle, exclusive })))
     if (opened.some((r) => r.status === 'rejected')) throw Error()
   } catch {
     connectionLog.note('writer pool unavailable')
@@ -72,9 +72,10 @@ async function openWritePool(handle: FileSystemFileHandle | null, size: number) 
   }
   return {
     abort,
+    count: pool.length,
     writeAt(position: number, chunk: Uint8Array<ArrayBuffer>, index: number) {
       // Disk writes are disjoint. In-memory parts must form contiguous thirds.
-      const i = handle ? index % 3 : Math.floor(index / span)
+      const i = handle ? index % pool.length : Math.floor(index / span)
       return pool[i].call('write', { position, chunk, slot: index % span }, [chunk.buffer])
     },
     async close() {
@@ -124,6 +125,10 @@ async function tempLease(): Promise<{ key: string; release: () => void }> {
 }
 
 const memoryLimit = 32 * 1024 * 1024
+let retainedBytes = 0
+export function usesPicker() {
+  return !!window.showSaveFilePicker && !/HarmonyOS|OpenHarmony|\bOHOS\b|HuaweiBrowser\//i.test(navigator.userAgent)
+}
 function storageError() {
   return new DOMException('Insufficient temporary storage', 'QuotaExceededError')
 }
@@ -147,6 +152,25 @@ async function checkSpace(size: number) {
   if (size > Math.max(0, quota - usage)) throw storageError()
 }
 
+// OPFS snapshots can lack a MIME type. Keep the backing Blob intact for large files.
+const shareTypes = new Map(Object.entries({
+  mp4: 'video/mp4', mov: 'video/quicktime', m4v: 'video/x-m4v', webm: 'video/webm',
+  mp3: 'audio/mpeg', m4a: 'audio/mp4', wav: 'audio/wav', flac: 'audio/flac',
+  jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', gif: 'image/gif',
+  webp: 'image/webp', heic: 'image/heic', heif: 'image/heif', avif: 'image/avif',
+  pdf: 'application/pdf', txt: 'text/plain', zip: 'application/zip',
+}))
+
+function shareCandidate(file: File) {
+  if (!navigator.share) return null
+  const type = shareTypes.get(/\.([a-z0-9]+)$/i.exec(file.name)?.[1]?.toLowerCase() ?? '')
+  if (type && (!file.type || file.type === 'application/octet-stream')) {
+    const typed = new File([file], file.name, { type, lastModified: file.lastModified })
+    if (navigator.canShare?.({ files: [typed] })) return typed
+  }
+  return navigator.canShare?.({ files: [file] }) ? file : null
+}
+
 // The receiver grants credits only after the previous writes have completed.
 export async function openSink(name: string, size: number, parallel = false) {
   if (
@@ -167,9 +191,14 @@ export async function openSink(name: string, size: number, parallel = false) {
   // Some HarmonyOS browsers expose a save picker backed by an upload dialog.
   // Receive privately first and export on a fresh tap in the browser instead.
   const harmony = /HarmonyOS|OpenHarmony|\bOHOS\b|HuaweiBrowser\//i.test(navigator.userAgent)
-  const picker = !harmony && !!window.showSaveFilePicker
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+  const picker = usesPicker()
   if (harmony) connectionLog.note('HarmonyOS skip save picker')
+  let retained = 0
   const remove = async () => {
+    retainedBytes -= retained
+    retained = 0
     if (!lease) return
     const { key, release } = lease
     lease = null
@@ -184,6 +213,9 @@ export async function openSink(name: string, size: number, parallel = false) {
     connectionLog.note('opening save picker')
     handle = await window.showSaveFilePicker!({ suggestedName: name })
     writer = await handle.createWritable()
+  } else if (ios && !parallel && size <= 4 * 1024 * 1024 && size + retainedBytes <= memoryLimit) {
+    // Avoid an OPFS commit and snapshot for small iOS shares.
+    parts = []
   } else {
     try {
       await cleanupReady
@@ -192,7 +224,10 @@ export async function openSink(name: string, size: number, parallel = false) {
       lease = await tempLease()
       const dir = await root.getDirectoryHandle(lease.key, { create: true })
       handle = await dir.getFileHandle(name, { create: true })
-      if (parallel) pool = await openWritePool(handle, size)
+      // iOS supports exclusive access even when concurrent OPFS handles fail.
+      // Keep network ranges parallel and serialize only the disk writes.
+      if (ios) pool = await openWritePool(handle, size, true)
+      else if (parallel) pool = await openWritePool(handle, size)
       if (!pool) writer = await handle.createWritable()
     } catch (e) {
       connectionLog.error('OPFS open', e)
@@ -200,6 +235,8 @@ export async function openSink(name: string, size: number, parallel = false) {
       if (e instanceof DOMException && e.name === 'QuotaExceededError') throw Error(writeFailure(e))
       // Some private sessions cannot open OPFS. Keep only one small file
       // for export without an unbounded memory fallback.
+      if (size <= memoryLimit && size + retainedBytes > memoryLimit)
+        throw Error(tr('临时内存不足，请先保存部分文件。'))
       if (size > memoryLimit)
         throw Error(
           tr('浏览器临时存储不可用，只能分享 32 MiB 以内的文件。请切换到普通窗口或使用桌面端。'),
@@ -209,7 +246,7 @@ export async function openSink(name: string, size: number, parallel = false) {
     }
   }
   connectionLog.note(
-    'sink=' + (picker ? 'picker' : parts ? 'memory' : 'OPFS') + ' writers=' + (pool ? 3 : 1),
+    'sink=' + (picker ? 'picker' : parts ? 'memory' : 'OPFS') + ' writers=' + (pool?.count ?? 1),
   )
   let bytes = 0
   return {
@@ -221,6 +258,7 @@ export async function openSink(name: string, size: number, parallel = false) {
       if (position !== index * rangeSize || data.byteLength !== Math.min(rangeSize, size - position))
         throw Error()
       const length = data.byteLength
+      if (data.byteOffset || length !== data.buffer.byteLength) data = data.slice()
       if (pool) await pool.writeAt(position, data, index)
       else if (parts) parts[index] = data
       else await writer.write({ type: 'write', position, data })
@@ -228,9 +266,16 @@ export async function openSink(name: string, size: number, parallel = false) {
     },
     async write(chunk: Uint8Array<ArrayBuffer> | ArrayBuffer) {
       if (!chunk.byteLength || chunk.byteLength > 16384 || bytes + chunk.byteLength > size) throw Error()
-      if (parts) parts.push(chunk)
-      else await writer.write(chunk)
-      bytes += chunk.byteLength
+      // Striped frames carry an 8-byte header outside the payload view.
+      // Pass only the payload even on writers that consume the whole buffer.
+      const payload = chunk instanceof ArrayBuffer ? chunk
+        : chunk.byteOffset === 0 && chunk.byteLength === chunk.buffer.byteLength
+          ? chunk.buffer : chunk.slice().buffer
+      const length = payload.byteLength
+      if (parts) parts.push(payload)
+      else if (pool) await pool.writeAt(bytes, new Uint8Array(payload), 0)
+      else await writer.write(payload)
+      bytes += length
     },
     async close() {
       if (bytes !== size) throw Error()
@@ -239,21 +284,34 @@ export async function openSink(name: string, size: number, parallel = false) {
         if (blobs) parts = blobs
       } else if (!parts) await writer.close()
       if (picker) return null
-      const file = parts ? new File(parts, name) : await handle.getFile()
-      if (file.size !== size) throw Error()
+      let file = parts ? new File(parts, name) : await handle.getFile()
+      if (!parts && file.size !== size) {
+        // A newly committed snapshot can lag behind the last write.
+        for (const ms of [50, 150, 400]) {
+          await new Promise((resolve) => setTimeout(resolve, ms))
+          file = await handle.getFile()
+          if (file.size === size) break
+        }
+      }
+      if (file.size !== size) {
+        connectionLog.note('rx size mismatch expected=' + size + ' actual=' + file.size)
+        throw Error()
+      }
       // Sharing policy depends on both type and size. Test the completed
       // file only, and keep the next user gesture for the actual export.
-      let share = false
+      let share: (() => Promise<void>) | null = null
       try {
-        share =
-          !(harmony && /HuaweiBrowser\//i.test(navigator.userAgent)) &&
-          !!navigator.share &&
-          !!navigator.canShare?.({ files: [file] })
+        const candidate = /HuaweiBrowser\//i.test(navigator.userAgent) ? null : shareCandidate(file)
+        if (candidate) share = () => navigator.share({ files: [candidate] })
       } catch (e) {
         connectionLog.error('canShare', e)
       }
+      if (parts) {
+        retained = file.size
+        retainedBytes += retained
+      }
       connectionLog.note('save=' + (share ? 'share' : 'download'))
-      return { name, remove, file, share: share ? () => navigator.share({ files: [file] }) : null }
+      return { name, remove, file, share }
     },
     async cancel() {
       if (pool) await pool.abort()
@@ -267,19 +325,24 @@ export async function openSink(name: string, size: number, parallel = false) {
   }
 }
 type ExportFile = NonNullable<Awaited<ReturnType<Awaited<ReturnType<typeof openSink>>['close']>>>
-export let savedFile: (ExportFile & { id: string; busy?: boolean }) | null = null
+const saved = new Map<string, ExportFile & { busy?: boolean }>()
+export function savedFile(id: string) {
+  return saved.get(id)
+}
 export function keepSaved(result: ExportFile, id: string) {
-  savedFile = { ...result, id }
+  saved.get(id)?.remove()
+  saved.set(id, result)
 }
 export function discardSaved() {
-  savedFile?.remove()
-  savedFile = null
+  for (const result of saved.values()) void result.remove()
+  saved.clear()
   buttons()
 }
-export async function shareSaved() {
-  const result = savedFile
+export async function shareSaved(id: string) {
+  const result = saved.get(id)
   if (!result || result.busy) return
   result.busy = true
+  buttons()
   try {
     if (!result.share) {
       const link = document.createElement('a')
@@ -290,7 +353,7 @@ export async function shareSaved() {
         link.click()
         connectionLog.note('browser download requested')
         // Keep the backing file alive while the download manager reads it.
-        savedFile = null
+        if (saved.get(id) === result) saved.delete(id)
         buttons()
         setTimeout(result.remove, 60000)
       } finally {
@@ -300,16 +363,21 @@ export async function shareSaved() {
       return
     }
     await result.share()
-    if (savedFile === result) discardSaved()
+    if (saved.get(id) === result) {
+      saved.delete(id)
+      void result.remove()
+      buttons()
+    }
   } catch (e) {
     connectionLog.error(result.share ? 'share' : 'download', e)
     if (result.share && !(e instanceof Error && e.name === 'AbortError')) {
       result.share = null
       buttons()
     }
-    if (savedFile === result) toast(tr('尚未保存，可再次点击。'))
+    if (saved.get(id) === result) toast(tr('尚未保存，可再次点击。'))
   } finally {
     result.busy = false
+    if (saved.get(id) === result) buttons()
   }
 }
 window.addEventListener('pagehide', discardSaved)

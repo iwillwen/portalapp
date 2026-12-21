@@ -9,6 +9,11 @@ const home = fs.readFileSync(web+'index.html','utf8')
 const entry = home.replaceAll('="./','="../')
 const catalog = require('../apps/web/src/i18n/locales.json')
 const release = require('../services/signaling/release.json')
+const version = release.mac.split('-')[1]
+if (!/^\d+\.\d+\.\d+$/.test(version) || version !== release.win.split('-')[1])
+  throw Error('Desktop release versions must match')
+assets.push('desktop-version.txt')
+fs.writeFileSync(dir+'desktop-version.txt',version+'\n')
 const checksums = []
 for(const name of Object.keys(release.sha256)){
   const file=fs.readFileSync('dist/'+name)

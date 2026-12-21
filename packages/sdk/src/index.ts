@@ -55,7 +55,7 @@ type Send = {
   ending?: boolean
 }
 export type Options = { baseURL?: string; signaling?: string; createPeer?: () => RTCPeerConnection }
-const defaultBase = 'https://portalapp.pages.dev/'
+const defaultBase = 'https://portalapp.link/'
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms))
 const valid = (f: Source | SharedFile) =>
   typeof f.name === 'string' &&

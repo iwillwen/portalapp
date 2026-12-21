@@ -1,8 +1,8 @@
 # Portal
 
-打开 [Portal](https://portalapp.pages.dev/)，同一局域网里的设备可通过二维码或 5 分钟连接 ID 互传文件。无需账号。公网提供网页和短期加密配对消息。文件不经过公网服务器。
+打开 [Portal](https://portalapp.link/)，同一局域网里的设备可通过二维码或 5 分钟连接 ID 互传文件。无需账号。公网提供网页和短期加密配对消息。文件不经过公网服务器。
 
-桌面端可在「设置」开启[纯局域网模式](deploy/direct.md#纯局域网模式)，通过所选的局域网 IPv4 地址提供扫码页面、配对和 HTTP 双向传输，无需互联网或 WebRTC。
+桌面端可在主页「复制连接地址」下方开启[纯局域网模式](deploy/direct.md#纯局域网模式)，通过所选的局域网 IPv4 地址提供扫码页面、配对和 HTTP 双向传输，无需互联网或 WebRTC。
 
 ## 仓库结构
 
@@ -37,7 +37,7 @@ OPFS 接收前会检查浏览器估算的剩余额度。可用空间不足时停
 
 ## 命令行发送
 
-执行 `npm install -g @getportalapp/cli` 安装，然后运行 `portal-cli send --qr -- 报告.pdf`。也可以在 [Portal CLI 官网](https://portalapp.pages.dev/cli) 点击「复制给 Agent」，把指令粘贴给本机的 AI Agent。详见 [CLI 参数、授权与示例](CLI.md)。
+执行 `npm install -g https://portalapp.link/getportalapp-cli-0.6.1.tgz` 安装，然后运行 `portal-cli send --qr -- 报告.pdf`。也可以在 [Portal CLI 官网](https://portalapp.link/cli) 点击「复制给 Agent」，把指令粘贴给本机的 AI Agent。详见 [CLI 参数、授权与示例](CLI.md)。
 
 ## 使用桌面端
 
@@ -114,7 +114,7 @@ npx wrangler pages deploy build/cloudflare-pages --project-name portalapp --bran
 
 ## 桌面版与语言
 
-[独立下载页](https://portalapp.pages.dev/download) 提供 Apple Silicon DMG、Windows x64 安装程序和 SHA-256 校验值。点击桌面窗口底部的语言按钮，从下拉菜单中选择语言，托盘菜单也会同步更新。网页在页脚选择语言，连接期间隐藏选择器。语言顺序为 English、简体中文、繁體中文、日本語、한국어、Deutsch、Français、Русский。apps/web/src/i18n/locales.json 以简中原文为键，其余七种译文按上述顺序排列。
+[独立下载页](https://portalapp.link/download) 提供 Apple Silicon DMG、Windows x64 安装程序和 SHA-256 校验值。点击桌面窗口底部的语言按钮，从下拉菜单中选择语言，托盘菜单也会同步更新。网页在页脚选择语言，连接期间隐藏选择器。语言顺序为 English、简体中文、繁體中文、日本語、한국어、Deutsch、Français、Русский。apps/web/src/i18n/locales.json 以简中原文为键，其余七种译文按上述顺序排列。
 
 安装包在 dist 中生成，不提交到 Git。干净工作区执行 npm run build:pages 时会下载缺失的发布文件，按 services/signaling/release.json 校验后再打包。发布新版本前同步更新文件名、版本号、校验值和公证状态。
 

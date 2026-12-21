@@ -32,6 +32,8 @@ import { stop } from './host'
     try {
       url = new URL(text)
       const root = new URL('s/', location.href)
+      const official = ['https://portalapp.link', 'https://portalapp.pages.dev']
+      const trustedAlias = official.includes(root.origin) && official.includes(url.origin)
       const [offer, code, ...extra] = url.hash.slice(1).split('!')
       const local =
         url.protocol === 'http:' &&
@@ -42,7 +44,7 @@ import { stop } from './host'
         /^lan-[a-f0-9]{64}$/.test(offer)
       const native = local || Pair.unpack(offer, 'offer').native
       if (
-        (!local && url.origin !== root.origin) ||
+        (!local && url.origin !== root.origin && !trustedAlias) ||
         url.username ||
         url.password ||
         url.search ||
@@ -69,11 +71,14 @@ import { stop } from './host'
     stop()
     location.assign(url.href)
   }
-  async function read(source: CanvasImageSource, w: number, h: number, limit: number, id: number) {
+  // Alternate full preview and enlarged center crops for dense desktop invitations.
+  // Never crop every frame: nearby codes may fill the entire preview.
+  const passes = [[1, 1080], [0.42, 830], [1, 640], [0.6, 850], [1 / 3, 720]] as const
+  async function read(source: CanvasImageSource, w: number, h: number, limit: number, id: number, crop = 1) {
     // Match the square object-fit:cover preview before scaling portrait frames.
-    const width = source === video ? Math.min(w, h) : w
+    const width = source === video ? Math.min(w, h) * crop : w
     const height = source === video ? width : h
-    const scale = Math.min(1, limit / Math.max(width, height))
+    const scale = Math.min(crop < 1 ? 2 : 1, limit / Math.max(width, height))
     canvas.width = Math.max(1, Math.round(width * scale))
     canvas.height = Math.max(1, Math.round(height * scale))
     ctx.drawImage(
@@ -106,7 +111,20 @@ import { stop } from './host'
     decoder ??= (await import('jsqr')).default
     if (!current(id)) return
     const frame = ctx.getImageData(0, 0, canvas.width, canvas.height)
-    const code = decoder(frame.data, frame.width, frame.height, { inversionAttempts: 'attemptBoth' })
+    // Restore local contrast on enlarged crops when focus softens adjacent modules.
+    if (crop < 1) {
+      const { data, width, height } = frame
+      const green = new Uint8Array(width * height)
+      for (let i = 0; i < green.length; i++) green[i] = data[4 * i + 1]
+      const r = crop < 0.4 ? 2 : crop < 0.5 ? 3 : 2
+      const gain = crop < 0.4 ? 2 : 1
+      for (let i = width * r; i < green.length - width * r; i++) {
+        if (i % width < r || i % width >= width - r) continue
+        const edge = 4 * green[i] - green[i - r] - green[i + r] - green[i - width * r] - green[i + width * r]
+        data[i * 4] = data[i * 4 + 1] = data[i * 4 + 2] = green[i] + gain * edge
+      }
+    }
+    const code = decoder(frame.data, frame.width, frame.height, { inversionAttempts: source === video ? 'dontInvert' : 'attemptBoth' })
     if (code) join(code.data)
     else if (source !== video) hint.textContent = tr('未识别到二维码，请选择更清晰的图片。')
   }
@@ -124,15 +142,31 @@ import { stop } from './host'
         return
       }
       stream = media
+      const track = media.getVideoTracks()[0]
+      const capabilities = track?.getCapabilities?.() as (MediaTrackCapabilities & { focusMode?: string[] }) | undefined
+      if (capabilities?.focusMode?.includes('continuous')) {
+        void track.applyConstraints({ advanced: [{ focusMode: 'continuous' } as MediaTrackConstraintSet] }).catch(() => {})
+      }
       video.srcObject = media
       await video.play()
       if (!current(id)) return
       hint.textContent = tr('将对方的二维码放入框内')
+      const opened = performance.now()
+      let pass = 0
+      let lastTime = -1
       async function frame() {
         if (!current(id)) return
         try {
-          if (video.readyState >= 2) await read(video, video.videoWidth, video.videoHeight, 1080, id)
-          if (current(id)) timer = setTimeout(frame, 200)
+          const start = performance.now()
+          if (start - opened > 2200 && hint.textContent === tr('将对方的二维码放入框内')) {
+            hint.textContent = tr('请将二维码对准中央，调整距离并保持清晰。')
+          }
+          if (video.readyState >= 2 && video.currentTime !== lastTime) {
+            lastTime = video.currentTime
+            const [crop, limit] = passes[pass++ % passes.length]
+            await read(video, video.videoWidth, video.videoHeight, limit, id, crop)
+          }
+          if (current(id)) timer = setTimeout(frame, Math.max(24, 100 - (performance.now() - start)))
         } catch {
           if (current(id)) {
             release()

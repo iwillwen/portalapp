@@ -42,7 +42,7 @@ async function run(){
     await page.waitForSelector('#folder button')
     await page.setInputFiles('#files',{name:'reject.txt',mimeType:'text/plain',buffer:Buffer.from('x')})
     await page.waitForSelector('#toast:has-text("仅支持下载")')
-    const download=engine===webkit?page.waitForEvent('download'):page.waitForEvent('popup').then(tab=>tab.waitForEvent('download'))
+    const download=page.waitForEvent('download')
     const [d]=await Promise.all([download,page.click('#folder button')])
     assert.ok(d.url().startsWith('http://'))
     assert.equal(d.suggestedFilename(),'报告.txt')

@@ -54,12 +54,11 @@ const size=Number(process.env.QD_RTC_MIB||2)*1024*1024+17
   if (process.env.QD_PREVIEW) await p.screenshot({path:'dist/界面预览/共享文件夹.png',fullPage:true})
   assert.equal(uploads,local?2:0)
   console.log('PASS uploads',local?'HTTP':'RTC')
-  if(engine===webkit)p.on('popup',()=>errors.push('unexpected download tab'))
+  p.on('popup',()=>errors.push('unexpected download tab'))
   const download=async name=>{
     const button=name==='zip'?p.locator('#zip'):p.locator('.file').filter({hasText:name}).first().locator('button')
     const original=p.url()
-    const popup=engine===webkit?null:p.waitForEvent('popup')
-    const started=(popup||Promise.resolve(p)).then(tab=>tab.waitForEvent('download',{timeout:16000}))
+    const started=p.waitForEvent('download',{timeout:16000})
     await button.click()
     {
       const file=await started
@@ -74,8 +73,6 @@ const size=Number(process.env.QD_RTC_MIB||2)*1024*1024+17
       if(name==='报告.txt')assert.equal(fs.readFileSync(path,'utf8'),'hello world')
       if(name==='empty.txt')assert.equal(fs.statSync(path).size,0)
     }
-    const tab=await popup
-    if(tab&&!tab.isClosed())await tab.waitForEvent('close',{timeout:5000})
     assert.equal(p.url(),original)
     assert.equal(p.context().pages().length,1)
     assert.equal(await p.locator('#linkHelp,#direct,#copyDirect').count(),0)
@@ -86,23 +83,54 @@ const size=Number(process.env.QD_RTC_MIB||2)*1024*1024+17
   await download('empty.txt')
   await download('large.bin')
   await download('zip')
-  await p.evaluate(()=>{window.open=()=>null})
+  await p.evaluate(()=>{window.open=()=>{throw Error('unexpected popup')}})
   const [fallback]=await Promise.all([p.waitForEvent('download'),p.locator('.file').filter({hasText:'报告.txt'}).first().locator('button').click()])
   assert.equal(fs.readFileSync(await fallback.path(),'utf8'),'hello world')
   assert.equal(p.context().pages().length,1)
-  console.log('PASS popup blocked fallback')
+  console.log('PASS download without window.open')
   for(let i=0;i<5;i++) await p.tap('#hostname')
   await p.waitForFunction(()=>!!window.qaLog)
   assert.ok(await p.evaluate(local=>[...(local?['LAN HTTP']:['LAN answer','channel open']),'pairing pending','pairing ready','native download requested','HTTP download started'].every(s=>qaLog.includes(s)),local))
   assert.ok(await p.evaluate(()=>!qaLog.match(/报告|large\.bin|photo\.bin|http:\/\/|[a-f0-9]{32}|(?:\d+\.){3}\d+|a=candidate|a=fingerprint/)))
   console.log('PASS live connection diagnostics and redaction')
+  if(local){
+    let drops=4
+    const pattern='**/portal/state'
+    await p.route(pattern,route=>drops-->0?route.abort():route.continue())
+    await p.waitForSelector('#idle:visible')
+    await p.unroute(pattern)
+    await p.click('#go')
+    await p.waitForSelector('#ready:visible')
+    await p.waitForFunction(()=>document.querySelector('#fileCount').textContent==='6')
+    console.log('PASS dropped polls, session and files preserved')
+  }
   const expired=fallback.url()
-  p.once('dialog',dialog=>dialog.accept())
   await p.click('#end')
+  await p.click('#disconnect-confirm')
   await p.waitForSelector('#idle:visible')
   // Check the revoked URL outside browser mixed-content policy.
   const ended=await fetch(expired,{method:'HEAD',redirect:'manual'}).catch(()=>null)
   assert.ok(!ended || !ended.ok)
+  {
+    const origin=new URL(second).origin
+    const retry=await p.locator('#go').isVisible()
+    assert.ok(retry)
+    await p.click('#go')
+    await p.waitForSelector('#pending:visible')
+    await p.waitForSelector('#ready:visible')
+    assert.equal(await p.locator('#folder .file').count(),0)
+    assert.equal(new URL(p.url()).origin,origin)
+    // Desktop ends this session immediately after approval.
+    await p.waitForSelector('#idle:visible')
+    await p.click('#go')
+    await p.waitForSelector('#pending:visible')
+    await p.waitForSelector('#ready:visible')
+    assert.equal(await p.locator('#folder .file').count(),0)
+    await p.click('#end')
+    await p.click('#disconnect-confirm')
+    await p.waitForSelector('#idle:visible')
+    console.log('PASS re-pair without rescan, empty new session')
+  }
   await p.goto(first)
   await p.waitForSelector('#pending:visible')
   await p.waitForSelector('#idle:visible')

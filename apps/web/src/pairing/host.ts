@@ -1,3 +1,4 @@
+import { showInvite, closeModal } from '../components/Modal'
 import { tr } from '../i18n'
 import { $, connectionLog, toast, element } from '../shared/ui'
 import { openPeerFolder, peerFolder, stopTransfers } from '../transfer/session'
@@ -11,14 +12,17 @@ type Session = {
   timer?: number
   poll?: number
   tick?: number
+  retryMail?: Awaited<ReturnType<typeof Exchange.open>>
   mail?: Awaited<ReturnType<typeof Exchange.open>>
 }
 let session: Session | null
+let deferredRetry: string | undefined
 function show(id: string) {
   for (const section of document.querySelectorAll<HTMLElement>('main > section'))
     section.hidden = section.id !== id
 }
 export function stop() {
+  closeModal()
   const old = session
   session = null
   $('copyInvite').hidden = true
@@ -27,6 +31,7 @@ export function stop() {
   clearTimeout(old.timer)
   clearTimeout(old.poll)
   clearInterval(old.tick)
+  old.retryMail?.('cancel').catch(() => {})
   old.mail?.('cancel').catch(() => {})
   if (old.dc && peerFolder?.primary === old.dc) {
     stopTransfers()
@@ -46,7 +51,9 @@ function reset(message: string, failure = false) {
   $('time').textContent = message
   $('renew').hidden = false
 }
-async function invite(event?: Event) {
+async function invite(event?: Event, retryKey?: string) {
+  retryKey ??= deferredRetry
+  deferredRetry = retryKey
   if (!navigator.onLine) return reset(tr('当前离线，联网后可创建新连接。'))
   reset(tr('正在生成连接 ID…'))
   $('renew').hidden = true
@@ -71,6 +78,19 @@ async function invite(event?: Event) {
     const { mail, invitation } = await register(offer, new URL(location.href), Exchange.open)
     s.mail = mail
     if (s !== session) return mail('cancel').catch(() => {})
+    // Let the last approved tab retrieve the fresh invitation over a separate,
+    // short-lived encrypted mailbox. The normal eight-digit ID remains usable.
+    if (retryKey) {
+      const key = retryKey
+      deferredRetry = undefined
+      void (async () => {
+        const retryMail = await Exchange.open(key, true)
+        if (s !== session) return
+        await retryMail('create', new URL(invitation.url).hash.slice(1))
+        if (s !== session || !s.mail) await retryMail('cancel')
+        else s.retryMail = retryMail
+      })().catch((e) => connectionLog.error('renew pairing', e))
+    }
     const code = invitation.id
     draw($('invite'), invitation.url)
     $('invite').hidden = $('code').hidden = false
@@ -81,7 +101,7 @@ async function invite(event?: Event) {
         await navigator.clipboard.writeText(invitation.url)
         toast(tr('地址已复制'))
       } catch {
-        window.prompt(tr('复制邀请链接'), invitation.url)
+        if (session === s && s.mail) showInvite(invitation.url)
       }
     }
     $('code').onclick = async () => {
@@ -119,7 +139,10 @@ async function invite(event?: Event) {
           s.poll = window.setTimeout(poll, 1400)
           return
         }
+        closeModal()
         s.mail = undefined
+        s.retryMail?.('cancel').catch(() => {})
+        s.retryMail = undefined
         clearInterval(s.tick)
         $('time').textContent = tr('正在建立端到端连接…')
         $('code').hidden = $('invite').hidden = $('copyInvite').hidden = true
@@ -199,8 +222,11 @@ function pair(s: Session) {
   $('accept').onclick = () => {
     if (Date.now() >= expires) return reset(tr('配对请求已超时'))
     clearInterval(s.tick)
-    send('state', { phase: 'ready' })
-    openPeerFolder(dc, s.pc!, () => reset(tr('连接已结束')), true)
+    const reconnect = crypto.randomUUID().replaceAll('-', '')
+    send('state', { phase: 'ready', reconnect })
+    openPeerFolder(dc, s.pc!, () => {
+      if (session === s) void invite(undefined, reconnect)
+    }, true)
   }
 }
 window.addEventListener('online', () => {

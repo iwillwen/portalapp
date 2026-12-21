@@ -1,8 +1,8 @@
 {
   "name": "@getportalapp/cli",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "description": "Bidirectional LAN file sharing from a terminal or AI agent with Portal.",
-  "homepage": "https://portalapp.pages.dev/cli",
+  "homepage": "https://portalapp.link/cli",
   "license": "SEE LICENSE IN LICENSE",
   "bin": {
     "portal-cli": "portal.cjs"

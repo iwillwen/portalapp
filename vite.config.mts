@@ -57,6 +57,8 @@ export default defineConfig({
             'react-dom',
             'lucide-react',
             '@radix-ui/react-dropdown-menu',
+            '@radix-ui/react-dialog',
+            '@radix-ui/react-alert-dialog',
             'jsqr',
             '@tanstack/react-router',
           ].map((p) => 'node_modules/' + p + '/LICENSE'),

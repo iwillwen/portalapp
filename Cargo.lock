@@ -4,7 +4,7 @@ version = 4
 
 [[package]]
 name = "Portal"
-version = "0.5.4"
+version = "0.6.8"
 dependencies = [
  "aes-gcm",
  "anyhow",
@@ -24,6 +24,7 @@ dependencies = [
  "qrcode",
  "rand 0.9.5",
  "reqwest",
+ "semver",
  "serde",
  "serde_json",
  "sha2 0.10.9",

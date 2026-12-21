@@ -8,27 +8,36 @@ const url=process.argv[2]||'http://127.0.0.1:18831/'
   try{
     const harmony=!!process.env.QD_HARMONY
     const a=await browser.newPage(), b=await browser.newPage({locale:'zh-CN',acceptDownloads:true,
-      userAgent:harmony?'Mozilla/5.0 (Phone; OpenHarmony 5.0) AppleWebKit/537.36 HuaweiBrowser/18.0 Mobile Safari/537.36':undefined})
+      userAgent:process.env.QD_IOS?'Mozilla/5.0 (iPhone) AppleWebKit/605.1.15 Version/27 Mobile Safari/604.1':harmony?'Mozilla/5.0 (Phone; OpenHarmony 5.0) AppleWebKit/537.36 HuaweiBrowser/18.0 Mobile Safari/537.36':undefined})
+    const sharing=!!process.env.QD_SHARE
+    const name=sharing?'fixture.mp4':'fixture.apk'
     let size=233413017
-    await b.addInitScript(harmony=>{
+    await b.addInitScript(({harmony,sharing})=>{
       window.showSaveFilePicker=harmony?async()=>{throw Error('unexpected picker')}:undefined
-      Object.defineProperty(navigator,'canShare',{value:()=>harmony})
-      Object.defineProperty(navigator,'share',{value:()=>{throw Error('unsupported')}})
+      Object.defineProperty(navigator,'canShare',{value:({files})=>sharing?files[0].type==="video/mp4":harmony})
+      Object.defineProperty(navigator,'share',{value:async({files:[file]})=>{
+        if(!sharing)throw Error('unsupported')
+        for(let pos=0;pos<file.size;pos+=1048576){
+          const data=new Uint8Array(await file.slice(pos,pos+1048576).arrayBuffer())
+          if(!data.every((v,i)=>v===i%251))throw Error('corrupt share')
+        }
+        window.shared=[file.name,file.size,file.type]
+      }})
       Object.defineProperty(navigator,'clipboard',{value:{writeText:v=>window.log=v}})
-    },harmony)
+    },{harmony,sharing})
     await Promise.all([a.goto(url),b.goto(url)])
     await a.waitForSelector('#code:visible')
     await b.fill('#target',await a.textContent('#code'))
     await b.click('#submit')
     await a.click('#accept')
     await b.waitForSelector('#ready:visible')
-    const offer=n=>a.evaluate(n=>{
+    const offer=n=>a.evaluate(({n,name})=>{
       const block=Uint8Array.from({length:1048576},(_,i)=>i%251)
       const data=new DataTransfer()
-      data.items.add(new File([...Array(Math.floor(n/block.length)).fill(block),block.slice(0,n%block.length)],'fixture.apk'))
+      data.items.add(new File([...Array(Math.floor(n/block.length)).fill(block),block.slice(0,n%block.length)],name))
       document.querySelector('#files').files=data.files
       document.querySelector('#files').dispatchEvent(new Event('change'))
-    },n)
+    },{n,name})
     await offer(size)
     if(!await b.evaluate(()=>navigator.storage?.getDirectory?.().then(()=>true,()=>false))){
       await b.click('#folder button')
@@ -42,8 +51,15 @@ const url=process.argv[2]||'http://127.0.0.1:18831/'
       await b.waitForSelector('#toast',{state:'hidden'})
     }
     await b.click('#folder button')
-    await b.waitForSelector('#folder button:has-text("保存文件"), #toast:visible',{timeout:120000})
+    await b.waitForSelector('#folder button:has-text("保存"), #toast:visible',{timeout:120000})
     if(await b.isVisible('#toast'))throw Error(await b.textContent('#toast'))
+    if(sharing){
+      await b.click('#folder button')
+      await b.waitForFunction(()=>window.shared)
+      assert.deepEqual(await b.evaluate(()=>window.shared),[name,size,'video/mp4'])
+      console.log('PASS RTC to simulated system share',size)
+      return
+    }
     const [item]=await Promise.all([b.waitForEvent('download'),b.click('#folder button')])
     assert.equal(item.suggestedFilename(),'fixture.apk')
     let n=0

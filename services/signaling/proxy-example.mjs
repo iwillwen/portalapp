@@ -22,7 +22,7 @@ export default {
       bytes.set(value, offset)
       offset += value.byteLength
     }
-    const response = await fetch('https://portalapp.pages.dev/pair', {
+    const response = await fetch('https://portalapp.link/pair', {
       method: 'POST',
       redirect: 'error',
       headers: { 'Content-Type': 'application/json' },

@@ -235,9 +235,12 @@ impl Station {
         tokio::select! {
             result=std::future::IntoFuture::into_future(serve)=>result?,
             result=async {
+                let mut next = None;
                 loop {
-                    let mut peer=Peer::new(ip).await?;
-                    let key=random_id()[..32].to_owned();
+                    let (mut peer, key) = match next.take() {
+                        Some(prepared) => prepared,
+                        None => (Peer::new(ip).await?, random_id()[..32].to_owned()),
+                    };
                     let sdp=peer.pc.local_description().await.context("missing offer")?;
                     let mut url=entry.clone();
                     url.set_fragment(Some(&invite(&sdp.sdp,ip,addr.port(),&key)?));
@@ -275,7 +278,7 @@ impl Station {
                         match result {
                             Ok(peer)=>{
                                 self.0.online.store(2,Ordering::Relaxed);
-                                peer.run(self.clone()).await;
+                                peer.run(self.clone(), None).await;
                             },
                             Err(_)=>*self.0.dial_error.lock().unwrap()=Some("无法连接，请重试".into()),
                         }
@@ -288,7 +291,7 @@ impl Station {
                         self.0.online.store(2,Ordering::Relaxed);
                         peer.remote=remote;
                         if peer.pc.set_remote_description(sdp).await.is_ok(){
-                            peer.run(self.clone()).await;
+                            next = peer.run(self.clone(), Some(addr.port())).await;
                             continue;
                         }
                     }
@@ -363,15 +366,22 @@ async fn local_pair(pc: &RTCPeerConnection) -> Option<(Ipv4Addr, Ipv4Addr)> {
     (local.is_private() && peer.is_private()).then_some((local, peer))
 }
 impl Peer {
-    async fn run(mut self, desk: Station) {
-        let _result = self.connect(&desk).await;
+    async fn run(mut self, desk: Station, port: Option<u16>) -> Option<(Peer, String)> {
+        let mut next = None;
+        let _result = self.connect(&desk, port, &mut next).await;
         #[cfg(feature = "desktop")]
         if self.outgoing.is_some() && _result.is_err() {
             *desk.0.dial_error.lock().unwrap() = Some("无法连接，请重试".into());
         }
         let _ = self.pc.close().await;
+        next
     }
-    async fn connect(&mut self, desk: &Station) -> Result<()> {
+    async fn connect(
+        &mut self,
+        desk: &Station,
+        port: Option<u16>,
+        next: &mut Option<(Peer, String)>,
+    ) -> Result<()> {
         let dc = self.dc.clone();
         timeout(WAIT, async {
             while dc.ready_state() != RTCDataChannelState::Open {
@@ -381,12 +391,18 @@ impl Peer {
         .await?;
         let pair = local_pair(&self.pc).await.context("仅支持局域网")?;
         ensure!(self.remote.is_unspecified() || pair.1 == self.remote);
+        // A quick re-pair can finish ICE before the previous request cooldown ends.
+        let previous = desk.lock().last_request;
+        if let Some(last) = previous {
+            sleep(Duration::from_secs(3).saturating_sub(last.elapsed())).await;
+            ensure!(dc.ready_state() == RTCDataChannelState::Open);
+        }
         let id = desk.begin()?;
         #[cfg(feature = "desktop")]
         if self.outgoing.is_some() {
             *desk.0.dialing.lock().unwrap() = None;
         }
-        let result = self.session(desk, &id, &dc, pair).await;
+        let result = self.session(desk, &id, &dc, pair, port, next).await;
         desk.end(&id);
         let _ = control(&dc, json!({"op":"ended"})).await;
         result
@@ -397,9 +413,12 @@ impl Peer {
         id: &str,
         dc: &RTCDataChannel,
         pair: (Ipv4Addr, Ipv4Addr),
+        port: Option<u16>,
+        next: &mut Option<(Peer, String)>,
     ) -> Result<()> {
         ensure!(dc.protocol() == "portal-http-v1");
         let mut server = None;
+        let mut reconnect = None;
         let mut tick = tokio::time::interval(Duration::from_millis(350));
         tick.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
         let mut last_state = Value::Null;
@@ -422,6 +441,21 @@ impl Peer {
                     if state["id"]!=id {return Ok(())}
                     if state["phase"]=="ready" && server.is_none(){
                         server=Some(lan::Server::start(d,id,pair.0,pair.1).await?);
+                        // Send the next one-use offer only through the approved channel.
+                        // It becomes active after this peer closes, never during this session.
+                        if let Some(port) = port && !d.0.send_only && let Ok(prepared) = Peer::new(pair.0).await {
+                            let key = random_id()[..32].to_owned();
+                            if let Some(sdp) = prepared.pc.local_description().await
+                                && let Ok(offer) = invite(&sdp.sdp, pair.0, port, &key) {
+                                reconnect = Some(offer);
+                                *next = Some((prepared, key));
+                            } else {
+                                let _ = prepared.pc.close().await;
+                            }
+                        }
+                    }
+                    if let Some(offer) = &reconnect {
+                        state["reconnect"] = json!(offer);
                     }
                     if let Some(srv)=&server{
                         for request in srv.take_starts(){

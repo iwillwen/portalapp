@@ -40,6 +40,14 @@ struct Client {
     peer: Ipv4Addr,
     id: String,
     downloads: OnceCell<lan::Server>,
+    reconnect: std::sync::OnceLock<String>,
+}
+// A disconnected, approved browser may request a new pairing. This credential
+// never grants file access and is invalidated by any subsequent pairing.
+struct Retry {
+    peer: Ipv4Addr,
+    key: String,
+    created: Instant,
 }
 #[derive(Clone)]
 struct Site {
@@ -47,6 +55,7 @@ struct Site {
     ip: Ipv4Addr,
     page: String,
     client: Arc<Mutex<Option<Arc<Client>>>>,
+    retry: Arc<Mutex<Option<Retry>>>,
 }
 impl Site {
     fn authenticated(&self, peer: SocketAddr, h: &HeaderMap) -> HttpResult<Arc<Client>> {
@@ -70,23 +79,28 @@ async fn join(
     let mut slot = site.client.lock().unwrap();
     let mut invite = site.desk.0.invite.lock().unwrap();
     let key = crate::header(&h, "x-portal");
-    if slot.is_some()
-        || key.len() != 64
-        || invite
-            .as_ref()
-            .and_then(|s| s.split_once("#lan-"))
-            .filter(|(page, _)| *page == site.page)
-            .map(|(_, token)| token)
-            != Some(key)
-    {
+    let mut retry = site.retry.lock().unwrap();
+    let fresh = invite
+        .as_ref()
+        .and_then(|s| s.split_once("#lan-"))
+        .is_some_and(|(page, token)| page == site.page && token == key);
+    let reconnect = retry
+        .as_ref()
+        .is_some_and(|r| r.peer == ip && r.key == key && r.created.elapsed().as_secs() < 300);
+    if slot.is_some() || key.len() != 64 || (!fresh && !reconnect) {
         return Err(StatusCode::CONFLICT);
     }
-    let id = site.desk.begin().map_err(|_| StatusCode::CONFLICT)?;
+    let id = site
+        .desk
+        .begin()
+        .map_err(|_| StatusCode::TOO_MANY_REQUESTS)?;
+    *retry = None;
     *invite = None;
     *slot = Some(Arc::new(Client {
         peer: ip,
         id: id.clone(),
         downloads: OnceCell::new(),
+        reconnect: Default::default(),
     }));
     site.desk.0.online.store(2, Ordering::Relaxed);
     Ok(Json(json!({"session":id,"sendOnly":site.desk.0.send_only})))
@@ -108,6 +122,9 @@ async fn state(
         s.view()
     };
     view.as_object_mut().unwrap().remove("id");
+    if view["phase"] == "ready" && !site.desk.0.send_only {
+        view["reconnect"] = json!(client.reconnect.get_or_init(random_id));
+    }
     if let Some(server) = client.downloads.get() {
         view["starts"] = json!(server.take_starts());
     }
@@ -210,6 +227,7 @@ impl Station {
             ip,
             page: page.clone(),
             client: Default::default(),
+            retry: Default::default(),
         };
         let api = Router::new()
             .route("/join", post(join))
@@ -253,8 +271,11 @@ impl Station {
                         _=interfaces.tick()=>if self.refresh_addresses(network)!=Some(ip){break},
                         _=tick.tick()=>{
                             let mut slot=site.client.lock().unwrap();
-                            if slot.is_some(){
+                            if let Some(client) = slot.as_ref(){
                                 if self.lock().session.is_some(){continue}
+                                *site.retry.lock().unwrap() = client.reconnect.get().map(|key| Retry {
+                                    peer: client.peer, key: key.clone(), created: Instant::now(),
+                                });
                                 *slot=None;
                                 issued=None;
                             }

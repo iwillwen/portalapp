@@ -1,3 +1,5 @@
+import { keepAwake, resetWakeLock } from './wake'
+import { confirmDisconnect, closeModal } from '../components/Modal'
 import { tr } from '../i18n'
 import { $, connectionLog, toast, phase } from '../shared/ui'
 import { bytes } from '../shared/format'
@@ -8,12 +10,10 @@ import {
   directId,
   downloadEvents,
   nativeSession,
-  closeDownloadTab,
-  startDownloadTab,
   downloadStarted,
   lanDownload,
 } from './http'
-import { keepSaved, openSink, writeFailure, discardSaved, shareSaved, savedFile } from './save'
+import { keepSaved, openSink, writeFailure, discardSaved, shareSaved, savedFile, usesPicker } from './save'
 import { rangeSize, payloadSize } from '@sdk/ranges'
 import {
   rangeReceive,
@@ -92,13 +92,18 @@ export let downloadJob: HttpJob | Incoming | undefined
 export let list: SharedFile[] = []
 document.querySelector<HTMLAnchorElement>('header .brand')!.addEventListener('click', (event) => {
   if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-  if (active && !confirm(tr('断开后共享文件夹会清空。确定断开？'))) event.preventDefault()
+  if (!active) return
+  event.preventDefault()
+  const href = (event.currentTarget as HTMLAnchorElement).href
+  confirmDisconnect(() => location.assign(href))
 })
 export function command(op: string, fields = {}) {
   if (channel?.readyState !== 'open' || !('send' in channel)) throw Error(tr('已断开连接'))
   channel.send(JSON.stringify({ op, ...fields }))
 }
 export function stopTransfers() {
+  resetWakeLock()
+  closeModal()
   hideDrop()
   peerFolder?.release()
   peerFolder = undefined
@@ -109,6 +114,7 @@ export function stopTransfers() {
   channel = undefined
   active = false
   httpProgress = undefined
+  queued.clear()
   discardSaved()
   uploadJob?.fail(tr('传输中断'))
   clearDownload(tr('连接已结束'))
@@ -117,6 +123,7 @@ export function stopTransfers() {
   photoChannel = null
   $('send').disabled = $('takePhoto').disabled = false
 }
+const nativeDownload = {}
 let httpProgress: (Meter & { id?: string }) | undefined
 export function showMeter(
   el: Element | null | undefined,
@@ -128,7 +135,7 @@ export function showMeter(
   if (!file) return
   if (!el.firstChild) {
     const bar = document.createElement('progress')
-    bar.setAttribute('aria-label', sending ? tr('发送中') : tr('下载中'))
+    bar.setAttribute('aria-label', sending ? tr('发送中') : tr('接收中'))
     el.append(document.createElement('small'), bar)
   }
   const percent = file.size ? Math.min(100, Math.floor((100 * file.bytes) / file.size)) : 0
@@ -165,9 +172,11 @@ export function buttons() {
   showMeter($('progress'), current?.id === 'all' ? current : null)
   for (const b of $('folder').querySelectorAll('button')) {
     const id = b.dataset.file
-    b.disabled = !!job
+    if (!id) continue
+    const saved = savedFile(id)
+    b.disabled = saved ? !!saved.busy : !!job && (!job.web || usesPicker())
     b.hidden = current?.id === id
-    b.textContent = tr(savedFile?.id === id ? (savedFile?.share ? '分享或保存' : '保存文件') : '下载')
+    b.textContent = tr(saved ? '保存' : queued.has(id) ? '取消排队' : '下载')
     showMeter(b.nextElementSibling, b.hidden ? current : null)
     if (b.hidden && job?.web) job.meter = b.nextElementSibling as HTMLElement
   }
@@ -183,10 +192,11 @@ export function clearDownload(message?: string) {
   if (!job) return
   clearTimeout(job.timer)
   downloadJob = undefined
-  if (!job.web) closeDownloadTab(job)
+  keepAwake(job, false)
   if (job.web) {
     connectionLog.note('rx stopped bytes=' + job.bytes + '/' + job.size)
     job.cancel()
+    queueMicrotask(nextDownload)
   }
   if (message) {
     if ($('copyTransferLog') && active) $('copyTransferLog').hidden = false
@@ -202,9 +212,26 @@ function downloadRequestId() {
   ).join('')
 }
 
+// One incoming stream per peer. Completed exports remain independent of the queue.
+const queued = new Set<string>()
+function nextDownload() {
+  if (!active || !peerFolder || downloadJob) return
+  for (const id of queued) {
+    queued.delete(id)
+    const file = list.find((f) => f.id === id && f.source === 'computer')
+    if (file && !savedFile(id)) return void webDownload(file)
+  }
+}
 function download(id: string) {
-  if (!active || downloadJob) return
-  if (savedFile?.id === id) return shareSaved()
+  if (!active) return
+  if (savedFile(id)) return shareSaved(id)
+  if (downloadJob) {
+    if (downloadJob.web && peerFolder && !usesPicker() && downloadJob.id !== id) {
+      if (!queued.delete(id)) queued.add(id)
+      buttons()
+    }
+    return
+  }
   if (peerFolder) return webDownload(list.find((f) => f.id === id))
   clearDirect()
   const request = downloadEvents ? downloadRequestId() : undefined
@@ -214,8 +241,8 @@ function download(id: string) {
     archive: archiveKey(),
     timer: setTimeout(() => clearDownload(tr('获取下载链接超时，请重试。')), 15000),
   }
-  startDownloadTab(downloadJob)
   buttons()
+  keepAwake(downloadJob, true)
   connectionLog.note('request download')
   try {
     if (channel && 'download' in channel) {
@@ -255,6 +282,7 @@ export function receiveControl(
           directId
         httpProgress = { ...p, id }
       } else httpProgress = undefined
+      keepAwake(nativeDownload, active && !!httpProgress)
       buttons()
       break
     case 'list':
@@ -441,6 +469,7 @@ async function sendFiles(files: File[]) {
   if (peerFolder) return peerFolder.add(files)
   $('send').disabled = $('takePhoto').disabled = true
   let count = 0
+  keepAwake(files, true)
   try {
     for (const file of files) {
       if (channel !== owner) return
@@ -460,6 +489,7 @@ async function sendFiles(files: File[]) {
           (e instanceof Error ? e.message : tr('读取或发送文件失败')),
       )
   } finally {
+    keepAwake(files, false)
     if (channel === owner) {
       $('send').disabled = $('takePhoto').disabled = false
       progress()
@@ -490,7 +520,7 @@ export type Incoming = Meter & {
 }
 export async function webDownload(file?: Incoming['file']) {
   if (!file || file.source !== 'computer') return
-  if (savedFile) return toast(tr('请先保存已接收的文件。'))
+  if (downloadJob || savedFile(file.id)) return
   connectionLog.note('rx start bytes=' + file.size)
   const job: Incoming = (downloadJob = {
     web: true as const,
@@ -516,6 +546,7 @@ export async function webDownload(file?: Incoming['file']) {
     const sink = await openSink(file.name, file.size, parallel)
     if (job !== downloadJob) return sink.cancel()
     job.sink = sink
+    keepAwake(job, true)
     if (channel.enabled && file.size > 0 && file.size <= payloadSize * 0xffffffff) {
       job.token = channel.token()
       if (parallel && sink.randomAccess) {
@@ -577,11 +608,13 @@ function webEnd(event: { id: string; receipt?: boolean }) {
       if (job !== downloadJob) return result?.remove()
       clearTimeout(job.timer)
       downloadJob = undefined
+      keepAwake(job, false)
       if (event.receipt === true) command('received', { id: job.id })
       connectionLog.note('rx complete bytes=' + job.size)
       if (result) keepSaved(result, job.id)
       else toast(tr('文件已保存'))
       buttons()
+      nextDownload()
     })
     .catch((e) => {
       connectionLog.error('rx close', e)
@@ -600,6 +633,11 @@ export function openPeerFolder(
   host = false,
 ) {
   const dc = peerTransport(primary, pc, host, disconnect)
+  // WebKit may silently close a peer without emitting a channel close event.
+  // Only leave the folder when every path is gone.
+  const checkPaths = window.setInterval(() => {
+    if (!ended && dc.readyState === 'closed') disconnect()
+  }, 1000)
   const local = new Map<string, File>()
   const remote = new Set()
   let output: Outgoing | null = null,
@@ -611,12 +649,11 @@ export function openPeerFolder(
   $('send').hidden = false
   document.body.className = 'mobile'
   phase({ phase: 'ready' })
-  $('end').onclick = () => {
-    if (!confirm(tr('断开后共享文件夹会清空。确定断开？'))) return
+  $('end').onclick = () => confirmDisconnect(() => {
     ended = true
     command('end')
     disconnect()
-  }
+  })
   function refresh() {
     renderFolder(list, download, false)
     for (const f of list) if (f.sending?.meter) showMeter(f.sending.meter, f.sending, true)
@@ -632,6 +669,7 @@ export function openPeerFolder(
     if (!done && $('copyTransferLog')) $('copyTransferLog').hidden = false
     connectionLog.note('tx ' + (done ? 'complete' : 'stopped') + ' bytes=' + job.bytes + '/' + job.size)
     output = null
+    keepAwake(job, false)
     delete job.info.sending
     job.info.done = done
     refresh()
@@ -640,6 +678,7 @@ export function openPeerFolder(
     primary,
     primaryFailed: dc.primaryFailed,
     release() {
+      clearInterval(checkPaths)
       if (!ended && dc.readyState === 'open') {
         try {
           command('ended')
@@ -766,6 +805,7 @@ export function openPeerFolder(
             credit: 8,
             receipt: m.receipt === true,
           }
+          keepAwake(output, true)
           info.sending = output
           refresh()
           watchOutput(output)

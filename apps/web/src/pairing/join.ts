@@ -1,3 +1,4 @@
+import { confirmDisconnect } from '../components/Modal'
 import { tr } from '../i18n'
 import { $, connectionLog, phase } from '../shared/ui'
 import { openPeerFolder, peerFolder, stopTransfers, receiveControl } from '../transfer/session'
@@ -20,6 +21,10 @@ const go = el('go')
 
 function guide() {
   let retryOnReturn = true
+  let offerText = invitation
+  let retryKey = ''
+  let resolving = false
+  let expires = 0
   let link: Link | undefined
   type Link = {
     pc: RTCPeerConnection
@@ -44,6 +49,11 @@ function guide() {
     stopTransfers()
     phase({ phase: 'idle' })
     retryOnReturn = retry
+    if (old?.phase === 'ready' && (retryKey || offerText)) {
+      expires = Date.now() + 300000
+      message = tr('已结束连接，可重新发起配对。')
+    }
+    go.hidden = !offerText && !retryKey
     go.disabled = false
     go.textContent = tr('重新连接')
     el('title').textContent = tr('连接 ') + el('hostname').textContent
@@ -51,7 +61,36 @@ function guide() {
   }
 
   async function connect(manual = false) {
-    if (link || document.hidden) return
+    if (link || resolving || document.hidden) return
+    if (expires && Date.now() >= expires) {
+      retryKey = offerText = ''
+      return idle(tr('请扫描对方最新的 Portal 二维码。'))
+    }
+    if (retryKey) {
+      resolving = true
+      go.disabled = true
+      go.textContent = tr('正在连接…')
+      try {
+        const mail = await Exchange.open(retryKey, true)
+        for (let i = 0; ; i++) {
+          try {
+            const next = await mail('get')
+            const [token, id, ...extra] = next.split('!')
+            if (extra.length || !/^[A-Z2-9]{8}$/.test(id) || Pair.unpack(token, 'offer').native) throw Error()
+            offerText = next
+            retryKey = ''
+            break
+          } catch (e) {
+            if (!(e instanceof Error && 'status' in e && e.status === 404) || i >= 9) throw e
+            await new Promise((resolve) => setTimeout(resolve, 500))
+          }
+        }
+      } catch {
+        return idle(tr('无法连接，请重试'))
+      } finally {
+        resolving = false
+      }
+    }
     el('copyLog').hidden = true
     connectionLog.begin(manual)
     if (!window.isSecureContext || !window.RTCPeerConnection) {
@@ -59,8 +98,9 @@ function guide() {
     }
     let pc: RTCPeerConnection, offer: ReturnType<typeof Pair.unpack>
     try {
-      offer = Pair.unpack(invitation.split('!')[0], 'offer')
+      offer = Pair.unpack(offerText.split('!')[0], 'offer')
     } catch {
+      offerText = ''
       connectionLog.note('invalid invitation')
       return idle(tr('请扫描对方最新的 Portal 二维码。'), true)
     }
@@ -122,6 +162,14 @@ function guide() {
             if (!['pending', 'ready'].includes(event.phase)) throw Error()
             event.http = offer.native
             if (current.phase !== event.phase) connectionLog.note('pairing ' + event.phase)
+            if (!current.phase) offerText = ''
+            if (event.phase === 'ready' && current.phase !== 'ready') {
+              if (offer.native && typeof event.reconnect === 'string' && event.reconnect.startsWith('1~')) {
+                offerText = event.reconnect
+              } else if (!offer.native && /^[a-f0-9]{32}$/.test(event.reconnect)) {
+                retryKey = event.reconnect
+              }
+            }
             current.phase = event.phase
             clearTimeout(current.timeout)
             if (!offer.native && event.phase === 'ready') {
@@ -152,7 +200,7 @@ function guide() {
         /AppleWebKit/.test(navigator.userAgent) &&
         !/Chrome\//.test(navigator.userAgent)
       ) {
-        const send = await Exchange.open(invitation.split('~')[7], true)
+        const send = await Exchange.open(offerText.split('~')[7], true)
         await send('reply', reply)
       } else if (offer.native) {
         if (document.readyState !== 'complete')
@@ -167,7 +215,7 @@ function guide() {
           a.remove()
         }
       } else {
-        const send = await Exchange.open(invitation.split('!')[1])
+        const send = await Exchange.open(offerText.split('!')[1])
         await send('answer', 'reply~' + reply)
       }
     } catch (e) {
@@ -187,7 +235,7 @@ function guide() {
   }
   el('cancel').onclick = disconnect
   el('end').onclick = () => {
-    if (confirm(tr('断开后共享文件夹会清空。确定断开？'))) disconnect()
+    confirmDisconnect(disconnect)
   }
   go.onclick = () => connect(true)
   const refresh = () => {

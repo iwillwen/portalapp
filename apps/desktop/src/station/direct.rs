@@ -260,6 +260,22 @@ mod tests {
         }
         b.end(&id);
         wait_for("disconnect", || a.view()["phase"] == "idle").await?;
+        wait_for("new invitations", || {
+            a.invite_url().is_some() && b.invite_url().is_some()
+        })
+        .await?;
+        a.connect_nearby(&target)?;
+        wait_for("re-pair", || {
+            b.view()["phase"] == "pending" && a.view()["code"].is_string()
+        })
+        .await?;
+        let fresh = b.view();
+        let fresh_id = fresh["id"].as_str().unwrap();
+        assert_ne!(fresh_id, id);
+        assert_eq!(a.view()["code"], fresh["code"]);
+        b.approve(fresh_id);
+        wait_for("reconnected", || a.view()["phase"] == "ready").await?;
+        b.end(fresh_id);
         Ok(())
     }
 }

@@ -1,5 +1,6 @@
-import './pairing/invitation'
+import { invitation } from './pairing/invitation'
 import './styles/index.css'
+import { ModalHost } from './components/Modal'
 import { createRoot } from 'react-dom/client'
 import { createRootRoute, createRoute, createRouter, RouterProvider } from '@tanstack/react-router'
 import { useLayoutEffect, useState } from 'react'
@@ -38,7 +39,11 @@ const loadJoin = () => import('./pairing/join')
 function Retry() {
   return (
     <main>
-      <button className="primary" onClick={() => location.reload()}>
+      <button className="primary" onClick={() => {
+        // The initial route strips the fragment before the lazy module loads.
+        if (invitation) history.replaceState(history.state, '', location.pathname + '#' + invitation)
+        location.reload()
+      }}>
         {tr('重新连接')}
       </button>
     </main>
@@ -76,4 +81,7 @@ declare module '@tanstack/react-router' {
     router: typeof router
   }
 }
-createRoot(document.getElementById('root')!).render(<RouterProvider router={router} />)
+createRoot(document.getElementById('root')!).render(<>
+  <RouterProvider router={router} />
+  <ModalHost />
+</>)

@@ -15,6 +15,21 @@ const url=process.argv[2]||'http://127.0.0.1:18381/'
    }})
    p.setDefaultTimeout(18000)
    await p.addInitScript(opfs=>{
+     window.locks={requests:0,held:0,max:0}
+     Object.defineProperty(navigator,'wakeLock',{value:{async request(type){
+       if(type!=='screen')throw Error('unexpected lock')
+       const state=window.locks
+       state.requests++
+       state.max=Math.max(state.max,++state.held)
+       const lock=new EventTarget()
+       lock.release=async()=>{
+         if(lock.released)return
+         lock.released=true
+         state.held--
+         lock.dispatchEvent(new Event('release'))
+       }
+       return lock
+     }}})
      if(opfs){
        window.showSaveFilePicker=undefined
        Object.defineProperty(navigator,'canShare',{value:()=>true})
@@ -89,16 +104,17 @@ const url=process.argv[2]||'http://127.0.0.1:18381/'
     const poll=()=>{if(document.querySelector('#folder [data-source="phone"] progress')?.value>0)window.sentProgress=true}
     new MutationObserver(poll).observe(document.querySelector('#folder'),{attributes:true,childList:true,subtree:true})
   })
+  for(const p of [a,c])assert.equal(await p.evaluate(()=>window.locks.requests),0)
   await a.click('#folder button')
   await a.waitForSelector('#folder .meter progress:visible')
   assert.ok(await a.isHidden('#folder button'))
   await c.click('#folder button')
   if(process.env.QD_OPFS){
-    await c.waitForSelector('#folder button:has-text("分享或保存")')
+    await c.waitForSelector('#folder button:has-text("保存")')
     assert.equal(await c.locator('#save').count(),0)
     await c.click('#folder button')
     await c.waitForSelector('#toast:has-text("尚未保存")')
-    await c.click('#folder button:has-text("分享或保存")')
+    await c.click('#folder button:has-text("保存")')
     await c.waitForSelector('#folder button:has-text("下载")')
   }
   await c.waitForFunction(()=>window.saved)
@@ -111,9 +127,9 @@ const url=process.argv[2]||'http://127.0.0.1:18381/'
   assert.deepEqual(await c.evaluate(()=>window.saved),{size:f.buffer.length,valid:true})
   console.log('PASS browser RTC download')
   if(process.env.QD_OPFS){
-    await a.click('#folder button:has-text("分享或保存")')
+    await a.click('#folder button:has-text("保存")')
     await a.waitForSelector('#toast:has-text("尚未保存")')
-    await a.click('#folder button:has-text("分享或保存")')
+    await a.click('#folder button:has-text("保存")')
   }
   await a.waitForFunction(()=>window.saved)
   if(process.env.QD_OPFS)await a.waitForFunction(async()=>{
@@ -127,6 +143,10 @@ const url=process.argv[2]||'http://127.0.0.1:18381/'
   for(const p of [a,c]){
     await p.waitForSelector('#folder [data-source="phone"] small:has-text("已传输")')
     assert.ok(await p.evaluate(()=>window.sentProgress))
+    const locks=await p.evaluate(()=>window.locks)
+    assert.ok(locks.requests>0)
+    assert.equal(locks.max,1)
+    assert.equal(locks.held,0)
     assert.equal(await p.locator('#folder [data-source="phone"] progress').count(),0)
   }
   console.log('PASS confirmed sender progress in both directions')
@@ -146,11 +166,11 @@ const url=process.argv[2]||'http://127.0.0.1:18381/'
   assert.equal(await a.locator('#folder .file').count(),before+1)
   assert.equal(await c.inputValue('#photo'),'')
   console.log('PASS mobile camera, cancellation, automatic sharing')
-  a.once('dialog',d=>d.dismiss())
   await a.click('header .brand')
+  await a.click('#disconnect-cancel')
   assert.ok(await a.isVisible('#ready'))
-  a.once('dialog',d=>d.accept())
   await a.click('header .brand')
+  await a.click('#disconnect-confirm')
   await a.waitForSelector('#home:visible')
   await c.waitForSelector('#idle:visible')
  }catch(e){

@@ -44,6 +44,7 @@ impl AssetSource for PortalAssets {
 
 struct Desk {
     settings: bool,
+    update: settings::Update,
 
     station: Station,
     snapshot: Value,
@@ -221,6 +222,7 @@ impl Desk {
         .detach();
         Self {
             settings: false,
+            update: settings::Update::Idle,
 
             invite,
             addresses: station.lan_addresses(),
@@ -296,20 +298,19 @@ impl Desk {
     fn lan_picker(&self, cx: &mut Context<Self>) -> impl IntoElement {
         let selected = self.addresses.first().copied();
         let panel = v_flex()
-            .w(px(306.))
+            .w_full()
             .h(px(86.))
-            .mt_2()
             .gap_1()
             .px_3()
             .py_2()
-            .bg(rgb(0xffffff))
+            .bg(rgb(0xf2f9fc))
             .rounded_lg()
             .justify_center()
             .child(caption(tr("局域网 IP 地址")));
         let Some(ip) = selected else {
             return panel.child(caption(tr("请检查网络连接")));
         };
-        if self.addresses.len() == 1 {
+        if self.addresses.len() == 1 || self.snapshot["phase"] != "idle" {
             return panel.child(div().child(ip.to_string()));
         }
         panel.child(
@@ -415,7 +416,11 @@ impl Desk {
                     .child(caption(tr("用手机相机或 Portal 扫一扫")))
                     .child(caption(tr("核对配对码，在电脑上允许连接")))
                     .when(self.station.lan_only(), |panel| {
-                        panel.child(self.lan_picker(cx))
+                        panel.child(
+                            div()
+                                .max_w(px(306.))
+                                .child(caption(tr("由本机提供扫码网页和配对服务，无需互联网。"))),
+                        )
                     })
                     .when(!self.station.lan_only(), |panel| {
                         panel.child(self.nearby_panel(cx))
@@ -426,7 +431,7 @@ impl Desk {
                     .flex_1()
                     .items_center()
                     .justify_center()
-                    .gap_3()
+                    .gap_2()
                     .child(
                         div()
                             .max_w(px(305.))
@@ -461,7 +466,8 @@ impl Desk {
                     })
                     .when(self.qr.is_none(), |panel| {
                         panel.child(caption(tr("正在准备连接码，请确认已连接局域网")))
-                    }),
+                    })
+                    .child(self.lan_mode_switch(cx)),
             )
             .into_any_element()
     }
@@ -984,7 +990,9 @@ pub fn run() -> Result<()> {
         let station = d.clone();
         app.on_reopen(move |cx| open(station.clone(), false, cx));
     }
+    let updater = settings::Updater(rt.handle().clone());
     app.run(move |cx| {
+        cx.set_global(updater);
         gpui_kit::init(cx);
         Theme::change(ThemeMode::Light, None, cx);
         Theme::update(cx, |theme| {
