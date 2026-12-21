@@ -37,7 +37,7 @@ OPFS 接收前会检查浏览器估算的剩余额度。可用空间不足时停
 
 ## 命令行发送
 
-执行 `npm install -g https://portalapp.link/getportalapp-cli-0.6.1.tgz` 安装，然后运行 `portal-cli send --qr -- 报告.pdf`。也可以在 [Portal CLI 官网](https://portalapp.link/cli) 点击「复制给 Agent」，把指令粘贴给本机的 AI Agent。详见 [CLI 参数、授权与示例](CLI.md)。
+执行 `npm install -g https://portalapp.link/getportalapp-cli-0.6.2.tgz` 安装，然后运行 `portal-cli send --qr -- 报告.pdf`。也可以在 [Portal CLI 官网](https://portalapp.link/cli) 点击「复制给 Agent」，把指令粘贴给本机的 AI Agent。详见 [CLI 参数、授权与示例](CLI.md)。
 
 ## 使用桌面端
 

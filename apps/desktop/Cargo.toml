@@ -1,6 +1,6 @@
 [package]
 name = "Portal"
-version = "0.6.8"
+version = "0.6.9"
 license-file = "../../LICENSE"
 edition = "2024"
 default-run = "Portal"

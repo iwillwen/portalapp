@@ -1,6 +1,6 @@
 # Portal CLI 与 JavaScript SDK 双向会话提案
 
-实现状态见 [SDK 接入文档](packages/sdk/README.md) 和 [CLI 命令](CLI.md)。本地可构建 SDK 0.1.1 与 CLI 0.6.1。下文为设计与后续演进计划，实际接口以包文档为准。
+实现状态见 [SDK 接入文档](packages/sdk/README.md) 和 [CLI 命令](CLI.md)。本地可构建 SDK 0.1.1 与 CLI 0.6.2。下文为设计与后续演进计划，实际接口以包文档为准。
 
 当前双向会话由 CLI 和 SDK 共用 TypeScript 实现，官网复用邀请、信令、分片和多路连接模块。Rust 继续提供桌面端和单向发送。手机以网页或 WebView 接入。当前仅支持逐文件下载，未开启无人值守自动接收，cancel 取消当前接收。新会话走 WebRTC，旧原生邀请走 HTTP 下载。跨域使用 [同源代理示例](services/signaling/proxy-example.mjs)。
 

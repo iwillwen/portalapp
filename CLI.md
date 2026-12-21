@@ -7,7 +7,7 @@
 Apple Silicon Mac 和 Windows x64 可使用对应架构的 Node.js 18+ 安装。
 
 ```sh
-npm install -g https://portalapp.link/getportalapp-cli-0.6.1.tgz
+npm install -g https://portalapp.link/getportalapp-cli-0.6.2.tgz
 portal-cli --version
 portal-cli send --qr -- "报告.pdf"
 ```
@@ -30,7 +30,7 @@ portal-cli join --lan --link-stdin --receive-dir ./received
 
 start 端核对后输入 `allow 1234`，将数字换为实际配对码。主机用 `share 文件路径` 分享，加入端用 `download 文件ID` 下载。加入端用 `share 文件路径` 直接上传，主机自动保存到接收目录（默认当前目录）。主机可用 `revoke 文件ID` 撤回分享。双方都可用 `list` 和 `close`。send 只允许对方下载，按提示输入四位码确认。
 
-## 双向会话（CLI 0.6.1，Node.js 22.12+）
+## 双向会话（CLI 0.6.2，Node.js 22.12+）
 
 使用本地构建的 npm 包，或先在工作区执行 `npm ci && npm run build:sdk` 并将下文的 portal-cli 替换为 `node packages/cli/portal.cjs`。原生程序支持 send 和 start --lan。join 需使用 Node.js 入口。
 
