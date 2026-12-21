@@ -11,7 +11,7 @@ assets.push('i18n.js')
 fs.writeFileSync(dir+'i18n.js','const catalog='+JSON.stringify(catalog)+';\n'+fs.readFileSync('ui/i18n.js','utf8'))
 const release = require('../deploy/cloudflare/release.json')
 const checksums = []
-let download = html('download').replace('{{signing}}',release.notarized?'已通过 Apple 公证':'应用已签名，尚未通过 Apple 公证。')
+let download = html('download')
 for(const platform of ['mac','win']){
   const name=release[platform]
   const file=fs.readFileSync('dist/'+name)
