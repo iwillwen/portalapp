@@ -16,8 +16,16 @@ pub(super) enum Command {
 // The native status item must outlive every window, including the last one.
 struct Tray {
     _icon: TrayIcon,
+    show: MenuItem,
+    quit: MenuItem,
 }
 impl Global for Tray {}
+pub(super) fn refresh_language(cx: &App) {
+    if let Some(tray) = cx.try_global::<Tray>() {
+        tray.show.set_text(tr("打开窗口"));
+        tray.quit.set_text(tr("退出应用"));
+    }
+}
 
 fn portal_icon() -> Result<Icon> {
     let mut reader =
@@ -66,6 +74,10 @@ pub(super) fn install(hostname: &str, cx: &mut App) -> Result<UnboundedReceiver<
         };
         let _ = tx.send(command);
     })));
-    cx.set_global(Tray { _icon: icon });
+    cx.set_global(Tray {
+        _icon: icon,
+        show,
+        quit,
+    });
     Ok(rx)
 }

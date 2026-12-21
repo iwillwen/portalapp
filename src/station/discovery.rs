@@ -11,9 +11,8 @@ impl Drop for Discovery {
         let _ = self.0.shutdown();
     }
 }
-pub(super) fn start(desk: &Station, ip: Ipv4Addr, port: u16) -> Result<Discovery> {
+pub(super) fn start(desk: &Station, ip: Ipv4Addr, port: u16, id: String) -> Result<Discovery> {
     let daemon = ServiceDaemon::new()?;
-    let id = random_id()[..16].to_owned();
     let name = desk.hostname();
     let service = ServiceInfo::new(
         KIND,
@@ -21,7 +20,7 @@ pub(super) fn start(desk: &Station, ip: Ipv4Addr, port: u16) -> Result<Discovery
         &format!("{name}.local."),
         std::net::IpAddr::V4(ip),
         port,
-        &[("name", name), ("id", &id[..]), ("v", "1")][..],
+        &[("name", name), ("id", &id[..]), ("v", "2")][..],
     )?;
     let full = service.get_fullname().to_owned();
     let events = daemon.browse(KIND)?;
@@ -38,12 +37,28 @@ pub(super) fn start(desk: &Station, ip: Ipv4Addr, port: u16) -> Result<Discovery
                     };
                     if !valid_hostname(name)
                         || s.get_property_val_str("id") == Some(&id)
-                        || s.get_property_val_str("v") != Some("1")
+                        || s.get_property_val_str("v") != Some("2")
                     {
                         continue;
                     }
                     if let Some(ip) = s.get_addresses_v4().into_iter().find(|ip| ip.is_private()) {
-                        peers.insert(s.get_fullname().to_owned(), format!("{name}  ·  {ip}"));
+                        let Some(instance) = s.get_property_val_str("id") else {
+                            continue;
+                        };
+                        if instance.len() != 16
+                            || !instance.bytes().all(|b| b.is_ascii_hexdigit())
+                            || s.get_port() == 0
+                        {
+                            continue;
+                        }
+                        peers.insert(
+                            s.get_fullname().to_owned(),
+                            Nearby {
+                                name: name.to_owned(),
+                                address: std::net::SocketAddrV4::new(ip, s.get_port()),
+                                instance: instance.into(),
+                            },
+                        );
                     }
                 }
                 ServiceEvent::ServiceRemoved(_, key) => {
@@ -74,13 +89,13 @@ async fn discovers_other_portal_instances() -> Result<()> {
     };
     let a = create("Portal-Discovery-A")?;
     let b = create("Portal-Discovery-B")?;
-    let _a = start(&a, ip, 42101)?;
-    let _b = start(&b, ip, 42102)?;
+    let _a = start(&a, ip, 42101, random_id()[..16].into())?;
+    let _b = start(&b, ip, 42102, random_id()[..16].into())?;
     for _ in 0..100 {
-        if a.nearby().iter().any(|s| s.starts_with(b.hostname()))
-            && b.nearby().iter().any(|s| s.starts_with(a.hostname()))
+        if a.nearby().iter().any(|s| s.name == b.hostname())
+            && b.nearby().iter().any(|s| s.name == a.hostname())
         {
-            ensure!(!a.nearby().iter().any(|s| s.starts_with(a.hostname())));
+            ensure!(!a.nearby().iter().any(|s| s.name == a.hostname()));
             return Ok(());
         }
         tokio::time::sleep(Duration::from_millis(100)).await;

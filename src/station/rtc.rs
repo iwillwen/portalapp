@@ -28,6 +28,7 @@ struct Peer {
     dc: Arc<RTCDataChannel>,
     incoming: mpsc::Receiver<DataChannelMessage>,
     remote: Ipv4Addr,
+    outgoing: Option<String>,
 }
 
 fn local_ip() -> Option<Ipv4Addr> {
@@ -133,6 +134,11 @@ impl Station {
             }
             *self.0.invite.lock().unwrap() = None;
             self.0.nearby.lock().unwrap().clear();
+            #[cfg(feature = "desktop")]
+            {
+                *self.0.dialing.lock().unwrap() = None;
+                *self.0.dial.lock().unwrap() = None;
+            }
             self.0.online.store(3, Ordering::Relaxed);
             sleep(Duration::from_secs(2)).await;
         }
@@ -175,9 +181,42 @@ impl Station {
             )
             .layer(axum::middleware::from_fn(crate::protect));
         #[cfg(feature = "desktop")]
-        let _discovery = discovery::start(&self, ip, addr.port())
+        let instance = random_id()[..16].to_owned();
+        #[cfg(feature = "desktop")]
+        let _discovery = discovery::start(&self, ip, addr.port(), instance.clone())
             .map_err(|e| eprintln!("mDNS: {e}"))
             .ok();
+        #[cfg(feature = "desktop")]
+        let app = {
+            let station = self.clone();
+            app.route(
+                "/portal/invite/{instance}",
+                get(
+                    move |ConnectInfo(peer): ConnectInfo<SocketAddr>,
+                          headers: HeaderMap,
+                          Path(request): Path<String>| async move {
+                        if request != instance
+                            || !matches!(peer.ip(),IpAddr::V4(v) if v.is_private())
+                            || crate::header(&headers, "host") != addr.to_string()
+                            || crate::header(&headers, "x-portal") != "2"
+                            || headers.contains_key("origin")
+                            || station.0.send_only
+                        {
+                            return Err(StatusCode::FORBIDDEN);
+                        }
+                        station
+                            .invite_url()
+                            .and_then(|s| s.split_once('#').map(|(_, v)| v.to_owned()))
+                            .ok_or(StatusCode::CONFLICT)
+                    },
+                ),
+            )
+        };
+        let (_dial_tx, mut dial_rx) = mpsc::channel::<Nearby>(1);
+        #[cfg(feature = "desktop")]
+        {
+            *self.0.dial.lock().unwrap() = Some(_dial_tx.clone());
+        }
         let serve = axum::serve(
             socket,
             app.into_make_service_with_connect_info::<SocketAddr>(),
@@ -195,7 +234,9 @@ impl Station {
                     *active.lock().unwrap()=Some(key.clone());
                     *self.0.invite.lock().unwrap()=Some(url.to_string());
                     self.0.online.store(1,Ordering::Relaxed);
+                    let mut target=None;
                     let reply=tokio::select!{
+                        Some(v)=dial_rx.recv()=>{target=Some(v);None},
                         v=rx.recv()=>v,
                         remote=fallback(&self.0.cfg.base,&key)=>Some(remote),
                         _=sleep(Duration::from_secs(300))=>None,
@@ -206,6 +247,23 @@ impl Station {
                     };
                     *active.lock().unwrap()=None;
                     *self.0.invite.lock().unwrap()=None;
+                    #[cfg(feature="desktop")]
+                    if let Some(target)=target{
+                        peer.pc.close().await?;
+                        self.0.online.store(0,Ordering::Relaxed);
+                        let result=Peer::dial(ip,target).await;
+                        match result {
+                            Ok(peer)=>{
+                                self.0.online.store(2,Ordering::Relaxed);
+                                peer.run(self.clone()).await;
+                            },
+                            Err(_)=>*self.0.dial_error.lock().unwrap()=Some("无法连接，请重试".into()),
+                        }
+                        *self.0.dialing.lock().unwrap()=None;
+                        continue;
+                    }
+                    #[cfg(not(feature="desktop"))]
+                    let _=target;
                     if let Some((remote,sdp))=reply{
                         self.0.online.store(2,Ordering::Relaxed);
                         peer.remote=remote;
@@ -223,7 +281,7 @@ impl Station {
 }
 
 impl Peer {
-    async fn new(ip: Ipv4Addr) -> Result<Self> {
+    async fn connection(ip: Ipv4Addr) -> Result<RTCPeerConnection> {
         let mut config = SettingEngine::default();
         config.set_network_types(vec![NetworkType::Udp4]);
         config.set_ice_multicast_dns_mode(MulticastDnsMode::Disabled);
@@ -233,6 +291,10 @@ impl Peer {
             .build()
             .new_peer_connection(Default::default())
             .await?;
+        Ok(pc)
+    }
+    async fn new(ip: Ipv4Addr) -> Result<Self> {
+        let pc = Self::connection(ip).await?;
         let dc = pc
             .create_data_channel(
                 "portal-v1",
@@ -260,6 +322,7 @@ impl Peer {
             dc,
             incoming,
             remote: Ipv4Addr::UNSPECIFIED,
+            outgoing: None,
         })
     }
 }
@@ -281,7 +344,11 @@ async fn local_pair(pc: &RTCPeerConnection) -> Option<(Ipv4Addr, Ipv4Addr)> {
 }
 impl Peer {
     async fn run(mut self, desk: Station) {
-        let _ = self.connect(&desk).await;
+        let _result = self.connect(&desk).await;
+        #[cfg(feature = "desktop")]
+        if self.outgoing.is_some() && _result.is_err() {
+            *desk.0.dial_error.lock().unwrap() = Some("无法连接，请重试".into());
+        }
         let _ = self.pc.close().await;
     }
     async fn connect(&mut self, desk: &Station) -> Result<()> {
@@ -295,6 +362,10 @@ impl Peer {
         let pair = local_pair(&self.pc).await.context("仅支持局域网")?;
         ensure!(self.remote.is_unspecified() || pair.1 == self.remote);
         let id = desk.begin()?;
+        #[cfg(feature = "desktop")]
+        if self.outgoing.is_some() {
+            *desk.0.dialing.lock().unwrap() = None;
+        }
         let result = self.session(desk, &id, &dc, pair).await;
         desk.end(&id);
         let _ = control(&dc, json!({"op":"ended"})).await;
@@ -315,11 +386,19 @@ impl Peer {
         let mut last_files = Value::Null;
         let mut upload: Option<Upload> = None;
         let mut blocks = 0usize;
+        #[cfg(feature = "desktop")]
+        let mut native = Native::new(d, id, dc, self.outgoing.as_deref()).await?;
+        #[cfg(not(feature = "desktop"))]
+        let _ = &self.outgoing;
         loop {
             tokio::select! {
                 _=tick.tick()=>{
                     ensure!(dc.ready_state()==RTCDataChannelState::Open && local_pair(&self.pc).await==Some(pair));
-                    let mut state=d.view();
+                    let mut state={
+                        let st=d.lock();
+                        let Some(s)=st.session.as_ref().filter(|s|s.id==id) else{return Ok(())};
+                        s.view()
+                    };
                     if state["id"]!=id {return Ok(())}
                     if state["phase"]=="ready" && server.is_none(){
                         server=Some(lan::Server::start(d,id,pair.0,pair.1).await?);
@@ -329,6 +408,8 @@ impl Peer {
                             control(dc,json!({"op":"downloadStarted","request":request})).await?;
                         }
                     }
+                    #[cfg(feature="desktop")]
+                    native.tick(dc).await?;
                     state["downloadEvents"]=json!(true);
                     state["http"]=json!(true);
                     state["sendOnly"]=json!(d.0.send_only);
@@ -367,7 +448,9 @@ impl Peer {
                     }
                     let cmd:Value=serde_json::from_slice(&msg.data)?;
                     let op=cmd["op"].as_str().unwrap_or("");
-                    if op=="end"{return Ok(())}
+                    if matches!(op,"end"|"ended"){return Ok(())}
+                    #[cfg(feature="desktop")]
+                    native.receive(d,id,pair.1,&cmd)?;
                     {
                         let mut lock=d.lock();
                         let s=lock.session.as_mut().filter(|s|s.id==id).context("expired")?;
@@ -406,5 +489,208 @@ impl Peer {
                 }
             }
         }
+    }
+}
+
+#[cfg(feature = "desktop")]
+impl Peer {
+    async fn dial(ip: Ipv4Addr, target: Nearby) -> Result<Self> {
+        let pc = Self::connection(ip).await?;
+        let result = timeout(WAIT, Self::join(&pc, &target)).await;
+        if let Ok(Ok((dc, incoming))) = result {
+            return Ok(Self {
+                pc,
+                dc,
+                incoming,
+                remote: *target.address.ip(),
+                outgoing: Some(target.name),
+            });
+        }
+        pc.close().await?;
+        anyhow::bail!("connection failed")
+    }
+
+    async fn join(
+        pc: &RTCPeerConnection,
+        target: &Nearby,
+    ) -> Result<(Arc<RTCDataChannel>, mpsc::Receiver<DataChannelMessage>)> {
+        let client = direct::client()?;
+        let base = format!("http://{}", target.address);
+        let r = client
+            .get(format!("{base}/portal/invite/{}", target.instance))
+            .header("x-portal", "2")
+            .send()
+            .await?;
+        ensure!(r.status() == 200 && r.content_length().is_some_and(|n| n <= 1024));
+        let text = r.text().await?;
+        let fields = text.split('~').collect::<Vec<_>>();
+        let ["1", host, udp, user, pwd, fp, port, key] = fields.as_slice() else {
+            anyhow::bail!("invite")
+        };
+        let udp = udp.parse::<u16>()?;
+        ensure!(
+            udp > 0
+                && host.parse::<Ipv4Addr>()? == *target.address.ip()
+                && port.parse::<u16>()? == target.address.port()
+        );
+        ensure!(key.len() == 32 && key.bytes().all(|b| b.is_ascii_hexdigit()));
+        let auth = answer(&format!("{user}~{pwd}~{fp}~active"))?;
+        let offer = RTCSessionDescription::offer(format!(
+            "{}a=candidate:1 1 udp 2130706431 {host} {udp} typ host\r\n",
+            auth.sdp.replace("a=setup:active", "a=setup:actpass")
+        ))?;
+        let (send, mut recv) = mpsc::channel(1);
+        pc.on_data_channel(Box::new(move |dc| {
+            let send = send.clone();
+            Box::pin(async move {
+                if dc.label() != "portal-v1" || dc.protocol() != "portal-http-v1" {
+                    return;
+                }
+                let (tx, rx) = mpsc::channel(64);
+                dc.on_message(Box::new(move |msg| {
+                    let tx = tx.clone();
+                    Box::pin(async move {
+                        let _ = tx.send(msg).await;
+                    })
+                }));
+                let _ = send.try_send((dc, rx));
+            })
+        }));
+        pc.set_remote_description(offer).await?;
+        let ans = pc.create_answer(None).await?;
+        let s = &ans.sdp;
+        let reply = format!(
+            "{}~{}~{}~{}",
+            field(s, "a=ice-ufrag:")?,
+            field(s, "a=ice-pwd:")?,
+            field(s, "a=fingerprint:sha-256 ")?.replace(':', ""),
+            field(s, "a=setup:")?
+        );
+        pc.set_local_description(ans).await?;
+        let r = client
+            .get(format!("{base}/portal/answer/{key}/{reply}"))
+            .send()
+            .await?;
+        ensure!(r.status() == 204);
+        recv.recv().await.context("missing channel")
+    }
+}
+
+#[cfg(feature = "desktop")]
+struct Native {
+    tx: mpsc::Sender<direct::Request>,
+    requests: mpsc::Receiver<direct::Request>,
+    pending: Option<direct::Request>,
+    incoming: Vec<Value>,
+    count: usize,
+    active: bool,
+    ping: Instant,
+}
+
+#[cfg(feature = "desktop")]
+impl Native {
+    async fn new(d: &Station, id: &str, dc: &RTCDataChannel, target: Option<&str>) -> Result<Self> {
+        let (tx, requests) = mpsc::channel(1);
+        if let Some(name) = target {
+            d.attach(id, name, true, tx.clone())?;
+            control(dc, json!({"op":"desktop","name":d.hostname()})).await?;
+        }
+        Ok(Self {
+            tx,
+            requests,
+            pending: None,
+            incoming: vec![],
+            count: 0,
+            active: target.is_some(),
+            ping: Instant::now(),
+        })
+    }
+    async fn tick(&mut self, dc: &RTCDataChannel) -> Result<()> {
+        if !self.active {
+            return Ok(());
+        }
+        if self.ping.elapsed() >= Duration::from_secs(5) {
+            control(dc, json!({"op":"ping"})).await?;
+            self.ping = Instant::now();
+        }
+        if self.pending.as_ref().is_some_and(|p| p.result.is_closed()) {
+            self.pending = None
+        }
+        if self.pending.is_none()
+            && let Ok(request) = self.requests.try_recv()
+        {
+            control(dc, json!({"op":"download","id":request.file})).await?;
+            self.pending = Some(request);
+        }
+        Ok(())
+    }
+    fn receive(&mut self, d: &Station, id: &str, peer: Ipv4Addr, msg: &Value) -> Result<()> {
+        if msg["op"] == "desktop" && !self.active && !d.0.send_only {
+            d.attach(
+                id,
+                msg["name"].as_str().context("name")?,
+                false,
+                self.tx.clone(),
+            )?;
+            self.active = true;
+        }
+        if !self.active {
+            return Ok(());
+        }
+        let mut st = d.lock();
+        let s = st
+            .session
+            .as_mut()
+            .filter(|s| s.id == id)
+            .context("ended")?;
+        let link = s.desktop.as_mut().context("desktop")?;
+        match msg["op"].as_str().unwrap_or_default() {
+            "state" if link.outgoing && !s.ready => {
+                let code = msg["code"].as_str().context("code")?;
+                ensure!(code.len() == 4 && code.bytes().all(|b| b.is_ascii_digit()));
+                s.code = code.into();
+                if msg["phase"] == "ready" {
+                    s.ready = true;
+                    s.activity = Instant::now();
+                }
+            }
+            "list" if s.ready => {
+                self.count = msg["count"].as_u64().context("count")? as usize;
+                ensure!(self.count <= 500);
+                self.incoming.clear();
+                if self.count == 0 {
+                    link.remote.clear();
+                }
+            }
+            "items" if s.ready => {
+                for item in msg["items"].as_array().context("items")? {
+                    let key = item["id"].as_str().context("key")?;
+                    ensure!(
+                        key.len() == 64
+                            && key.bytes().all(|v| v.is_ascii_hexdigit())
+                            && self.incoming.len() < self.count
+                    );
+                    let name = files::safe(item["name"].as_str().context("name")?);
+                    let size = item["size"].as_u64().context("size")?;
+                    self.incoming
+                        .push(json!({"id":key,"name":name,"size":size,"source":"remote"}));
+                }
+                if self.incoming.len() == self.count {
+                    link.remote = std::mem::take(&mut self.incoming);
+                    self.count = 0;
+                }
+            }
+            "downloadUrl" if s.ready => {
+                if let Some(request) = self.pending.take()
+                    && msg["id"] == request.file
+                {
+                    let _ = request.result.send(direct::grant(msg, peer)?);
+                }
+            }
+            "downloadError" => self.pending = None,
+            "upload" => anyhow::bail!("unexpected upload"),
+            _ => {}
+        }
+        Ok(())
     }
 }

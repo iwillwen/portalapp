@@ -17,7 +17,7 @@
 
 ## 使用桌面端
 
-- macOS 和 Windows 使用 Rust 与 GPUI Kit。启动后显示本机名称、动态二维码和通过 mDNS 发现的其他 Portal 电脑。发现列表仅用于查看设备，文件仍需要单独配对。
+- macOS 和 Windows 使用 Rust 与 GPUI Kit。启动后显示本机名称、动态二维码和通过 mDNS 发现的其他 Portal 电脑。双方使用 0.5.2 或更新版本时，「附近的 Portal」只显示设备名。点击名称直接发起连接，无需浏览器或扫码。核对两端的四位配对码后，在收到请求的设备上允许连接。双方都能添加、撤回自己的文件，或将对方的文件另存到本地。
 - 手机用系统相机扫码并核对配对码。手机上传走 WebRTC，下载走桌面端的 HTTP 附件。单文件支持 Range 并发读取，批量下载返回流式 ZIP。实际并发数由下载器决定。
 - 关闭窗口后，应用在托盘运行。点击托盘图标可重新打开窗口。结束会话会撤销下载地址并清理会话临时文件，原文件和用户主动保存的副本保留。
 - 首次启动使用系统 hostname，配置方式见[部署说明](deploy/direct.md)。微信中请按页面引导使用默认浏览器打开。
@@ -79,7 +79,7 @@ npx wrangler pages deploy build/cloudflare-pages --project-name portalapp --bran
 
 ## 桌面版与语言
 
-[独立下载页](https://portalapp.pages.dev/download) 提供 Apple Silicon DMG、Windows x64 安装程序和 SHA-256 校验值。桌面窗口底部的语言按钮可循环切换，重启后托盘菜单跟随所选语言。网页在页脚选择语言，连接期间隐藏选择器。语言顺序为 English、简体中文、繁體中文、日本語、한국어、Deutsch、Français、Русский。ui/locales.json 以简中原文为键，其余七种译文按上述顺序排列。
+[独立下载页](https://portalapp.pages.dev/download) 提供 Apple Silicon DMG、Windows x64 安装程序和 SHA-256 校验值。点击桌面窗口底部的语言按钮，从下拉菜单中选择语言，托盘菜单也会同步更新。网页在页脚选择语言，连接期间隐藏选择器。语言顺序为 English、简体中文、繁體中文、日本語、한국어、Deutsch、Français、Русский。ui/locales.json 以简中原文为键，其余七种译文按上述顺序排列。
 
 安装包在 dist 中生成，不提交到 Git。干净工作区执行 npm run build:pages 时会下载缺失的发布文件，按 deploy/cloudflare/release.json 校验后再打包。发布新版本前同步更新文件名、版本号、校验值和公证状态。
 

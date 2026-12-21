@@ -5,7 +5,13 @@ mod identity;
 mod tray;
 use anyhow::Result;
 use gpui_kit::{
-    component::{Icon, IconName, Theme, ThemeMode, button::*, h_flex, v_flex},
+    component::{
+        Icon, IconName, Theme, ThemeMode,
+        button::*,
+        h_flex,
+        menu::{DropdownMenu as _, PopupMenuItem},
+        v_flex,
+    },
     prelude::FluentBuilder,
     *,
 };
@@ -23,7 +29,7 @@ struct Desk {
     status: &'static str,
     note: String,
     invite: Option<String>,
-    nearby: Vec<String>,
+    nearby: Vec<portal::station::Nearby>,
     qr: Option<Arc<QrCode>>,
     transfer: Arc<Image>,
     logo: Arc<Image>,
@@ -222,7 +228,7 @@ impl Desk {
                                     .child(div().size(px(8.)).rounded_full().bg(rgb(0xff831f)))
                                     .child(caption(format!(
                                         "{}  ·  {}",
-                                        tr("附近的电脑"),
+                                        tr("附近的 Portal"),
                                         self.nearby.len()
                                     ))),
                             )
@@ -235,11 +241,28 @@ impl Desk {
                                     .when(self.nearby.is_empty(), |d| {
                                         d.child(caption(tr("正在查找局域网中的 Portal…")))
                                     })
-                                    .children(
-                                        self.nearby
-                                            .iter()
-                                            .map(|n| div().text_sm().truncate().child(n.clone())),
-                                    ),
+                                    .children(self.nearby.iter().cloned().enumerate().map(
+                                        |(i, peer)| {
+                                            div()
+                                                .id(("portal", i))
+                                                .role(Role::Button)
+                                                .aria_label(peer.name.clone())
+                                                .text_sm()
+                                                .truncate()
+                                                .text_color(rgb(0x0075bb))
+                                                .cursor_pointer()
+                                                .hover(|row| row.underline().bg(rgb(0xe4f5fc)))
+                                                .child(peer.name.clone())
+                                                .on_click(cx.listener(move |this, _, _, cx| {
+                                                    this.note =
+                                                        match this.station.connect_nearby(&peer) {
+                                                            Ok(()) => String::new(),
+                                                            Err(_) => tr("无法连接，请重试").into(),
+                                                        };
+                                                    cx.notify();
+                                                }))
+                                        },
+                                    )),
                             ),
                     ),
             )
@@ -291,19 +314,23 @@ impl Desk {
         let station = self.station.clone();
         let accept = station.clone();
         let key = id.clone();
+        let outgoing = self.snapshot["outgoing"] == true;
+        let peer = self.snapshot["peer"].as_str();
         let buttons = h_flex()
             .gap_3()
             .child(
                 Button::new("reject")
-                    .label(tr("拒绝"))
+                    .label(tr(if outgoing { "取消请求" } else { "拒绝" }))
                     .on_click(move |_, _, _| station.end(&id)),
             )
-            .child(
-                Button::new("accept")
-                    .primary()
-                    .label(tr("允许连接"))
-                    .on_click(move |_, _, _| accept.approve(&key)),
-            );
+            .when(!outgoing, |row| {
+                row.child(
+                    Button::new("accept")
+                        .primary()
+                        .label(tr("允许连接"))
+                        .on_click(move |_, _, _| accept.approve(&key)),
+                )
+            });
         v_flex()
             .flex_1()
             .items_center()
@@ -311,8 +338,29 @@ impl Desk {
             .gap_5()
             .bg(rgb(0xffffff))
             .rounded_2xl()
-            .child(title(tr("手机请求连接")))
-            .child(caption(tr("请核对两端配对码，一致后再允许连接")))
+            .child(
+                title(peer.map_or_else(
+                    || tr("手机请求连接").to_owned(),
+                    |name| {
+                        format!(
+                            "{} · {}",
+                            tr(if outgoing {
+                                "等待对方确认"
+                            } else {
+                                "连接"
+                            }),
+                            name
+                        )
+                    },
+                ))
+                .max_w(px(680.))
+                .truncate(),
+            )
+            .child(caption(tr(if outgoing {
+                "请确认另一台设备显示相同的配对码。"
+            } else {
+                "请核对两端配对码，一致后再允许连接"
+            })))
             .child(
                 div()
                     .text_size(px(46.))
@@ -383,11 +431,12 @@ impl Desk {
                             .font_weight(FontWeight::SEMIBOLD)
                             .child(tr("拖入文件或点击「添加文件」")),
                     )
-                    .child(caption(tr("手机和电脑添加的文件都会出现在这里"))),
+                    .child(caption(tr("双方添加的文件都会出现在这里"))),
             );
         }
         for (n, item) in files.iter().enumerate().rev() {
-            let from_phone = item["source"] == "phone";
+            let remote = item["source"] == "remote";
+            let from_phone = item["source"] == "phone" || remote;
             let sid = id.clone();
             let file = item["id"].as_str().unwrap().to_owned();
             let name = item["name"].as_str().unwrap().to_owned();
@@ -421,7 +470,15 @@ impl Desk {
                             if let Ok(Ok(Some(path))) = prompt.await {
                                 let result = cx
                                     .background_executor()
-                                    .spawn(async move { d.save(&sid, &file, &path) })
+                                    .spawn(async move {
+                                        if remote {
+                                            d.save_remote(&sid, &file, path)
+                                                .await
+                                                .map_err(|_| anyhow::anyhow!("下载失败，请重试"))
+                                        } else {
+                                            d.save(&sid, &file, &path)
+                                        }
+                                    })
                                     .await;
                                 let _ = view.update_in(cx, |this, _, cx| {
                                     this.note = match result {
@@ -462,7 +519,11 @@ impl Desk {
                             .child(Icon::new(IconName::File)),
                     )
                     .child(div().flex_1().min_w_0().truncate().child(name))
-                    .child(caption(if from_phone {
+                    .child(caption(if remote {
+                        tr("对方")
+                    } else if self.snapshot["peer"].is_string() {
+                        tr("本机")
+                    } else if from_phone {
                         tr("手机")
                     } else {
                         tr("电脑")
@@ -534,6 +595,16 @@ impl Render for Desk {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let id = self.snapshot["id"].as_str().unwrap_or("").to_owned();
         let content = match self.snapshot["phase"].as_str() {
+            Some("dialing") => v_flex()
+                .flex_1()
+                .justify_center()
+                .items_center()
+                .child(title(format!(
+                    "{} · {}",
+                    tr("正在连接"),
+                    self.snapshot["peer"].as_str().unwrap_or_default()
+                )))
+                .into_any_element(),
             Some("pending") => self.pending(id),
             Some("ready") => self.ready(id, cx),
             _ => self.idle(cx),
@@ -584,18 +655,43 @@ impl Render for Desk {
                             .truncate()
                             .text_sm()
                             .text_color(rgb(0x00588e))
-                            .child(self.note.clone()),
+                            .child(if self.note.is_empty() {
+                                tr(self.snapshot["dialError"].as_str().unwrap_or("")).to_owned()
+                            } else {
+                                self.note.clone()
+                            }),
                     )
                     .child(
                         Button::new("language")
-                            .ghost()
+                            .outline()
+                            .icon(Icon::new(gpui_kit::assets::IconName::Globe))
                             .label(language::NAMES[language::current()])
-                            .on_click(cx.listener(|this, _, window, cx| {
-                                language::next();
-                                this.note.clear();
-                                window.set_window_title(tr("Portal · 文件互传"));
-                                cx.notify()
-                            })),
+                            .dropdown_caret(true)
+                            .dropdown_menu_with_anchor(Anchor::BottomRight, {
+                                let desk = cx.weak_entity();
+                                move |mut menu, _, _| {
+                                    for (index, name) in language::NAMES.iter().copied().enumerate()
+                                    {
+                                        let desk = desk.clone();
+                                        menu = menu.item(
+                                            PopupMenuItem::new(name)
+                                                .checked(index == language::current())
+                                                .on_click(move |_, window, cx| {
+                                                    let _ = desk.update(cx, |this, cx| {
+                                                        language::select(index);
+                                                        tray::refresh_language(cx);
+                                                        this.note.clear();
+                                                        window.set_window_title(tr(
+                                                            "Portal · 文件互传",
+                                                        ));
+                                                        cx.notify();
+                                                    });
+                                                }),
+                                        );
+                                    }
+                                    menu.min_w(px(174.))
+                                }
+                            }),
                     )
                     .child(
                         Button::new("quit")

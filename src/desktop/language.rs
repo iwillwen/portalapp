@@ -7,7 +7,16 @@ use std::{
 };
 
 const CODES: [&str; 8] = ["en", "zh-CN", "zh-TW", "ja", "ko", "de", "fr", "ru"];
-pub const NAMES: [&str; 8] = ["EN", "简中", "繁中", "日本語", "한국어", "DE", "FR", "RU"];
+pub const NAMES: [&str; 8] = [
+    "English",
+    "简体中文",
+    "繁體中文",
+    "日本語",
+    "한국어",
+    "Deutsch",
+    "Français",
+    "Русский",
+];
 type Catalog = HashMap<&'static str, [&'static str; 7]>;
 static TEXT: LazyLock<Catalog> =
     LazyLock::new(|| serde_json::from_str(include_str!("../../ui/locales.json")).unwrap());
@@ -40,8 +49,7 @@ static CURRENT: LazyLock<AtomicUsize> = LazyLock::new(|| {
 pub fn current() -> usize {
     CURRENT.load(Ordering::Relaxed)
 }
-pub fn next() {
-    let new = (current() + 1) % CODES.len();
+pub fn select(new: usize) {
     CURRENT.store(new, Ordering::Relaxed);
     if let Some(p) = path() {
         let _ = std::fs::write(p, CODES[new]);

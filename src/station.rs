@@ -12,6 +12,8 @@ use std::{
     time::{Duration, Instant, SystemTime},
 };
 #[cfg(feature = "desktop")]
+mod direct;
+#[cfg(feature = "desktop")]
 mod discovery;
 mod files;
 mod lan;
@@ -23,6 +25,12 @@ pub struct Config {
 }
 #[derive(Clone)]
 pub struct Station(Arc<Inner>);
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Nearby {
+    pub name: String,
+    address: std::net::SocketAddrV4,
+    instance: String,
+}
 struct Inner {
     cfg: Config,
     send_only: bool,
@@ -30,7 +38,13 @@ struct Inner {
     state: Mutex<DeskState>,
     online: AtomicU8,
     invite: Mutex<Option<String>>,
-    nearby: Mutex<Vec<String>>,
+    nearby: Mutex<Vec<Nearby>>,
+    #[cfg(feature = "desktop")]
+    dial: Mutex<Option<tokio::sync::mpsc::Sender<Nearby>>>,
+    #[cfg(feature = "desktop")]
+    dialing: Mutex<Option<String>>,
+    #[cfg(feature = "desktop")]
+    dial_error: Mutex<Option<String>>,
     wake: tokio::sync::Notify,
 }
 #[derive(Default)]
@@ -63,6 +77,8 @@ struct Progress {
     bytes: u64,
 }
 struct Session {
+    #[cfg(feature = "desktop")]
+    desktop: Option<direct::Link>,
     id: String,
     code: String,
     created: Instant,
@@ -136,6 +152,12 @@ impl Station {
             online: 0.into(),
             invite: Default::default(),
             nearby: Default::default(),
+            #[cfg(feature = "desktop")]
+            dial: Default::default(),
+            #[cfg(feature = "desktop")]
+            dialing: Default::default(),
+            #[cfg(feature = "desktop")]
+            dial_error: Default::default(),
             wake: Default::default(),
         })))
     }
@@ -145,7 +167,7 @@ impl Station {
     pub fn invite_url(&self) -> Option<String> {
         self.0.invite.lock().unwrap().clone()
     }
-    pub fn nearby(&self) -> Vec<String> {
+    pub fn nearby(&self) -> Vec<Nearby> {
         self.0.nearby.lock().unwrap().clone()
     }
     pub fn status(&self) -> &'static str {
@@ -164,11 +186,30 @@ impl Station {
         st
     }
     pub fn view(&self) -> Value {
-        self.lock()
-            .session
-            .as_ref()
-            .map(Session::view)
-            .unwrap_or_else(|| json!({"phase":"idle"}))
+        let lock = self.lock();
+        if let Some(session) = lock.session.as_ref() {
+            #[cfg(feature = "desktop")]
+            if let Some(link) = &session.desktop {
+                let mut view = session.view();
+                view["peer"] = json!(link.name);
+                view["outgoing"] = json!(link.outgoing);
+                view["files"]
+                    .as_array_mut()
+                    .unwrap()
+                    .extend(link.remote.iter().cloned());
+                return view;
+            }
+            return session.view();
+        }
+        #[cfg(feature = "desktop")]
+        {
+            if let Some(name) = self.0.dialing.lock().unwrap().as_ref() {
+                return json!({"phase":"dialing","peer":name});
+            }
+            return json!({"phase":"idle","dialError":*self.0.dial_error.lock().unwrap()});
+        }
+        #[cfg(not(feature = "desktop"))]
+        json!({"phase":"idle"})
     }
     fn begin(&self) -> Result<String> {
         let mut st = self.lock();
@@ -179,6 +220,8 @@ impl Station {
         let now = Instant::now();
         st.last_request = Some(now);
         let session = Session {
+            #[cfg(feature = "desktop")]
+            desktop: None,
             id: random_id(),
             code: rand::random_range(1000..=9999).to_string(),
             created: now,
