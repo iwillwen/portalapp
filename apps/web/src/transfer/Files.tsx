@@ -17,7 +17,7 @@ export type SharedFile = {
 }
 type Snapshot = {
   files: SharedFile[]
-  download: (id: string) => void
+  download: (id: string, folder?: boolean) => void
   native: boolean
   upload?: Progress
   position?: string
@@ -89,6 +89,11 @@ export function Files() {
               {tr('下载')}
             </button>
             <span className="meter" hidden />
+            {typeof window.showDirectoryPicker === 'function' && /Android|XLook|Harmony|OHOS|ArkWeb/i.test(navigator.userAgent) && (
+              <button className="text" data-folder={file.id} hidden onClick={() => download(file.id, true)}>
+                {tr('存到文件夹')}
+              </button>
+            )}
           </>
         ) : (
           file.sending && (

@@ -12,6 +12,7 @@ const url=process.argv[2]||'http://127.0.0.1:18831/'
     const harmony=!!process.env.QD_HARMONY
     const xlook=process.env.QD_HARMONY==='xlook'
     const harmonyUA={
+      generic:'Mozilla/5.0 (Phone; OpenHarmony 5.0) AppleWebKit/537.36 Chrome/132.0 Mobile Safari/537.36',
       ark:'Mozilla/5.0 (Linux; Android 12) AppleWebKit/537.36 Chrome/132.0 ArkWeb/4.1 Mobile Safari/537.36',
       xlook:'Mozilla/5.0 (Phone; OpenHarmony 5.0) AppleWebKit/537.36 XLook/3.0 Mobile Safari/537.36',
     }[process.env.QD_HARMONY]
@@ -33,6 +34,20 @@ const url=process.argv[2]||'http://127.0.0.1:18831/'
       }})
       Object.defineProperty(navigator,'clipboard',{value:{writeText:v=>window.log=v}})
     },{harmony,sharing,android})
+    if(process.env.QD_FOLDER)await b.addInitScript(name=>{
+      let cancel=true
+      window.showDirectoryPicker=async({mode})=>{
+        if(mode!=='readwrite')throw Error()
+        if(cancel){cancel=false;throw new DOMException('cancel','AbortError')}
+        const root=await navigator.storage.getDirectory()
+        const dir=window.testFolder=await root.getDirectoryHandle('test-output',{create:true})
+        const existing=await dir.getFileHandle(name,{create:true})
+        const writer=await existing.createWritable()
+        await writer.write('original')
+        await writer.close()
+        return dir
+      }
+    },name)
     if(chrome)await b.addInitScript(()=>{
       window.showSaveFilePicker=async({suggestedName})=>{
         const root=await navigator.storage.getDirectory()
@@ -71,6 +86,9 @@ const url=process.argv[2]||'http://127.0.0.1:18831/'
       for(let i=0;i<100 && await b.evaluate(async()=>(await window.picked.getFile()).size)!==size;i++)await new Promise(r=>setTimeout(r,100))
       assert.equal(await b.evaluate(async()=>(await window.picked.getFile()).size),size)
       assert.equal(await b.evaluate(()=>window.picked.name),name)
+      await b.locator('#hostname').click({clickCount:5})
+      const pickerLog=await b.evaluate(()=>window.log)
+      assert.ok(pickerLog.includes('picker name=match')&&!pickerLog.includes(name))
       console.log('PASS Android Chrome picker',size)
       return
     }
@@ -83,11 +101,31 @@ const url=process.argv[2]||'http://127.0.0.1:18831/'
       console.log('PASS RTC to simulated system share',size)
       return
     }
+    if(process.env.QD_FOLDER){
+      await b.click('[data-folder]')
+      await b.click('[data-folder]')
+      await b.waitForSelector('#toast:has-text("文件已保存")')
+      assert.ok(await b.evaluate(async({name,size})=>{
+        const read=async n=>(await window.testFolder.getFileHandle(n)).getFile()
+        if(await (await read(name)).text()!=='original')return false
+        const copy=await read('报告 2026 (1) (1).zip')
+        if(copy.size!==size)return false
+        for(let pos=0;pos<size;pos+=1048576){
+          const data=new Uint8Array(await copy.slice(pos,pos+1048576).arrayBuffer())
+          if(!data.every((v,i)=>v===i%251))return false
+        }
+        return true
+      },{name,size}))
+      console.log('PASS folder cancellation, duplicate name and bytes',size)
+      return
+    }
     if(xlook && fallback){
       await b.click('#folder button')
       await b.waitForSelector('#toast:has-text("华为浏览器")')
-      assert.equal(await b.locator('#folder button').innerText(),'保存')
+      assert.equal(await b.locator('#folder button[data-file]').innerText(),'保存')
       assert.equal(await b.locator('a[href^="blob:"]').count(),0)
+      await b.locator('#hostname').click({clickCount:5})
+      assert.ok((await b.evaluate(()=>window.log)).includes('attachment sw=uncontrolled'))
       console.log('PASS XLook retains file without worker')
       return
     }
@@ -104,7 +142,7 @@ const url=process.argv[2]||'http://127.0.0.1:18831/'
     if(xlook){
       assert.ok(item.url().includes('/_download/'))
       assert.equal(await b.locator('a[href^="blob:"]').count(),0)
-      assert.equal(await b.locator('#folder button').innerText(),'保存')
+      assert.equal(await b.locator('#folder button[data-file]').innerText(),'保存')
     }else if(android||harmony){
       const metadata=await b.evaluate(async()=>{
         const a=document.querySelector('a[download][href^="blob:"]')
@@ -123,6 +161,12 @@ const url=process.argv[2]||'http://127.0.0.1:18831/'
     assert.equal(n,size)
     await b.locator('#hostname').click({clickCount:5})
     const log=await b.evaluate(()=>window.log)
+    assert.ok(log.includes('save-env ua=')&&log.includes('save-api anchor=true')&&log.includes('save-policy picker=false'))
+    assert.ok(log.includes('snapshot nameMatch=true')&&log.includes('save tap active='))
+    assert.ok(!log.includes(name)&&!log.includes(item.url())&&!log.includes('Mozilla/5.0'))
+    if(process.env.QD_HARMONY==='generic')assert.ok(log.includes('harmony=true xlook=false')&&!log.includes('XLook'))
+    if(xlook||android&&!fallback)assert.ok(log.includes('attachment registered')&&log.includes('attachment response started'))
+    if(!xlook)assert.ok(log.includes('anchor blob nameMatch=true click=dispatched'))
     if(android)assert.ok(log.includes('Android skip save picker')&&!log.includes('opening save picker')&&log.includes('rx name=present'))
     if(xlook)assert.ok(log.includes('XLook attachment requested')&&!log.includes('opening save picker'))
     else if(harmony)assert.ok(item.url().startsWith('blob:')&&log.includes('HarmonyOS anchor download requested')&&log.includes('HarmonyOS skip save picker')&&!log.includes('opening save picker'))

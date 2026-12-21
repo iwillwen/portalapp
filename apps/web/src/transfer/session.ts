@@ -173,6 +173,12 @@ export function buttons() {
     !!peerFolder
   showMeter($('progress'), current?.id === 'all' ? current : null)
   for (const b of $('folder').querySelectorAll('button')) {
+    if (b.dataset.folder) {
+      const item = savedFile(b.dataset.folder)
+      b.hidden = !item || !!item.share
+      b.disabled = !!item?.busy
+      continue
+    }
     const id = b.dataset.file
     if (!id) continue
     const saved = savedFile(id)
@@ -224,9 +230,10 @@ function nextDownload() {
     if (file && !savedFile(id)) return void webDownload(file)
   }
 }
-function download(id: string) {
+function download(id: string, folder = false) {
   if (!active) return
-  if (savedFile(id)) return shareSaved(id)
+  if (savedFile(id)) return shareSaved(id, folder)
+  if (folder) return
   if (downloadJob) {
     if (downloadJob.web && peerFolder && !usesPicker() && downloadJob.id !== id) {
       if (!queued.delete(id)) queued.add(id)

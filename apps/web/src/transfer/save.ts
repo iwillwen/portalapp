@@ -147,6 +147,26 @@ function harmonyDownload() {
 export function usesPicker() {
   return !!window.showSaveFilePicker && !harmonyDownload() && !androidPickerUnsafe()
 }
+// Report only known markers and capability flags. Never log the raw UA,
+// platform string, filename, object URL or local attachment token.
+function logSaveEnvironment() {
+  const hints = (navigator as Navigator & {
+    userAgentData?: { platform?: string; brands?: { brand: string }[] }
+  }).userAgentData
+  const markers = (value = '') =>
+    value.match(/XLook|HuaweiBrowser|ArkWeb|HarmonyOS|OpenHarmony|OHOS|Android|Linux|Windows|MacIntel|iPhone|iPad|Chromium|Chrome|WebView|\bwv\b|\bVia\b/gi)
+      ?.slice(0, 8).join(',') || 'other'
+  connectionLog.note(
+    'save-env ua=' + markers(navigator.userAgent) + ' platform=' + markers(navigator.platform) +
+    ' hints=' + markers(hints?.platform) + ' brands=' + markers(hints?.brands?.map(b => b.brand).join(' ')),
+  )
+  connectionLog.note(
+    'save-api anchor=' + ('download' in document.createElement('a')) +
+    ' objectURL=' + !!URL.createObjectURL + ' sw=' + !!navigator.serviceWorker +
+    ' controlled=' + !!navigator.serviceWorker?.controller + ' directory=' + ('showDirectoryPicker' in window) +
+    ' locks=' + !!navigator.locks + ' standalone=' + matchMedia('(display-mode: standalone)').matches,
+  )
+}
 function storageError() {
   return new DOMException('Insufficient temporary storage', 'QuotaExceededError')
 }
@@ -214,6 +234,12 @@ export async function openSink(name: string, size: number, parallel = false) {
   const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
     (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
   const picker = usesPicker()
+  try {
+    logSaveEnvironment()
+  } catch {
+    connectionLog.note('save-env unavailable')
+  }
+  connectionLog.note('save-policy picker=' + picker + ' harmony=' + harmony + ' xlook=' + isXLook())
   if (!harmony && androidPickerUnsafe()) connectionLog.note('Android skip save picker')
   connectionLog.note('rx name=' + (/^\(invalid\)(?: \(\d+\))?$/i.test(name) ? 'invalid' : 'present'))
   if (harmony) connectionLog.note('HarmonyOS skip save picker')
@@ -234,6 +260,7 @@ export async function openSink(name: string, size: number, parallel = false) {
   if (picker) {
     connectionLog.note('opening save picker')
     handle = await window.showSaveFilePicker!({ suggestedName: name })
+    connectionLog.note('picker name=' + (handle.name === name ? 'match' : handle.name ? 'changed' : 'empty'))
     writer = await handle.createWritable()
   } else if (ios && !parallel && size <= 4 * 1024 * 1024 && size + retainedBytes <= memoryLimit) {
     // Avoid an OPFS commit and snapshot for small iOS shares.
@@ -332,6 +359,7 @@ export async function openSink(name: string, size: number, parallel = false) {
         retained = file.size
         retainedBytes += retained
       }
+      connectionLog.note('snapshot nameMatch=' + (file.name === name) + ' typed=' + !!file.type)
       connectionLog.note('save=' + (share ? 'share' : 'download'))
       return { name, remove, file, share }
     },
@@ -364,7 +392,11 @@ export function discardSaved() {
 // Acknowledgement means the response started, not that the device saved it.
 async function localAttachment(file: File): Promise<boolean> {
   const worker = navigator.serviceWorker?.controller
-  if (!worker || worker.scriptURL !== new URL('sw.js', baseURL).href) return false
+  if (!worker || worker.scriptURL !== new URL('sw.js', baseURL).href) {
+    connectionLog.note('attachment sw=' + (worker ? 'different' : 'uncontrolled'))
+    return false
+  }
+  connectionLog.note('attachment sw=' + worker.state)
   return new Promise((resolve) => {
     const { port1, port2 } = new MessageChannel()
     const frame = document.createElement('iframe')
@@ -377,26 +409,78 @@ async function localAttachment(file: File): Promise<boolean> {
       else frame.remove()
       resolve(started)
     }
-    const timer = setTimeout(() => finish(false), 2500)
+    const timer = setTimeout(() => {
+      connectionLog.note('attachment timeout=' + (frame.isConnected ? 'fetch' : 'registration'))
+      finish(false)
+    }, 2500)
     port1.onmessage = ({ data }) => {
-      if (data === 'started') return finish(true)
+      if (data === 'started') {
+        connectionLog.note('attachment response started')
+        return finish(true)
+      }
       if (typeof data !== 'string' || !data.startsWith(new URL('_download/', baseURL).href)) return finish(false)
+      connectionLog.note('attachment registered')
       frame.src = data
       document.body.append(frame)
     }
     try {
       worker.postMessage({ type: 'portal-export', file }, [port2])
-    } catch {
+    } catch (e) {
+      connectionLog.error('attachment message', e)
       finish(false)
     }
   })
 }
-export async function shareSaved(id: string) {
+// A directory grant lets us choose the name without passing through the
+// browser download manager. Never open an existing file for writing.
+async function saveInFolder(result: ExportFile) {
+  connectionLog.note('directory opening')
+  const dir = await window.showDirectoryPicker!({ mode: 'readwrite' })
+  connectionLog.note('directory selected')
+  const { name, file } = result
+  const dot = name.lastIndexOf('.')
+  const stem = dot > 0 ? name.slice(0, dot) : name
+  const ext = name.slice(stem.length)
+  const write = async () => {
+    for (let i = 0; i < 1000; i++) {
+      const candidate = i ? stem + ' (' + i + ')' + ext : name
+      try {
+        await dir.getFileHandle(candidate)
+        continue
+      } catch (e) {
+        if (e instanceof DOMException && e.name === 'TypeMismatchError') continue
+        if (!(e instanceof DOMException && e.name === 'NotFoundError')) throw e
+      }
+      const target = await dir.getFileHandle(candidate, { create: true })
+      if (target.name !== candidate || (await target.getFile()).size !== 0) throw Error()
+      await file.stream().pipeTo(await target.createWritable())
+      if ((await target.getFile()).size !== file.size) throw Error()
+      connectionLog.note('directory saved renamed=' + !!i)
+      return
+    }
+    throw Error()
+  }
+  if (navigator.locks?.request) await navigator.locks.request('portal-folder-export', write)
+  else await write()
+}
+export async function shareSaved(id: string, folder = false) {
   const result = saved.get(id)
   if (!result || result.busy) return
   result.busy = true
   buttons()
   try {
+    connectionLog.note('save tap active=' + (navigator.userActivation?.isActive ?? 'unknown') +
+      ' share=' + !!result.share + ' retry=' + !!result.retryBlob)
+    if (folder) {
+      await saveInFolder(result)
+      if (saved.get(id) === result) {
+        saved.delete(id)
+        void result.remove()
+        buttons()
+      }
+      toast(tr('文件已保存'))
+      return
+    }
     if (!result.share) {
       // Android WebViews may resolve the Blob and inspect the anchor asynchronously.
       // Preserve the file metadata without reading the OPFS snapshot into RAM.
@@ -420,7 +504,7 @@ export async function shareSaved(id: string) {
         connectionLog.note('XLook attachment requested')
         const requested = result.lastRequest = Date.now()
         setTimeout(() => {
-          if (saved.get(id) !== result || result.lastRequest !== requested) return
+          if (saved.get(id) !== result || result.busy || result.lastRequest !== requested) return
           saved.delete(id)
           buttons()
           void result.remove()
@@ -433,7 +517,7 @@ export async function shareSaved(id: string) {
         // Keep a direct Blob retry available without receiving the file again.
         result.retryBlob = true
         setTimeout(() => {
-          if (saved.get(id) !== result) return
+          if (saved.get(id) !== result || result.busy) return
           saved.delete(id)
           buttons()
           void result.remove()
@@ -448,7 +532,11 @@ export async function shareSaved(id: string) {
       if (named) link.textContent = result.name
       try {
         document.body.append(link)
+        let click: MouseEvent | undefined
+        link.addEventListener('click', event => { click = event }, { once: true })
         link.click()
+        connectionLog.note('anchor blob nameMatch=' + (link.download === result.name) +
+          ' click=' + (click ? (click.defaultPrevented ? 'cancelled' : 'dispatched') : 'missing'))
         connectionLog.note(harmony ? 'HarmonyOS anchor download requested' : 'browser download requested')
         // Keep the backing file alive while the download manager reads it.
         if (saved.get(id) === result) saved.delete(id)
@@ -464,12 +552,18 @@ export async function shareSaved(id: string) {
       return
     }
     await result.share()
+    connectionLog.note('share resolved')
     if (saved.get(id) === result) {
       saved.delete(id)
       void result.remove()
       buttons()
     }
   } catch (e) {
+    if (folder) {
+      connectionLog.error('directory save', e)
+      if (!(e instanceof Error && e.name === 'AbortError')) toast(tr('浏览器无法启动下载，请重试或改用华为浏览器接收。'))
+      return
+    }
     connectionLog.error(result.share ? 'share' : 'download', e)
     if (result.share && !(e instanceof Error && e.name === 'AbortError')) {
       result.share = null
