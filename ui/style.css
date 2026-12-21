@@ -10,7 +10,14 @@ body{margin:auto;min-height:100vh;min-height:100dvh;display:flex;flex-direction:
 header,footer,.row,.actions,.brand,.hostname,.status,.file,button,[data-icon]{display:flex;align-items:center;gap:9px}
 header{height:84px;flex-shrink:0}
 .brand{font:650 19px/1.1 "Avenir Next","Segoe UI",sans-serif;letter-spacing:-.6px;margin-right:auto;gap:14px;white-space:nowrap}
-.logo{width:136px;height:32px;background:url("./mark.svg") no-repeat center/contain}
+.logo{width:136px;height:32px;background:url("./mark.svg") no-repeat center/contain;color:var(--ink)}
+/* The rings occupy the left quarter. Only the lettering follows the text color. */
+@supports (mask-image:url("./mark.svg")) or (-webkit-mask-image:url("./mark.svg")){
+  .logo{position:relative;background:none}
+  .logo:before,.logo:after{content:"";position:absolute;inset:0}
+  .logo:before{background:url("./mark.svg") no-repeat center/contain;clip-path:inset(0 74% 0 0)}
+  .logo:after{background:currentColor;clip-path:inset(0 0 0 26%);-webkit-mask:url("./mark.svg") no-repeat center/contain;mask:url("./mark.svg") no-repeat center/contain}
+}
 .glyph{display:inline-flex;flex:none}
 svg{width:19px;height:19px}
 .status{font-weight:500;font-size:13px;color:#505055;margin-right:6px}
@@ -161,10 +168,10 @@ dialog button{width:100%}
 #submit{min-width:100px}
 #error:not(:empty){color:#ac3900;text-align:center;padding:0 16px 24px}
 #filename{flex:1;min-width:96px}
-.meter{display:grid;justify-items:end;width:85px;max-width:38%;color:var(--primary);font-variant-numeric:tabular-nums}
-.meter progress{margin:2px 0 0;height:8px}
-#folder .meter{width:auto;min-width:min(76px,32%);text-align:right}
-#folder .meter small{line-height:1.35}
+.meter{display:grid;grid-template-columns:minmax(0,1fr);justify-items:end;flex:none;width:132px;max-width:50%;min-width:0;color:var(--primary);font-variant-numeric:tabular-nums}
+.meter progress{width:100%;min-width:0;margin:2px 0 0;height:8px}
+.meter small{white-space:nowrap;text-align:right;line-height:1.35}
+@media(max-width:350px){#folder .file .meter small{font-size:11px}}
 #folder .file button{max-width:48%;white-space:normal;overflow-wrap:anywhere}
 .portal footer{justify-content:center}
 .portal .status:before{background:#ff831f}
@@ -304,4 +311,30 @@ article+article .release{background:#ffab32;color:var(--ink)}
  .agentHero{grid-template-columns:1fr;gap:8px}
  .agentHero svg.diagram{grid-row:1;max-width:255px;justify-self:center}
  .command code{font-size:12px}
+}
+
+@media(prefers-color-scheme:dark){
+  :root{
+    color-scheme:dark;--ink:#f0f6fb;--muted:#acbdcc;--primary:#80caff;--line:#344551;--pale:#183648;
+    --surface:#151e25;background:#10171d
+  }
+  .logo{color:#fff}
+  section,.mobile .center,dialog,#logPanel>div,.language-menu,.language,.back,.platforms article,.more-dots{background:var(--surface)}
+  button:not(.primary):not(.text):not(.steps button){background:var(--surface);border-color:var(--line);color:var(--ink)}
+  .primary{background:#0075bb}
+  .primary:hover{background:#0088ce}
+  .portal .intro,.agentHero,.cover{background:radial-gradient(#355367 1px,transparent 1px) 0 0/17px 17px,#102a39}
+  .wechat-guide{background:linear-gradient(#102a39,#10171d)}
+  .file{border-color:var(--line)}
+  #emptyFolder,#target,.agentHero pre{background:#1a2c37;border-color:var(--line)}
+  #target::placeholder,.agentHero p,.agentHero details,.cover p,.platforms p{color:var(--muted)}
+  #invite{color-scheme:light;background:#fff}
+  #dropHint{background:#102a39f5}
+  .digits span,.version{color:var(--primary)}
+  .digits span:nth-child(n+3){background:#432b17;color:#ffb869}
+  .online{color:#59ddbb}
+  .danger,#error:not(:empty){color:#ff8995}
+  .danger:hover{background:#45232b}
+  .language:hover,.back:hover,.language[data-state=open],.retryActions .homeLink:hover{background:var(--pale)}
+  article+article .release{color:#10202d}
 }
