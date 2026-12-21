@@ -1,5 +1,7 @@
 # Portal CLI
 
+[双向会话与 JavaScript SDK](PORTAL-SDK.md)
+
 [官网指引和「复制给 Agent」](https://portalapp.pages.dev/cli) · [npm](https://www.npmjs.com/package/@getportalapp/cli)
 
 Apple Silicon Mac 和 Windows x64 可使用对应架构的 Node.js 18+ 安装。
@@ -13,6 +15,19 @@ portal-cli send --qr -- "报告.pdf"
 以下示例使用本地构建时的路径。通过 npm 安装后将 `./portal-cli` 换为 `portal-cli`。
 
 将命令行工具运行在与手机互通的局域网电脑上。无需启动桌面程序。macOS 使用 `./portal-cli`，Windows PowerShell 使用 `.\portal-cli.exe`。手机需能打开公网 HTTPS 页面，同时可以访问这台电脑的局域网 IPv4。请允许本地网络访问，并使用可信网络。
+
+## 双向会话（CLI 0.6.0，Node.js 22.12+）
+
+使用本地构建的 npm 包，或先在工作区执行 `npm ci && npm run build:sdk` 并将下文的 portal-cli 替换为 `node packages/cli/portal.cjs`。原生单文件发送器只支持 send。
+
+```sh
+portal-cli start --qr --receive-dir ./inbox -- report.pdf
+portal-cli join ABCD2345 --receive-dir ./received
+```
+
+创建端显示链接、二维码与 ID，加入端也可以用 `join --link-stdin` 粘贴链接，或 `join --qr-image invite.png` 读取 PNG、JPEG。核对四位数字后创建端输入 `allow 0123`，拒绝时输入 `reject`。两端均可输入 `share 路径`、`list`、`download 文件ID`、`cancel`、`revoke 文件ID`、`close`。只会下载明确选择的文件。默认保存到当前工作目录，同名文件自动编号。接收目录需支持硬链接。
+
+`start` 和 `join` 加上 `--json` 即可由 Agent 通过标准输入输出交换 JSON Lines。保持标准输入打开，关闭输入会结束会话。详见 [CLI 包使用说明](packages/cli/README.md)。
 
 ## 手动扫码
 

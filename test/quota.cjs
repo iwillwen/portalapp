@@ -8,7 +8,7 @@ async function run(){
   try{
     const worker=(await import('../build/cloudflare-pages/_worker.js/index.js')).default
     const db=await mf.getD1Database('PAIR_DB')
-    const schema=readFileSync('deploy/cloudflare/schema.sql','utf8').replace(/--.*/g,'')
+    const schema=readFileSync('services/signaling/schema.sql','utf8').replace(/--.*/g,'')
     for(const sql of schema.split(';'))if(sql.trim())await db.prepare(sql).run()
     const owner=hex(),envelope=hex(),ip='192.0.2.1'
     async function send(op,id=hex(),source=ip,path='/pair'){

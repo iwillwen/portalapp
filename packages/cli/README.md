@@ -1,0 +1,33 @@
+# @getportalapp/cli
+
+Share files on the same LAN with Portal from a terminal or local agent. Supports Apple Silicon macOS and x64 Windows. Use Node 22.12+ for sessions. The legacy read-only send command retains Node 18 support.
+
+```sh
+portal-cli start --qr --receive-dir ./inbox -- report.pdf
+portal-cli join ABCD2345 --receive-dir ./inbox
+portal-cli join --qr-image invite.png
+portal-cli join --link-stdin
+```
+
+Use one command on each device. Paste the full invitation as the first line with --link-stdin. For automation use --json and keep stdin open. To create a QR file, add --svg invite.svg to start. The image reader accepts PNG or JPEG. Share invitation links only with the intended person.
+
+The host must compare the four-digit code and enter `allow 0123` or `reject`. After confirmation either side can use `share <path>`, `list`, `download <file-id>`, `cancel`, `revoke <file-id>`, and `close`. Files are downloaded only on request. The receive directory defaults to the current directory. Duplicate names are numbered. Use a local volume with hard-link support.
+
+JSON Lines examples, one per input line:
+
+```json
+{"command":"allow","code":"0123"}
+{"command":"share","path":"report.pdf"}
+{"command":"list"}
+{"command":"download","id":"file-id-from-files-event"}
+{"command":"cancel"}
+{"command":"close"}
+```
+
+Output events include invite, pending, ready, files, progress, saved, sent, error and ended. The invite includes id, url and expiresAt. Never log it publicly. If running on a remote agent, the local network must still be reachable. The CLI uses the Portal SDK for sessions and a bundled Rust binary for the original one-shot workflow.
+
+```sh
+portal-cli send --qr -- report.pdf
+```
+
+For read-only send, enter just the four digits shown on the phone. The --background and --auto-approve options remain specific to send. See [the CLI guide](https://github.com/iwillwen/portalapp/blob/main/CLI.md).

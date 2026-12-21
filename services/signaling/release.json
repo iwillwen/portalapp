@@ -1,0 +1,13 @@
+{
+  "mac": "Portal-0.5.4-mac-arm64.dmg",
+  "win": "Portal-0.5.4-win-x64-setup.exe",
+  "notarized": true,
+  "sha256": {
+    "Portal-0.5.4-win-x64-setup.exe": "d6c0f930c1d282bc8e2f3403167313b073a2047488f8de5406464de169e2705b",
+    "Portal-0.5.4-mac-arm64.dmg": "8a87b08db28fe6944302621d499a150d88a5d90d55b49ecc75965b3f8f362b57",
+    "getportalapp-cli-0.6.0.tgz": "06c9dfc6a1a462f134c467eb268b32ae502983e83499dffc803ce7771c9e2420",
+    "getportalapp-sdk-0.1.0.tgz": "e2c8ce5ef92da2baea20fb1299b91949703d7dd979cab6c9bfdbafd3eeaa38a9"
+  },
+  "cli": "getportalapp-cli-0.6.0.tgz",
+  "sdk": "getportalapp-sdk-0.1.0.tgz"
+}

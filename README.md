@@ -2,6 +2,20 @@
 
 打开 [Portal](https://portalapp.pages.dev/)，同一局域网里的设备可通过二维码或 5 分钟连接 ID 互传文件。无需账号。公网提供网页和短期加密配对消息。文件不经过公网服务器。
 
+## 仓库结构
+
+| 目录 | 负责内容 |
+| --- | --- |
+| [apps/desktop](apps/desktop) | Rust、GPUI、桌面接收目录、WebRTC 和 HTTP 服务 |
+| [apps/web](apps/web) | TypeScript、React、Vite、TanStack Router 和 PWA |
+| [services/signaling](services/signaling) | Cloudflare Pages Worker、D1 配对和第三方代理示例 |
+| [packages/cli](packages/cli) | 终端和 Agent 双向会话、Rust 单次发送 |
+| [packages/sdk](packages/sdk) | 无界面 JS SDK、邀请、三路传输和类型声明 |
+
+根目录使用 Cargo workspace 和 npm workspaces。使用 Node.js 22.12+，运行 `npm ci` 和 `npm run build:sdk`。通过 `npm run dev` 启动官网，通过 `npm start` 启动桌面端。配对服务的本地启动步骤见下文。
+
+已启动本地 Pages 服务后，运行 `PORTAL_TEST_URL=http://127.0.0.1:8788/ npm run test:sdk` 测试双向会话。SDK 和 CLI 的接入约定见 [会话说明](PORTAL-SDK.md)。执行 `npm run pack:sdk` 构建 SDK 安装包。CLI 需先执行 `sh scripts/cli-mac.sh` 和 `PORTAL_BUILD_CLI=1 python3 scripts/windows-cross.py`，再用 `sh scripts/pack-cli.sh` 组合两个原生发送器及 SDK。
+
 ## 两台电脑都使用浏览器
 
 1. 两边用系统浏览器打开同一个 Portal 首页，允许访问本地网络。
@@ -25,9 +39,10 @@ OPFS 接收前会检查浏览器估算的剩余额度。可用空间不足时停
 
 ## 使用桌面端
 
-- macOS 和 Windows 使用 Rust 与 GPUI Kit。启动后显示本机名称、动态二维码和通过 mDNS 发现的其他 Portal 电脑。双方使用 0.5.2 或更新版本时，「附近的 Portal」只显示设备名。点击名称直接发起连接，无需浏览器或扫码。核对两端的四位配对码后，在收到请求的设备上允许连接。双方都能添加、撤回自己的文件，或将对方的文件另存到本地。
+- macOS 和 Windows 使用 Rust 与 GPUI Kit。启动后显示本机名称、动态二维码和通过 mDNS 发现的其他 Portal 电脑。双方使用 0.5.2 或更新版本时，「附近的 Portal」只显示设备名。点击名称直接发起连接，无需浏览器或扫码。核对两端的四位配对码后，在收到请求的设备上允许连接。双方都能添加、撤回自己的文件，点击「下载」即可将对方的文件保存到接收文件夹。
+- 桌面端自动保存手机上传的文件，默认使用系统下载文件夹。在「设置 → 接收文件夹」中可更改目录或恢复默认，设置保存在用户数据目录的 Portal/receive.json。更改仅对新传输生效。同名文件自动编号，点击「显示文件」可定位保存的副本。
 - 手机用系统相机扫码并核对配对码。手机上传走 WebRTC，下载走桌面端的 HTTP 附件。单文件支持 Range 并发读取，批量下载返回流式 ZIP。实际并发数由下载器决定。
-- 关闭窗口后，应用在托盘运行。点击托盘图标可重新打开窗口。结束会话会撤销下载地址并清理会话临时文件，原文件和用户主动保存的副本保留。
+- 关闭窗口后，应用在托盘运行。点击托盘图标可重新打开窗口。结束会话会撤销下载地址并清理会话临时文件，原文件和已接收的文件均保留。
 - 首次启动使用系统 hostname，配置方式见[部署说明](deploy/direct.md)。微信中请按页面引导使用默认浏览器打开。
 
 ## 开发与测试
@@ -69,7 +84,7 @@ Pages 入口与 Rust 公网端共用网页。Worker 处理路由和配对，D1 �
 ```sh
 npm ci
 npm run build:pages
-npx wrangler d1 execute portalapp-pair --local --file deploy/cloudflare/schema.sql
+npx wrangler d1 execute portalapp-pair --local --file services/signaling/schema.sql
 npx wrangler pages dev --port 8788
 ```
 
@@ -89,7 +104,7 @@ npx wrangler pages project create portalapp --production-branch main --force
 
 ```sh
 npm run build:pages
-npx wrangler d1 execute portalapp-pair --remote --file deploy/cloudflare/schema.sql
+npx wrangler d1 execute portalapp-pair --remote --file services/signaling/schema.sql
 npx wrangler pages deploy build/cloudflare-pages --project-name portalapp --branch main
 ```
 
@@ -97,9 +112,9 @@ npx wrangler pages deploy build/cloudflare-pages --project-name portalapp --bran
 
 ## 桌面版与语言
 
-[独立下载页](https://portalapp.pages.dev/download) 提供 Apple Silicon DMG、Windows x64 安装程序和 SHA-256 校验值。点击桌面窗口底部的语言按钮，从下拉菜单中选择语言，托盘菜单也会同步更新。网页在页脚选择语言，连接期间隐藏选择器。语言顺序为 English、简体中文、繁體中文、日本語、한국어、Deutsch、Français、Русский。ui/locales.json 以简中原文为键，其余七种译文按上述顺序排列。
+[独立下载页](https://portalapp.pages.dev/download) 提供 Apple Silicon DMG、Windows x64 安装程序和 SHA-256 校验值。点击桌面窗口底部的语言按钮，从下拉菜单中选择语言，托盘菜单也会同步更新。网页在页脚选择语言，连接期间隐藏选择器。语言顺序为 English、简体中文、繁體中文、日本語、한국어、Deutsch、Français、Русский。apps/web/locales.json 以简中原文为键，其余七种译文按上述顺序排列。
 
-安装包在 dist 中生成，不提交到 Git。干净工作区执行 npm run build:pages 时会下载缺失的发布文件，按 deploy/cloudflare/release.json 校验后再打包。发布新版本前同步更新文件名、版本号、校验值和公证状态。
+安装包在 dist 中生成，不提交到 Git。干净工作区执行 npm run build:pages 时会下载缺失的发布文件，按 services/signaling/release.json 校验后再打包。发布新版本前同步更新文件名、版本号、校验值和公证状态。
 
 - macOS 在 Apple Silicon 上执行 sh scripts/mac.sh 构建，使用安装了 Pillow 与 dmgbuild 的 Python 运行 scripts/dmg.py 完成签名及磁盘映像布局。通过 Xcode 的 Developer ID 流程公证后，将已带票据的应用放回 dist/Portal.app，再运行 PORTAL_SIGNED_APP=1 python3 scripts/dmg.py，避免重新签署应用。签名本身不会提交公证。
 - Windows 使用 scripts/windows-cross.py 构建 x64 应用，再运行 makensis scripts/installer.nsi 创建当前用户安装包。安装路径为用户的本地应用目录，卸载保留用户配置。

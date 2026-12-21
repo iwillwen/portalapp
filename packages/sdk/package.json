@@ -1,0 +1,32 @@
+{
+  "name": "@getportalapp/sdk",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Headless LAN file sharing for Portal using WebRTC",
+  "license": "SEE LICENSE IN LICENSE",
+  "homepage": "https://portalapp.pages.dev/cli",
+  "repository": "github:iwillwen/portalapp",
+  "files": [
+    "dist",
+    "LICENSE",
+    "README.md"
+  ],
+  "types": "./dist/index.d.ts",
+  "main": "./dist/index.js",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "scripts": {
+    "build": "cd ../.. && npm run build:sdk"
+  },
+  "devDependencies": {
+    "qrcode": "1.5.4"
+  }
+}

@@ -5,7 +5,7 @@ app="dist/Portal.app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 cp target/release/Portal "$app/Contents/MacOS/Portal.new"
 mv "$app/Contents/MacOS/Portal.new" "$app/Contents/MacOS/Portal"
-if test -f ui/Portal.icns; then cp ui/Portal.icns "$app/Contents/Resources/Portal.icns"; fi
+if test -f apps/web/Portal.icns; then cp apps/web/Portal.icns "$app/Contents/Resources/Portal.icns"; fi
 cat > "$app/Contents/Info.plist" <<'PLIST'
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -14,8 +14,8 @@ cat > "$app/Contents/Info.plist" <<'PLIST'
 <key>CFBundleExecutable</key><string>Portal</string>
 <key>CFBundleName</key><string>Portal</string>
 <key>CFBundleIconFile</key><string>Portal.icns</string>
-<key>CFBundleVersion</key><string>10</string>
-<key>CFBundleShortVersionString</key><string>0.5.3</string>
+<key>CFBundleVersion</key><string>12</string>
+<key>CFBundleShortVersionString</key><string>0.5.4</string>
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>NSHighResolutionCapable</key><true/>
 <key>NSLocalNetworkUsageDescription</key><string>发现附近的 Portal 电脑并与手机互传文件。</string>
@@ -24,4 +24,4 @@ cat > "$app/Contents/Info.plist" <<'PLIST'
 PLIST
 codesign --force -s - "$app"
 codesign --verify --strict "$app"
-ditto -c -k --keepParent "$app" dist/Portal-0.5.3-mac-arm64.zip
+ditto -c -k --keepParent "$app" dist/Portal-0.5.4-mac-arm64.zip

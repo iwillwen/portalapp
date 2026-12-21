@@ -1,6 +1,6 @@
 const fs = require('node:fs')
 const path = require('node:path')
-const dir = path.join(__dirname, '../ui')
+const dir = path.join(__dirname, '../apps/web')
 const { execFileSync }=require('node:child_process')
 // The original stroke-to-diameter ratio is shared by all sizes.
 const rings=fs.readFileSync(path.join(dir,'rings.svg'),'utf8').match(/<g [\s\S]+<\/g>/)[0]

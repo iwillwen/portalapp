@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto'
 import ts from 'typescript'
 import { writeFileSync, readdirSync, readFileSync, statSync, existsSync } from 'node:fs'
 import { resolve } from 'node:path'
-import release from './deploy/cloudflare/release.json' with { type: 'json' }
+import release from './services/signaling/release.json' with { type: 'json' }
 
 const sizes = Object.fromEntries(
   [release.mac, release.win].map((file) => {
@@ -13,7 +13,7 @@ const sizes = Object.fromEntries(
   }),
 )
 export default defineConfig({
-  root: 'ui',
+  root: 'apps/web',
   base: './',
   publicDir: false,
   define: { __SIZES__: JSON.stringify(sizes) },
@@ -30,7 +30,7 @@ export default defineConfig({
         const hash = createHash('sha256').update(shell)
         for (const file of assets) hash.update(file).update(readFileSync(resolve(dir, file)))
         const version = hash.digest('hex').slice(0, 16)
-        const code = ts.transpileModule(readFileSync('ui/sw.ts', 'utf8'), {
+        const code = ts.transpileModule(readFileSync('apps/web/sw.ts', 'utf8'), {
           compilerOptions: { target: ts.ScriptTarget.ES2022 },
         }).outputText
         writeFileSync(
@@ -40,7 +40,7 @@ export default defineConfig({
       },
       generateBundle() {
         for (const fileName of ['portal-512.png', 'portal-maskable.png']) {
-          this.emitFile({ type: 'asset', fileName, source: readFileSync('ui/' + fileName) })
+          this.emitFile({ type: 'asset', fileName, source: readFileSync('apps/web/' + fileName) })
         }
       },
     },
@@ -48,7 +48,7 @@ export default defineConfig({
       name: 'portal-notices',
       generateBundle() {
         const licenses = [
-          'ui/components/LICENSE-shadcn',
+          'apps/web/components/LICENSE-shadcn',
           'node_modules/qrcode/license',
           'node_modules/dijkstrajs/LICENSE.md',
           ...[
@@ -75,7 +75,7 @@ export default defineConfig({
   },
   build: {
     target: 'es2022',
-    outDir: '../build/web',
+    outDir: '../../build/web',
     emptyOutDir: true,
     assetsDir: '',
     assetsInlineLimit: 0,

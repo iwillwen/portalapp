@@ -14,5 +14,5 @@
     "types": ["vite/client"],
     "resolveJsonModule": true
   },
-  "include": ["ui", "vite.config.mts"]
+  "include": ["apps/web", "packages/sdk/src", "vite.config.mts"]
 }

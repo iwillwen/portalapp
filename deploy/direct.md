@@ -18,7 +18,7 @@
 }
 ```
 
-hostname 使用 1 至 63 位英文字母、数字或中间的连字符。仅用于 Portal，修改后不会改系统主机名。省略 publicBase 时使用 ui/public-base.txt。PORTAL_HOSTNAME 可在受管环境中跳过配置文件，QD_PUBLIC_BASE 可单独覆盖公网地址。
+hostname 使用 1 至 63 位英文字母、数字或中间的连字符。仅用于 Portal，修改后不会改系统主机名。省略 publicBase 时使用 apps/web/public-base.txt。PORTAL_HOSTNAME 可在受管环境中跳过配置文件，QD_PUBLIC_BASE 可单独覆盖公网地址。
 
 允许 Portal 在专用网络上访问局域网。mDNS 使用 UDP 5353 发布和发现 `_portal._tcp.local.`，不依赖内网 DNS。连接使用局域网 UDP 与动态 TCP 端口。设备间需要可以直接通信，访客隔离、跨 VLAN、防火墙或 VPN 可能阻断连接。桌面二维码带有真实的私有 IPv4 候选地址，无需手机解析 .local。纯网页配对受浏览器 ICE 候选和本地网络权限影响。
 

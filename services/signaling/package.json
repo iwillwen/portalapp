@@ -1,0 +1,8 @@
+{
+  "name": "@getportalapp/signaling",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "cd ../.. && node test/quota.cjs"
+  }
+}

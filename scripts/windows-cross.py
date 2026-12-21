@@ -46,9 +46,16 @@ rs.write_text(data[:start]+'''
         }};
     }
 ''' + data[end:])
-for name in ('src','ui'):
-    shutil.copytree(name,out/name,dirs_exist_ok=True)
+# Build the same embedded Vite frontend as the native build, without stale chunks.
+for name in ('apps', 'services', 'packages', 'LICENSE', 'node_modules', 'vite.config.mts', 'package.json', 'package-lock.json', 'tsconfig.json'):
+    target = out / name
+    if target.is_symlink():
+        target.unlink()
+    elif target.exists():
+        raise RuntimeError(f'Unexpected existing build input: {target}')
+    target.symlink_to(base / name)
 shutil.copy('Cargo.lock',out)
-shutil.copy('build.rs',out)
+
 (out/'Cargo.toml').write_text(Path('Cargo.toml').read_text()+'\n[patch.crates-io]\ngpui_renderer_d3d11 = { path = "renderer" }\n')
-subprocess.run(['cargo','xwin','build','--release','--target','x86_64-pc-windows-msvc','--manifest-path',str(out/'Cargo.toml'),'--target-dir',str(base/'target'),'--bin','Portal','-j','6'],check=True)
+target = ['--bin','portal-cli','--no-default-features','--features','cli'] if os.getenv('PORTAL_BUILD_CLI') == '1' else ['--bin','Portal']
+subprocess.run(['cargo','xwin','build','--release','--target','x86_64-pc-windows-msvc','--manifest-path',str(out/'Cargo.toml'),'--target-dir',str(base/'target'),*target,'-j','6'],check=True)

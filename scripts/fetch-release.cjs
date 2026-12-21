@@ -1,10 +1,10 @@
 // Restore pinned binaries on a clean checkout without adding them to Git.
 const fs=require('node:fs')
 const crypto=require('node:crypto')
-const {mac,win,sha256}=require('../deploy/cloudflare/release.json')
+const {sha256}=require('../services/signaling/release.json')
 async function restore(){
   fs.mkdirSync('dist',{recursive:true})
-  for(const name of [mac,win]){
+  for(const name of Object.keys(sha256)){
     if(fs.existsSync('dist/'+name))continue
     const r=await fetch('https://portalapp.pages.dev/'+name,{redirect:'error'})
     if(!r.ok) throw Error(name+' HTTP '+r.status)

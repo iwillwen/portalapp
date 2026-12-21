@@ -5,7 +5,7 @@ import subprocess, dmgbuild, json, os
 root=Path("build/release")
 root.mkdir(exist_ok=True,parents=True)
 app=Path("dist/Portal.app")
-catalog=json.loads(Path("ui/locales.json").read_text())
+catalog=json.loads(Path("apps/web/locales.json").read_text())
 key="发现附近的 Portal 电脑并与手机互传文件。"
 if not os.getenv("PORTAL_SIGNED_APP"):
     for lang,msg in zip(["zh-Hans","en","zh-Hant","ja","ko","de","fr","ru"],[key,*catalog[key]]):
@@ -38,11 +38,11 @@ def sign(path):
 if not os.getenv("PORTAL_SIGNED_APP"):
     sign(app)
 subprocess.run(["codesign","--verify","--strict","-R","=anchor apple generic and certificate leaf[subject.CN] = \""+identity+"\"",app],check=True)
-subprocess.run(["ditto","-c","-k","--keepParent",app,"dist/Portal-0.5.3-mac-arm64.zip"],check=True)
-out="dist/Portal-0.5.3-mac-arm64.dmg"
+subprocess.run(["ditto","-c","-k","--keepParent",app,"dist/Portal-0.5.4-mac-arm64.zip"],check=True)
+out="dist/Portal-0.5.4-mac-arm64.dmg"
 dmgbuild.build_dmg(out,"Portal",settings={
  "files":[str(app)],"symlinks":{"Applications":"/Applications"},
  "icon_locations":{"Portal.app":(160,188),"Applications":(500,188)},
  "window_rect":((140,130),(660,400)),"background":str(bg),
- "icon_size":112,"text_size":14,"format":"UDZO","badge_icon":"ui/Portal.icns"})
+ "icon_size":112,"text_size":14,"format":"UDZO","badge_icon":"apps/web/Portal.icns"})
 sign(out)

@@ -8,12 +8,12 @@ module.exports=async(context,base)=>{
     plugins:[{
       name:'portal-test-hooks',enforce:'pre',
       transform(code,id){
-        if(id.endsWith('/ui/main.tsx'))return code.replace("import('./scan')","import('./phone')")
-        if(id.endsWith('/ui/save.ts'))return code+'\nexport {cleanupReady}'
-        if(id.endsWith('/ui/phone.ts'))return code+`
+        if(id.endsWith('/apps/web/main.tsx'))return code.replace("import('./scan')","import('./phone')")
+        if(id.endsWith('/apps/web/save.ts'))return code+'\nexport {cleanupReady}'
+        if(id.endsWith('/apps/web/phone.ts'))return code+`
           import {cleanupReady} from './save'
           import {maxBufferedRanges} from './parallel'
-          import {framesPerRange} from './ranges'
+          import {framesPerRange} from '../../packages/sdk/src/ranges'
           Object.assign(window,{cleanupReady,openSink,showMeter,renderFolder,rangeSize,payloadSize,
             maxBufferedRanges,framesPerRange,rangeReceive,canBufferRanges,webDownload})
           Object.defineProperties(window,{

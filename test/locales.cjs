@@ -1,7 +1,7 @@
 const {chromium,webkit}=require('playwright')
 const assert=require('node:assert/strict')
 const base=process.argv[2] || 'http://127.0.0.1:8788/'
-const catalog=require('../ui/locales.json')
+const catalog=require('../apps/web/locales.json')
 ;(async()=>{
  const b=await (process.env.WEBKIT?webkit:chromium).launch({executablePath:process.env.QD_BROWSER})
  try{
