@@ -6,7 +6,7 @@ import { chromium } from 'playwright'
 const baseURL = process.argv[2]
 const child = spawn(
   'node',
-  ['packages/cli/portal.cjs', 'send', '--json', '--auto-approve', '--', 'apps/web/locales.json'],
+  ['packages/cli/portal.cjs', 'send', '--json', '--auto-approve', '--', 'apps/web/src/i18n/locales.json'],
   { env: { ...process.env, QD_PUBLIC_BASE: baseURL }, detached: true },
 )
 const browser = await chromium.launch({ executablePath: process.env.QD_BROWSER })
@@ -39,7 +39,7 @@ try {
   }, url)
   const r = await fetch(link, { redirect: 'error' })
   assert.equal(r.status, 200)
-  assert.ok(Buffer.from(await r.arrayBuffer()).equals(await readFile('apps/web/locales.json')))
+  assert.ok(Buffer.from(await r.arrayBuffer()).equals(await readFile('apps/web/src/i18n/locales.json')))
   console.log('PASS legacy send / browser SDK HTTP download')
   await p.evaluate(() => window.session.close())
 } finally {

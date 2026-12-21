@@ -15,7 +15,9 @@ pub(super) struct Identity {
 }
 
 fn default_base() -> String {
-    include_str!("../../../web/public-base.txt").trim().into()
+    include_str!("../../../web/config/public-base.txt")
+        .trim()
+        .into()
 }
 
 pub(super) fn base_url(value: &str) -> Result<url::Url> {

@@ -5,7 +5,7 @@ app="dist/Portal.app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 cp target/release/Portal "$app/Contents/MacOS/Portal.new"
 mv "$app/Contents/MacOS/Portal.new" "$app/Contents/MacOS/Portal"
-if test -f apps/web/Portal.icns; then cp apps/web/Portal.icns "$app/Contents/Resources/Portal.icns"; fi
+if test -f apps/desktop/assets/Portal.icns; then cp apps/desktop/assets/Portal.icns "$app/Contents/Resources/Portal.icns"; fi
 cat > "$app/Contents/Info.plist" <<'PLIST'
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">

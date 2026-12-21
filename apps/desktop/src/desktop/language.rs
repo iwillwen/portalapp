@@ -18,8 +18,9 @@ pub const NAMES: [&str; 8] = [
     "Русский",
 ];
 type Catalog = HashMap<&'static str, [&'static str; 7]>;
-static TEXT: LazyLock<Catalog> =
-    LazyLock::new(|| serde_json::from_str(include_str!("../../../web/locales.json")).unwrap());
+static TEXT: LazyLock<Catalog> = LazyLock::new(|| {
+    serde_json::from_str(include_str!("../../../web/src/i18n/locales.json")).unwrap()
+});
 fn path() -> Option<std::path::PathBuf> {
     Some(dirs::data_local_dir()?.join("Portal/language.txt"))
 }

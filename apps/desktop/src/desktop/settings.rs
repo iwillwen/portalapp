@@ -8,6 +8,26 @@ fn preferences() -> Result<PathBuf> {
         .join("Portal/receive.json"))
 }
 
+fn mode_path() -> Result<PathBuf> {
+    Ok(preferences()?.with_file_name("lan-only.json"))
+}
+pub(super) fn load_mode() -> Result<bool> {
+    match fs::read(mode_path()?) {
+        Ok(bytes) => Ok(serde_json::from_slice(&bytes)?),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(false),
+        Err(e) => Err(e.into()),
+    }
+}
+
+fn persist(file: &Path, value: &impl serde::Serialize) -> Result<()> {
+    let parent = file.parent().context("data")?;
+    fs::create_dir_all(parent)?;
+    let mut tmp = tempfile::NamedTempFile::new_in(parent)?;
+    serde_json::to_writer(&mut tmp, value)?;
+    tmp.persist(file)?;
+    Ok(())
+}
+
 fn default_dir() -> Result<PathBuf> {
     dirs::download_dir()
         .or_else(|| dirs::home_dir().map(|p| p.join("Downloads")))
@@ -40,11 +60,7 @@ fn store(file: &Path, selected: Option<PathBuf>) -> Result<PathBuf> {
     };
     anyhow::ensure!(dir.is_absolute() && dir.is_dir());
     tempfile::NamedTempFile::new_in(&dir)?.close()?;
-    let parent = file.parent().context("data")?;
-    fs::create_dir_all(parent)?;
-    let mut tmp = tempfile::NamedTempFile::new_in(parent)?;
-    serde_json::to_writer(&mut tmp, &selected)?;
-    tmp.persist(file)?;
+    persist(file, &selected)?;
     Ok(dir)
 }
 
@@ -67,7 +83,7 @@ impl Desk {
             .bg(rgb(0xffffff))
             .rounded_2xl()
             .p_6()
-            .gap_5()
+            .gap_3()
             .border_1()
             .border_color(rgb(0xd8e5ec))
             .child(
@@ -83,7 +99,47 @@ impl Desk {
                 ),
             )
             .child(
+                h_flex()
+                    .gap_4()
+                    .child(
+                        v_flex()
+                            .flex_1()
+                            .gap_1()
+                            .child(
+                                div()
+                                    .text_lg()
+                                    .font_weight(FontWeight::SEMIBOLD)
+                                    .child(tr("纯局域网模式")),
+                            )
+                            .child(caption(tr("由本机提供扫码网页和配对服务，无需互联网。"))),
+                    )
+                    .child(
+                        gpui_kit::component::switch::Switch::new("lan-only")
+                            .accessibility_label(tr("纯局域网模式"))
+                            .checked(self.station.lan_only())
+                            .disabled(self.snapshot["phase"] != "idle")
+                            .on_change(cx.listener(|this, enabled: &bool, _, cx| {
+                                if this.station.view()["phase"] != "idle" {
+                                    return;
+                                }
+                                match mode_path().and_then(|file| persist(&file, enabled)) {
+                                    Ok(()) => {
+                                        this.station.set_lan_only(*enabled);
+                                        this.invite = None;
+                                        this.qr = None;
+                                        this.note.clear();
+                                    }
+                                    Err(_) => this.note = tr("无法保存设置").into(),
+                                }
+                                cx.notify();
+                            })),
+                    ),
+            )
+            .child(
                 v_flex()
+                    .border_t_1()
+                    .border_color(rgb(0xd8e5ec))
+                    .pt_3()
                     .gap_2()
                     .child(
                         div()

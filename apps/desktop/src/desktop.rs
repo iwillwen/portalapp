@@ -50,6 +50,7 @@ struct Desk {
     status: &'static str,
     note: String,
     invite: Option<String>,
+    addresses: Vec<std::net::Ipv4Addr>,
     nearby: Vec<portal::station::Nearby>,
     qr: Option<Arc<QrCode>>,
     transfer: Arc<Image>,
@@ -186,6 +187,11 @@ impl Desk {
                             return;
                         }
                         let invite = this.station.invite_url();
+                        let addresses = this.station.lan_addresses();
+                        if addresses != this.addresses {
+                            this.addresses = addresses;
+                            cx.notify();
+                        }
                         let nearby = this.station.nearby();
                         if invite != this.invite || nearby != this.nearby {
                             this.nearby = nearby;
@@ -217,6 +223,7 @@ impl Desk {
             settings: false,
 
             invite,
+            addresses: station.lan_addresses(),
             nearby: station.nearby(),
             station,
             snapshot,
@@ -225,11 +232,11 @@ impl Desk {
             qr,
             transfer: Arc::new(Image::from_bytes(
                 ImageFormat::Svg,
-                include_bytes!("../../web/transfer.svg").to_vec(),
+                include_bytes!("../../web/assets/transfer.svg").to_vec(),
             )),
             logo: Arc::new(Image::from_bytes(
                 ImageFormat::Svg,
-                include_bytes!("../../web/mark.svg").to_vec(),
+                include_bytes!("../../web/assets/mark.svg").to_vec(),
             )),
         }
     }
@@ -286,6 +293,108 @@ impl Desk {
                 .into_any_element(),
         )
     }
+    fn lan_picker(&self, cx: &mut Context<Self>) -> impl IntoElement {
+        let selected = self.addresses.first().copied();
+        let panel = v_flex()
+            .w(px(306.))
+            .h(px(86.))
+            .mt_2()
+            .gap_1()
+            .px_3()
+            .py_2()
+            .bg(rgb(0xffffff))
+            .rounded_lg()
+            .justify_center()
+            .child(caption(tr("局域网 IP 地址")));
+        let Some(ip) = selected else {
+            return panel.child(caption(tr("请检查网络连接")));
+        };
+        if self.addresses.len() == 1 {
+            return panel.child(div().child(ip.to_string()));
+        }
+        panel.child(
+            Button::new("lan-address")
+                .outline()
+                .label(ip.to_string())
+                .dropdown_caret(true)
+                .dropdown_menu_with_anchor(Anchor::TopLeft, {
+                    let desk = cx.weak_entity();
+                    let addresses = self.addresses.clone();
+                    move |mut menu, _, _| {
+                        for &addr in &addresses {
+                            let desk = desk.clone();
+                            menu = menu.item(
+                                PopupMenuItem::new(addr.to_string())
+                                    .checked(addr == ip)
+                                    .on_click(move |_, _, cx| {
+                                        let _ = desk.update(cx, |this, cx| {
+                                            if addr != ip
+                                                && this.station.select_lan_ip(addr).is_ok()
+                                            {
+                                                this.qr = None;
+                                                this.invite = None;
+                                                this.note.clear();
+                                                cx.notify();
+                                            }
+                                        });
+                                    }),
+                            );
+                        }
+                        menu.min_w(px(184.))
+                    }
+                }),
+        )
+    }
+    fn nearby_panel(&self, cx: &mut Context<Self>) -> impl IntoElement {
+        v_flex()
+            .w(px(306.))
+            .h(px(86.))
+            .mt_2()
+            .gap_1()
+            .px_3()
+            .py_2()
+            .bg(rgb(0xffffff))
+            .rounded_lg()
+            .child(
+                h_flex()
+                    .gap_2()
+                    .child(div().size(px(8.)).rounded_full().bg(rgb(0xff831f)))
+                    .child(caption(format!(
+                        "{}  ·  {}",
+                        tr("附近的 Portal"),
+                        self.nearby.len()
+                    ))),
+            )
+            .child(
+                div()
+                    .id("nearby")
+                    .flex_1()
+                    .min_h_0()
+                    .overflow_y_scroll()
+                    .when(self.nearby.is_empty(), |d| {
+                        d.child(caption(tr("正在查找局域网中的 Portal…")))
+                    })
+                    .children(self.nearby.iter().cloned().enumerate().map(|(i, peer)| {
+                        div()
+                            .id(("portal", i))
+                            .role(Role::Button)
+                            .aria_label(peer.name.clone())
+                            .text_sm()
+                            .truncate()
+                            .text_color(rgb(0x0075bb))
+                            .cursor_pointer()
+                            .hover(|row| row.underline().bg(rgb(0xe4f5fc)))
+                            .child(peer.name.clone())
+                            .on_click(cx.listener(move |this, _, _, cx| {
+                                this.note = match this.station.connect_nearby(&peer) {
+                                    Ok(()) => String::new(),
+                                    Err(_) => tr("无法连接，请重试").into(),
+                                };
+                                cx.notify();
+                            }))
+                    })),
+            )
+    }
     fn idle(&self, cx: &mut Context<Self>) -> AnyElement {
         h_flex()
             .flex_1()
@@ -305,59 +414,12 @@ impl Desk {
                     .child(title(tr("手机电脑，轻松互传")))
                     .child(caption(tr("用手机相机或 Portal 扫一扫")))
                     .child(caption(tr("核对配对码，在电脑上允许连接")))
-                    .child(
-                        v_flex()
-                            .w(px(306.))
-                            .h(px(86.))
-                            .mt_2()
-                            .gap_1()
-                            .px_3()
-                            .py_2()
-                            .bg(rgb(0xffffff))
-                            .rounded_lg()
-                            .child(
-                                h_flex()
-                                    .gap_2()
-                                    .child(div().size(px(8.)).rounded_full().bg(rgb(0xff831f)))
-                                    .child(caption(format!(
-                                        "{}  ·  {}",
-                                        tr("附近的 Portal"),
-                                        self.nearby.len()
-                                    ))),
-                            )
-                            .child(
-                                div()
-                                    .id("nearby")
-                                    .flex_1()
-                                    .min_h_0()
-                                    .overflow_y_scroll()
-                                    .when(self.nearby.is_empty(), |d| {
-                                        d.child(caption(tr("正在查找局域网中的 Portal…")))
-                                    })
-                                    .children(self.nearby.iter().cloned().enumerate().map(
-                                        |(i, peer)| {
-                                            div()
-                                                .id(("portal", i))
-                                                .role(Role::Button)
-                                                .aria_label(peer.name.clone())
-                                                .text_sm()
-                                                .truncate()
-                                                .text_color(rgb(0x0075bb))
-                                                .cursor_pointer()
-                                                .hover(|row| row.underline().bg(rgb(0xe4f5fc)))
-                                                .child(peer.name.clone())
-                                                .on_click(cx.listener(move |this, _, _, cx| {
-                                                    this.note =
-                                                        match this.station.connect_nearby(&peer) {
-                                                            Ok(()) => String::new(),
-                                                            Err(_) => tr("无法连接，请重试").into(),
-                                                        };
-                                                    cx.notify();
-                                                }))
-                                        },
-                                    )),
-                            ),
-                    ),
+                    .when(self.station.lan_only(), |panel| {
+                        panel.child(self.lan_picker(cx))
+                    })
+                    .when(!self.station.lan_only(), |panel| {
+                        panel.child(self.nearby_panel(cx))
+                    }),
             )
             .child(
                 v_flex()
@@ -908,6 +970,7 @@ pub fn run() -> Result<()> {
         base,
         cache,
     })?;
+    d.set_lan_only(settings::load_mode()?);
     d.set_download_dir(settings::load()?);
     rt.spawn(d.clone().run());
     let background = env::args().any(|arg| arg == "--background" || arg == "--direct")

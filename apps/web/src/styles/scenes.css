@@ -1,0 +1,30 @@
+.cover h1,.intro h1{overflow-wrap:anywhere;text-wrap:balance}
+@media(max-width:420px){
+  .actions{flex-wrap:wrap;justify-content:center}
+  .portal #hostname{max-width:48%;text-align:right}
+  .cover h1:lang(de),.cover h1:lang(fr){font-size:clamp(22px,7vw,28px)}
+}
+
+.scenes{display:none}
+@media (min-width:701px) and (pointer:fine), (min-width:701px) and (hover:hover){
+  .portal .intro>:not(.scenes){display:none}
+  .portal .intro{padding:24px 16px 12px;background:linear-gradient(145deg,#f5fbfe99,#dbf1fcbb),radial-gradient(#a3cede 1px,transparent 1px) 0 0/17px 17px,#e8f7ff}
+  .scenes{display:grid;grid-template-columns:minmax(0,1fr);width:100%;justify-items:center}
+  .scenes .diagram{width:94%;max-width:370px;height:auto;grid-row:1;grid-column:1}
+  .scenes article{grid-area:2/1;text-wrap:balance;align-self:start}
+  .scenes article[hidden]{display:block!important;visibility:hidden}
+  .scenes h1{font-size:clamp(22px,3vw,28px);line-height:1.2;margin:14px 0 9px}
+  .portal .scenes p{line-height:1.55;margin:0 auto;max-width:345px}
+  .steps{display:flex;margin-top:8px}
+  .steps button{width:34px;height:36px;background:none;padding:0;border:none}
+  .steps button:before{content:"";border-radius:6px;width:8px;height:8px;background:#8eafbf}
+  .steps button:hover:before{background:var(--ink)}
+  .steps button[aria-pressed=true]:before{width:26px;background:var(--primary)}
+}
+@media (pointer:fine), (hover:hover){.scan-action{display:none}.scan>.lan-note{display:block}}
+.scenes a{color:var(--primary);font-weight:600;font-size:14px;text-underline-offset:3px}
+.diagram>g:not([hidden]){animation:scene-in .46s cubic-bezier(.2,.7,.2,1) both}
+.scenes article:not([hidden]){animation:caption-in .38s ease-out both}
+@media(prefers-reduced-motion:no-preference){.steps button:before{transition:width .32s,background-color .32s}}
+@keyframes scene-in{from{opacity:0;transform:translateX(-18px)}to{opacity:1;transform:translateX(0)}}
+@keyframes caption-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}

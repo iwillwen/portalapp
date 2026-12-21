@@ -5,7 +5,7 @@ import subprocess, dmgbuild, json, os
 root=Path("build/release")
 root.mkdir(exist_ok=True,parents=True)
 app=Path("dist/Portal.app")
-catalog=json.loads(Path("apps/web/locales.json").read_text())
+catalog=json.loads(Path("apps/web/src/i18n/locales.json").read_text())
 key="发现附近的 Portal 电脑并与手机互传文件。"
 if not os.getenv("PORTAL_SIGNED_APP"):
     for lang,msg in zip(["zh-Hans","en","zh-Hant","ja","ko","de","fr","ru"],[key,*catalog[key]]):
@@ -44,5 +44,5 @@ dmgbuild.build_dmg(out,"Portal",settings={
  "files":[str(app)],"symlinks":{"Applications":"/Applications"},
  "icon_locations":{"Portal.app":(160,188),"Applications":(500,188)},
  "window_rect":((140,130),(660,400)),"background":str(bg),
- "icon_size":112,"text_size":14,"format":"UDZO","badge_icon":"apps/web/Portal.icns"})
+ "icon_size":112,"text_size":14,"format":"UDZO","badge_icon":"apps/desktop/assets/Portal.icns"})
 sign(out)

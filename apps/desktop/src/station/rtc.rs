@@ -31,13 +31,6 @@ struct Peer {
     outgoing: Option<String>,
 }
 
-fn local_ip() -> Option<Ipv4Addr> {
-    match local_ip_address::local_ip().ok()? {
-        IpAddr::V4(ip) if ip.is_private() => Some(ip),
-        _ => None,
-    }
-}
-
 fn field<'a>(s: &'a str, key: &str) -> Result<&'a str> {
     s.lines()
         .find_map(|l| l.strip_prefix(key))
@@ -126,9 +119,17 @@ async fn fallback(base: &url::Url, key: &str) -> (Ipv4Addr, RTCSessionDescriptio
 
 impl Station {
     pub async fn run(self) {
+        let mut mode = self.0.network.subscribe();
         loop {
-            if let Some(ip) = local_ip() {
-                if let Err(e) = self.clone().listen(ip).await {
+            let network = *mode.borrow_and_update();
+            if let Some(ip) = self.refresh_addresses(network) {
+                let result = if network.local {
+                    self.serve_http(ip, network, &mut mode).await
+                } else {
+                    self.0.local_origin.lock().unwrap().take();
+                    self.clone().listen(ip, &mut mode).await
+                };
+                if let Err(e) = result {
                     eprintln!("Portal LAN: {e}");
                 }
             }
@@ -140,17 +141,27 @@ impl Station {
                 *self.0.dial.lock().unwrap() = None;
             }
             self.0.online.store(3, Ordering::Relaxed);
-            sleep(Duration::from_secs(2)).await;
+            if network == *self.0.network.borrow() && !mode.has_changed().unwrap_or(false) {
+                tokio::select! {
+                    _ = sleep(Duration::from_secs(2)) => (),
+                    _ = mode.changed() => (),
+                }
+            }
         }
     }
 
-    async fn listen(self, ip: Ipv4Addr) -> Result<()> {
+    async fn listen(
+        self,
+        ip: Ipv4Addr,
+        mode: &mut tokio::sync::watch::Receiver<Network>,
+    ) -> Result<()> {
         use std::net::SocketAddr;
         let socket = tokio::net::TcpListener::bind((ip, 0)).await?;
         let addr = socket.local_addr()?;
         let (tx, mut rx) = mpsc::channel(1);
         let active = Arc::new(Mutex::new(None::<String>));
         let token = active.clone();
+        let entry = crate::public_link(&self.0.cfg.base, self.hostname())?;
         let app = Router::new()
             .route(
                 "/portal/answer/{key}/{reply}",
@@ -228,19 +239,28 @@ impl Station {
                     let mut peer=Peer::new(ip).await?;
                     let key=random_id()[..32].to_owned();
                     let sdp=peer.pc.local_description().await.context("missing offer")?;
-                    let mut url=crate::public_link(&self.0.cfg.base,self.hostname())?;
+                    let mut url=entry.clone();
                     url.set_fragment(Some(&invite(&sdp.sdp,ip,addr.port(),&key)?));
                     while rx.try_recv().is_ok(){}
                     *active.lock().unwrap()=Some(key.clone());
-                    *self.0.invite.lock().unwrap()=Some(url.to_string());
+                    {
+                        let mut current=self.0.invite.lock().unwrap();
+                        if !mode.has_changed()? { *current=Some(url.to_string()); }
+                    }
                     self.0.online.store(1,Ordering::Relaxed);
                     let mut target=None;
                     let reply=tokio::select!{
+                        biased;
+                        _=mode.changed()=>{
+                            *active.lock().unwrap()=None;
+                            peer.pc.close().await?;
+                            return Ok::<(),anyhow::Error>(())
+                        },
                         Some(v)=dial_rx.recv()=>{target=Some(v);None},
                         v=rx.recv()=>v,
-                        remote=fallback(&self.0.cfg.base,&key)=>Some(remote),
+                        remote=fallback(&self.0.cfg.base,&key) => Some(remote),
                         _=sleep(Duration::from_secs(300))=>None,
-                        _=async {while local_ip()==Some(ip){sleep(Duration::from_secs(2)).await}}=>{
+                        _=async {while self.refresh_addresses(Network::default())==Some(ip){sleep(Duration::from_secs(2)).await}}=>{
                             peer.pc.close().await?;
                             return Ok::<(),anyhow::Error>(())
                         }

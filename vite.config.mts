@@ -16,6 +16,7 @@ export default defineConfig({
   root: 'apps/web',
   base: './',
   publicDir: false,
+  resolve: { tsconfigPaths: true },
   define: { __SIZES__: JSON.stringify(sizes) },
   plugins: [
     react(),
@@ -30,7 +31,7 @@ export default defineConfig({
         const hash = createHash('sha256').update(shell)
         for (const file of assets) hash.update(file).update(readFileSync(resolve(dir, file)))
         const version = hash.digest('hex').slice(0, 16)
-        const code = ts.transpileModule(readFileSync('apps/web/sw.ts', 'utf8'), {
+        const code = ts.transpileModule(readFileSync('apps/web/src/pwa/sw.ts', 'utf8'), {
           compilerOptions: { target: ts.ScriptTarget.ES2022 },
         }).outputText
         writeFileSync(
@@ -40,7 +41,7 @@ export default defineConfig({
       },
       generateBundle() {
         for (const fileName of ['portal-512.png', 'portal-maskable.png']) {
-          this.emitFile({ type: 'asset', fileName, source: readFileSync('apps/web/' + fileName) })
+          this.emitFile({ type: 'asset', fileName, source: readFileSync('apps/web/assets/' + fileName) })
         }
       },
     },
@@ -48,7 +49,7 @@ export default defineConfig({
       name: 'portal-notices',
       generateBundle() {
         const licenses = [
-          'apps/web/components/LICENSE-shadcn',
+          'apps/web/src/components/LICENSE-shadcn',
           'node_modules/qrcode/license',
           'node_modules/dijkstrajs/LICENSE.md',
           ...[

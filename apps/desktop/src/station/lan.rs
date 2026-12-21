@@ -61,7 +61,13 @@ impl Server {
             session: session.into(),
             peer,
             host: listener.local_addr()?.to_string(),
-            origin: desk.0.cfg.base.origin().ascii_serialization(),
+            origin: desk
+                .0
+                .local_origin
+                .lock()
+                .unwrap()
+                .clone()
+                .unwrap_or_else(|| desk.0.cfg.base.origin().ascii_serialization()),
             permits: Arc::new(Semaphore::new(8)),
             starts: Default::default(),
             grants: Default::default(),

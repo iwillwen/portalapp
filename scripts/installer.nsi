@@ -6,8 +6,8 @@ OutFile "../dist/Portal-0.5.4-win-x64-setup.exe"
 RequestExecutionLevel user
 InstallDir "$LOCALAPPDATA\Programs\Portal"
 SetCompressor /SOLID lzma
-!define MUI_ICON "../apps/web/Portal.ico"
-!define MUI_UNICON "../apps/web/Portal.ico"
+!define MUI_ICON "../apps/desktop/assets/Portal.ico"
+!define MUI_UNICON "../apps/desktop/assets/Portal.ico"
 !define MUI_FINISHPAGE_RUN "$INSTDIR\Portal.exe"
 !insertmacro MUI_PAGE_INSTFILES
 !insertmacro MUI_PAGE_FINISH

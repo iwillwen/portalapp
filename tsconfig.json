@@ -4,6 +4,10 @@
     "lib": ["ES2022", "DOM", "DOM.Iterable", "DOM.AsyncIterable"],
     "module": "ESNext",
     "moduleResolution": "Bundler",
+    "paths": {
+      "@sdk/*": ["./packages/sdk/src/*"],
+      "@release": ["./services/signaling/release.json"]
+    },
     "jsx": "react-jsx",
     "strict": true,
     "noUnusedLocals": true,

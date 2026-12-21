@@ -7,7 +7,7 @@ const assets = fs.readdirSync(web).filter(name=>name!=='index.html')
 for(const name of assets) fs.copyFileSync(web+name,dir+name)
 const home = fs.readFileSync(web+'index.html','utf8')
 const entry = home.replaceAll('="./','="../')
-const catalog = require('../apps/web/locales.json')
+const catalog = require('../apps/web/src/i18n/locales.json')
 const release = require('../services/signaling/release.json')
 const checksums = []
 for(const name of Object.keys(release.sha256)){
@@ -21,7 +21,7 @@ for(const name of Object.keys(release.sha256)){
 assets.push('SHA256SUMS.txt')
 fs.writeFileSync(dir+'SHA256SUMS.txt',checksums.join('\n')+'\n')
 const guides=['en','zh-CN','zh-TW','ja','ko','de','fr','ru'].map((code,i)=>{
-  let page=fs.readFileSync('apps/web/wechat.html','utf8').replace('lang="zh-CN"','lang="'+code+'"')
+  let page=fs.readFileSync('apps/web/templates/wechat.html','utf8').replace('lang="zh-CN"','lang="'+code+'"')
   if(code!=='zh-CN') for(const key of Object.keys(catalog).sort((a,b)=>b.length-a.length)){
     if(page.includes(key))page=page.replaceAll(key,catalog[key][i===0?0:i-1])
   }

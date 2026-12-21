@@ -3,6 +3,7 @@ const assert=require('node:assert/strict')
 const {execFileSync}=require('node:child_process')
 const fs=require('node:fs')
 const base=process.argv[2],first=process.env.FIRST_INVITE,second=process.env.SECOND_INVITE
+const local=process.env.QD_TEST_LAN==='1'
 const engine=process.env.WEBKIT?webkit:chromium
 const size=Number(process.env.QD_RTC_MIB||2)*1024*1024+17
 ;(async()=>{
@@ -18,7 +19,22 @@ const size=Number(process.env.QD_RTC_MIB||2)*1024*1024+17
  const errors=[]
  p.on('pageerror',e=>errors.push(e.name))
  p.on('request',r=>{if(new URL(r.url()).pathname.includes('/rtc/'))errors.push('public signal')})
- p.on('request',r=>{if(new URL(r.url()).hostname.endsWith('.local'))errors.push('mDNS')})
+ if(local){
+   await p.addInitScript(()=>Object.defineProperty(window,'RTCPeerConnection',{value:undefined}))
+   const hosts=new Set([first,second].flatMap(invite=>{
+     const url=new URL(invite)
+     assert.equal(url.protocol,'http:')
+     assert.match(url.hostname,/^\d+\.\d+\.\d+\.\d+$/)
+     assert.match(url.hash,/^#lan-[a-f0-9]{64}$/)
+     return [url.hostname]
+   }))
+   await p.context().route('**/*',route=>{
+     const url=new URL(route.request().url())
+     if(hosts.has(url.hostname)&&url.pathname!=='/pair')return route.continue()
+     errors.push('nonlocal request')
+     return route.abort()
+   })
+ }else p.on('request',r=>{if(new URL(r.url()).hostname.endsWith('.local'))errors.push('mDNS')})
  try{
   const wx=await browser.newPage({locale:'zh-CN',userAgent:'MicroMessenger/8'})
   await wx.goto(second)
@@ -30,14 +46,14 @@ const size=Number(process.env.QD_RTC_MIB||2)*1024*1024+17
   assert.equal(await p.locator('#folder .file').count(),0)
   await p.waitForSelector('#ready:visible')
   let uploads=0
-  p.on('request',r=>{if(r.method()==='POST')uploads++})
+  p.on('request',r=>{if(r.method()==='POST'&&(!local||r.url().endsWith('/upload')))uploads++})
   await p.waitForFunction(() => document.querySelector('#fileCount').textContent==='4')
   console.log('PASS',engine.name(),'pairing')
   await p.setInputFiles('#files',[{name:'photo.bin',mimeType:'application/octet-stream',buffer:Buffer.alloc(2097153,42)},{name:'0.txt',mimeType:'text/plain',buffer:Buffer.alloc(0)}])
   await p.waitForFunction(()=>document.querySelector('#fileCount').textContent==='6')
   if (process.env.QD_PREVIEW) await p.screenshot({path:'dist/界面预览/共享文件夹.png',fullPage:true})
-  assert.equal(uploads,0)
-  console.log('PASS RTC uploads')
+  assert.equal(uploads,local?2:0)
+  console.log('PASS uploads',local?'HTTP':'RTC')
   if(engine===webkit)p.on('popup',()=>errors.push('unexpected download tab'))
   const download=async name=>{
     const button=name==='zip'?p.locator('#zip'):p.locator('.file').filter({hasText:name}).first().locator('button')
@@ -77,7 +93,7 @@ const size=Number(process.env.QD_RTC_MIB||2)*1024*1024+17
   console.log('PASS popup blocked fallback')
   for(let i=0;i<5;i++) await p.tap('#hostname')
   await p.waitForFunction(()=>!!window.qaLog)
-  assert.ok(await p.evaluate(()=>['LAN answer','channel open','pairing pending','pairing ready','native download requested','HTTP download started'].every(s=>qaLog.includes(s))))
+  assert.ok(await p.evaluate(local=>[...(local?['LAN HTTP']:['LAN answer','channel open']),'pairing pending','pairing ready','native download requested','HTTP download started'].every(s=>qaLog.includes(s)),local))
   assert.ok(await p.evaluate(()=>!qaLog.match(/报告|large\.bin|photo\.bin|http:\/\/|[a-f0-9]{32}|(?:\d+\.){3}\d+|a=candidate|a=fingerprint/)))
   console.log('PASS live connection diagnostics and redaction')
   const expired=fallback.url()
@@ -91,7 +107,7 @@ const size=Number(process.env.QD_RTC_MIB||2)*1024*1024+17
   await p.waitForSelector('#pending:visible')
   await p.waitForSelector('#idle:visible')
   assert.deepEqual(errors,[])
-  console.log('PASS rejection, cleanup and no mDNS')
+  console.log('PASS rejection, cleanup',local?'and LAN only':'and no mDNS')
  }catch(e){
    console.error('UI:',await p.locator('#title,#message').allTextContents().catch(()=>[]),errors,e.name,e.stack?.split('\n').find(l=>l.includes('store.cjs:')))
    process.exitCode=1

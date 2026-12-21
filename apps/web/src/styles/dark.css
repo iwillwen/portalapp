@@ -1,0 +1,25 @@
+@media(prefers-color-scheme:dark){
+  :root{
+    color-scheme:dark;--ink:#f0f6fb;--muted:#acbdcc;--primary:#80caff;--line:#344551;--pale:#183648;
+    --surface:#151e25;background:#10171d
+  }
+  .logo{color:#fff}
+  section,.mobile .center,dialog,#logPanel>div,.language-menu,.language,.back,.platforms article,.more-dots{background:var(--surface)}
+  button:not(.primary):not(.text):not(.steps button){background:var(--surface);border-color:var(--line);color:var(--ink)}
+  .primary{background:#0075bb}
+  .primary:hover{background:#0088ce}
+  .portal .intro,.agentHero,.cover{background:radial-gradient(#355367 1px,transparent 1px) 0 0/17px 17px,#102a39}
+  .wechat-guide{background:linear-gradient(#102a39,#10171d)}
+  .file{border-color:var(--line)}
+  #emptyFolder,#target,.agentHero pre{background:#1a2c37;border-color:var(--line)}
+  #target::placeholder,.agentHero p,.agentHero details,.cover p,.platforms p{color:var(--muted)}
+  #invite{color-scheme:light;background:#fff}
+  #dropHint{background:#102a39f5}
+  .digits span,.version{color:var(--primary)}
+  .digits span:nth-child(n+3){background:#432b17;color:#ffb869}
+  .online{color:#59ddbb}
+  .danger,#error:not(:empty){color:#ff8995}
+  .danger:hover{background:#45232b}
+  .language:hover,.back:hover,.language[data-state=open],.retryActions .homeLink:hover{background:var(--pale)}
+  article+article .release{color:#10202d}
+}

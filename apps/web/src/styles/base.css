@@ -1,0 +1,91 @@
+#root{display:contents}
+:root{
+  --ink:#10202d;--muted:#546978;--primary:#0075bb;--line:#d9e4eb;--pale:#e4f5fc;
+  font:15px/1.55 "PingFang SC","Microsoft YaHei UI","Noto Sans SC",sans-serif;
+  color:var(--ink);background:#f1f5f7;font-synthesis:none
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:auto;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column}
+.desk{padding:0 36px;max-width:1024px;user-select:none}
+header,footer,.row,.actions,.brand,.hostname,.status,.file,button,[data-icon]{display:flex;align-items:center;gap:9px}
+header{height:84px;flex-shrink:0}
+.brand{font:650 19px/1.1 "Avenir Next","Segoe UI",sans-serif;letter-spacing:-.6px;margin-right:auto;gap:14px;white-space:nowrap}
+.logo{width:136px;height:32px;background:url("../../assets/mark.svg") no-repeat center/contain;color:var(--ink)}
+/* The rings occupy the left quarter. Only the lettering follows the text color. */
+@supports (mask-image:url("../../assets/mark.svg")) or (-webkit-mask-image:url("../../assets/mark.svg")){
+  .logo{position:relative;background:none}
+  .logo:before,.logo:after{content:"";position:absolute;inset:0}
+  .logo:before{background:url("../../assets/mark.svg") no-repeat center/contain;clip-path:inset(0 74% 0 0)}
+  .logo:after{background:currentColor;clip-path:inset(0 0 0 26%);-webkit-mask:url("../../assets/mark.svg") no-repeat center/contain;mask:url("../../assets/mark.svg") no-repeat center/contain}
+}
+.glyph{display:inline-flex;flex:none}
+svg{width:19px;height:19px}
+.status{font-weight:500;font-size:13px;color:#505055;margin-right:6px}
+.status:before{content:'';width:7px;height:7px;background:#0075bb;box-shadow:0 0 0 4px #ffe4cc;border-radius:100%}
+.online{color:#067355}
+.online:before{background:#14b588;box-shadow:0 0 0 4px #d8f8ed}
+button{font:inherit;font-weight:600;padding:11px 22px;justify-content:center;background:white;border:1px solid #dddae2;border-radius:12px;color:var(--ink);cursor:pointer;transition:.16s}
+button:disabled{opacity:.55;cursor:wait}
+button:hover{background:var(--pale)}
+button:active{transform:translateY(1px)}
+button:focus-visible{outline:3px solid #80d0ff}
+.icon,.text{background:none;border:none;border-radius:8px;padding:7px}
+.icon{color:#66636a}
+.icon svg{width:21px;height:21px}
+.text{color:var(--primary);font-size:14px;white-space:nowrap}
+.text svg,footer svg{width:16px;height:16px}
+.primary{background:var(--primary);border-color:transparent;color:white;box-shadow:0 4px 8px #0075bb22}
+.primary:hover{background:#0088ce}
+.primary:active{background:#00588e}
+.primary{border-radius:100px}
+.danger{color:#bc3948}
+.danger:hover{background:#fff3f5}
+main{flex:1;display:flex;flex-direction:column}
+section{flex:1;border:1px solid var(--line);background:white;border-radius:24px;box-shadow:0 7px 25px #22183a07;overflow:hidden}
+.connect{display:grid;grid-template-columns:1.12fr 1fr}
+.intro,.scan,.center{display:flex;flex-direction:column;align-items:center;justify-content:center}
+.intro{background:linear-gradient(transparent,#e4f5fc 56%),radial-gradient(#aad3e6 1px,transparent 1.2px) 0 0/16px 16px,#e4f5fc;padding:20px 12px 28px}
+.transfer{width:90%;max-width:318px;animation:fly .6s ease-out}
+@keyframes fly{from{transform:translate(-12px,6px);opacity:0}}
+h1,h2,p,ol{margin:0}
+h1{font-size:clamp(24px,3.5vw,30px);letter-spacing:-.7px;line-height:1.32;margin:13px 0 8px}
+p{font-size:14px;color:var(--muted)}
+ol{list-style:none;padding:0;margin-top:21px;counter-reset:step;color:#413b4a;font-size:14px}
+li{display:flex;align-items:center;counter-increment:step;overflow-wrap:anywhere}
+li+li{margin-top:10px}
+li:before{content:counter(step);display:grid;place-items:center;flex:none;margin-right:10px;background:white;border:1px solid #bde0ed;color:var(--primary);font:bold 13px Avenir Next,Segoe UI,sans-serif;width:22px;height:22px;border-radius:50%}
+li strong{margin-left:4px}
+.scan{gap:18px;padding:20px}
+.hostname{font-weight:650;font-size:17px;overflow-wrap:anywhere}
+.hostname svg{color:var(--primary)}
+.qr{width:76%;max-width:248px;aspect-ratio:1;position:relative;border-radius:19px;box-shadow:0 0 0 1px var(--line);padding:5px}
+.qr:before{content:'';position:absolute;inset:-1px;border:3px solid var(--primary);border-radius:inherit;mask:conic-gradient(from 0deg at 36px 36px,transparent 75%,black 0) 0 0/51% 51% no-repeat,conic-gradient(at calc(100% - 36px) 36px,black 25%,transparent 0) 100% 0/51% 51% no-repeat,conic-gradient(at 36px calc(100% - 36px),transparent 50%,black 0 75%,transparent 0) 0 100%/51% 51% no-repeat,conic-gradient(at calc(100% - 36px) calc(100% - 36px),transparent 25%,black 0 50%,transparent 0) 100% 100%/51% 51% no-repeat}
+.qr img{width:100%;display:block;border-radius:14px}
+footer,.row{justify-content:space-between}
+footer{font-size:12px;color:var(--muted);min-height:58px}
+.center{padding:24px;text-align:center}
+.badge{justify-content:center;width:56px;height:56px;border-radius:18px;background:var(--pale);color:var(--primary)}
+.badge svg{width:27px;height:27px}
+.digits{display:flex;gap:10px;margin:24px auto}
+.digits span{display:grid;place-items:center;background:var(--pale);border-radius:14px;width:54px;height:68px;font:700 34px Avenir Next,Segoe UI,sans-serif;color:#00588e}
+.actions{margin-bottom:14px}
+.actions button{min-width:132px}
+small{font-size:13px;display:block;color:var(--muted);overflow-wrap:anywhere}
+#ready{padding:21px 28px}
+.drop{width:100%;border:1.5px dashed #6abcde;background:#f3fbff;padding:20px;gap:14px;text-align:left;margin:14px 0 20px}
+.drop.hover{background:#daeff9}
+.drop small{font-weight:400;margin-top:3px}
+.columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px}
+h2{font-size:16px;margin:10px 0}
+h2 span{font:600 14px Avenir Next,Segoe UI,sans-serif;color:var(--muted);margin-left:3px}
+.file{padding:11px 0;border-top:1px solid #eeecef;font-size:14px}
+.file>.glyph{color:var(--primary)}
+.file div{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.file .text{font-size:13px}
+progress{display:block;width:100%;height:8px;margin:5px 0 12px;accent-color:var(--primary)}
+dialog{border:none;border-radius:20px;padding:26px 28px;width:min(92vw,395px);color:var(--ink)}
+dialog::backdrop{background:#22113766}
+dialog p{margin-bottom:16px;user-select:text}
+dialog button{width:100%}
+#toast{position:fixed;bottom:30px;left:50%;transform:translateX(-50%);font-size:14px;color:white;background:#10202df5;box-shadow:0 8px 28px #26094625;padding:11px 18px;border-radius:13px;width:max-content;max-width:90vw;z-index:3}

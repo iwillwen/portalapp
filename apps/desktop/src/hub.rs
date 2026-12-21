@@ -30,7 +30,7 @@ struct AssetPath {
 // The WeChat guide has no network or pairing scripts.
 fn wechat_guide(prefix: &str) -> Response {
     Html(
-        include_str!("../../web/wechat.html")
+        include_str!("../../web/templates/wechat.html")
             .replace("/style.css", &format!("{prefix}style.css"))
             .replace("{{home}}", prefix),
     )
@@ -42,7 +42,7 @@ fn page(prefix: &str) -> Response {
     Html(shell.replace("=\"./", &format!("=\"{prefix}"))).into_response()
 }
 
-fn entry() -> Router {
+pub(crate) fn entry() -> Router {
     Router::new()
         .route(
             "/s/{hostname}",

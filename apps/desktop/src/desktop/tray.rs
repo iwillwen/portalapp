@@ -28,8 +28,10 @@ pub(super) fn refresh_language(cx: &App) {
 }
 
 fn portal_icon() -> Result<Icon> {
-    let mut reader =
-        png::Decoder::new(Cursor::new(include_bytes!("../../../web/portal.png"))).read_info()?;
+    let mut reader = png::Decoder::new(Cursor::new(include_bytes!(
+        "../../../web/assets/portal.png"
+    )))
+    .read_info()?;
     let mut rgba = vec![0; reader.output_buffer_size().context("托盘图标过大")?];
     let frame = reader.next_frame(&mut rgba)?;
     ensure!(frame.color_type == png::ColorType::Rgba && frame.bit_depth == png::BitDepth::Eight);

@@ -18,7 +18,15 @@ mod discovery;
 mod downloads;
 mod files;
 mod lan;
+mod local;
 mod rtc;
+use std::net::Ipv4Addr;
+#[derive(Clone, Copy, Default, PartialEq)]
+struct Network {
+    local: bool,
+    preferred: Option<Ipv4Addr>,
+}
+
 pub struct Config {
     pub hostname: String,
     pub base: url::Url,
@@ -38,6 +46,9 @@ struct Inner {
     _lock: fs::File,
     state: Mutex<DeskState>,
     online: AtomicU8,
+    network: tokio::sync::watch::Sender<Network>,
+    addresses: Mutex<Vec<Ipv4Addr>>,
+    local_origin: Mutex<Option<String>>,
     invite: Mutex<Option<String>>,
     nearby: Mutex<Vec<Nearby>>,
     #[cfg(feature = "desktop")]
@@ -155,6 +166,9 @@ impl Station {
             _lock: lock,
             state: Mutex::default(),
             online: 0.into(),
+            network: tokio::sync::watch::Sender::new(Network::default()),
+            addresses: Default::default(),
+            local_origin: Default::default(),
             invite: Default::default(),
             nearby: Default::default(),
             #[cfg(feature = "desktop")]
@@ -169,6 +183,42 @@ impl Station {
     pub fn hostname(&self) -> &str {
         &self.0.cfg.hostname
     }
+    pub fn lan_only(&self) -> bool {
+        self.0.network.borrow().local
+    }
+    fn set_network(&self, network: Network) {
+        let mut current = self.0.invite.lock().unwrap();
+        if *self.0.network.borrow() != network {
+            self.0.network.send_replace(network);
+            *current = None;
+        }
+    }
+    pub fn set_lan_only(&self, enabled: bool) {
+        let preferred = self.0.network.borrow().preferred;
+        self.set_network(Network {
+            local: enabled,
+            preferred,
+        });
+    }
+    pub fn available_lan_ips() -> Vec<Ipv4Addr> {
+        local::addresses(None)
+    }
+    pub fn lan_addresses(&self) -> Vec<Ipv4Addr> {
+        self.0.addresses.lock().unwrap().clone()
+    }
+    pub fn select_lan_ip(&self, ip: Ipv4Addr) -> Result<()> {
+        ensure!(
+            self.lan_only()
+                && self.view()["phase"] == "idle"
+                && local::addresses(None).contains(&ip),
+            "LAN IP unavailable"
+        );
+        self.set_network(Network {
+            local: true,
+            preferred: Some(ip),
+        });
+        Ok(())
+    }
     pub fn invite_url(&self) -> Option<String> {
         self.0.invite.lock().unwrap().clone()
     }
@@ -177,6 +227,7 @@ impl Station {
     }
     pub fn status(&self) -> &'static str {
         match self.0.online.load(Ordering::Relaxed) {
+            1 if self.lan_only() => "纯局域网模式",
             1 => "端到端直连",
             2 => "已连接",
             3 => "请检查网络连接",

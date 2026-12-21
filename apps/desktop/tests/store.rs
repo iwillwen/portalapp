@@ -20,18 +20,23 @@ async fn store_smoke() {
     ))
     .unwrap();
     // Exercise a split-exit LAN through the same loopback proxy contract as production.
+    let requests = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let observed = requests.clone();
     let app = axum::Router::new()
         .nest("/quick-drop", hub::public())
         .layer(axum::middleware::from_fn(
-            |mut req: axum::extract::Request, next: axum::middleware::Next| async move {
-                let ip = if req.headers().contains_key("origin") {
-                    "198.51.100.2"
-                } else {
-                    "192.0.2.1"
-                };
-                req.headers_mut()
-                    .insert("x-forwarded-for", ip.parse().unwrap());
-                next.run(req).await
+            move |mut req: axum::extract::Request, next: axum::middleware::Next| {
+                observed.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                async move {
+                    let ip = if req.headers().contains_key("origin") {
+                        "198.51.100.2"
+                    } else {
+                        "192.0.2.1"
+                    };
+                    req.headers_mut()
+                        .insert("x-forwarded-for", ip.parse().unwrap());
+                    next.run(req).await
+                }
             },
         ));
     tokio::spawn(async move {
@@ -43,9 +48,10 @@ async fn store_smoke() {
         .unwrap()
     });
     // Public verification uses only disposable, unpredictable QA rooms and synthetic data.
+    let local = std::env::var("QD_TEST_LAN").as_deref() == Ok("1");
     let live = std::env::var("QD_LIVE_RTC").as_deref() == Ok("1");
     let base = if live {
-        url::Url::parse(include_str!("../../web/public-base.txt").trim()).unwrap()
+        url::Url::parse(include_str!("../../web/config/public-base.txt").trim()).unwrap()
     } else {
         base
     };
@@ -56,7 +62,7 @@ async fn store_smoke() {
         base
     };
     let create = |hostname: &str| {
-        let hostname = if live {
+        let hostname = if live || local {
             portal::random_id()[..16].to_owned()
         } else {
             hostname.to_owned()
@@ -70,18 +76,42 @@ async fn store_smoke() {
     };
     let first = create("01");
     let second = create("02");
+    first.set_lan_only(local);
+    second.set_lan_only(local);
     let inbox = root.path().join("Downloads");
     fs::create_dir(&inbox).unwrap();
     second.set_download_dir(inbox.clone());
     tokio::spawn(first.clone().run());
     tokio::spawn(second.clone().run());
     for _ in 0..100 {
-        if first.status() == "端到端直连" && second.status() == "端到端直连" {
+        if first.invite_url().is_some() && second.invite_url().is_some() {
             break;
         }
         sleep(Duration::from_millis(50)).await;
     }
-    assert_eq!(second.status(), "端到端直连");
+    assert_eq!(
+        second.status(),
+        if local {
+            "纯局域网模式"
+        } else {
+            "端到端直连"
+        }
+    );
+    if local {
+        let ips = second.lan_addresses();
+        if let Some(&ip) = ips.get(1) {
+            second.select_lan_ip(ip).unwrap();
+            for _ in 0..100 {
+                if second.invite_url().is_some() {
+                    break;
+                }
+                sleep(Duration::from_millis(50)).await;
+            }
+            let url = url::Url::parse(&second.invite_url().unwrap()).unwrap();
+            assert_eq!(url.host_str().unwrap(), ip.to_string());
+            println!("PASS switching to a second LAN interface");
+        }
+    }
     let source = root.path().join("报告.txt");
     fs::write(&source, "hello world").unwrap();
     let big = root.path().join("large.bin");
@@ -150,6 +180,27 @@ async fn store_smoke() {
     }
     assert!(child.try_wait().unwrap().is_some_and(|s| s.success()));
     assert!(paired && saved && rejected);
+    if local {
+        assert_eq!(requests.load(std::sync::atomic::Ordering::Relaxed), 0);
+        for enabled in [false, true] {
+            second.set_lan_only(enabled);
+            for _ in 0..100 {
+                if second.invite_url().is_some() {
+                    break;
+                }
+                sleep(Duration::from_millis(50)).await;
+            }
+            let url = url::Url::parse(&second.invite_url().unwrap()).unwrap();
+            if enabled {
+                assert_eq!(
+                    url.host_str().unwrap(),
+                    second.lan_addresses()[0].to_string()
+                );
+            } else {
+                assert_eq!(url.origin(), base.origin());
+            }
+        }
+    }
     let mut lengths = fs::read_dir(inbox)
         .unwrap()
         .map(|f| f.unwrap().metadata().unwrap().len())

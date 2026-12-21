@@ -1,0 +1,20 @@
+.wechat-guide{margin:0;background:linear-gradient(#d8f3ff,#f7f7f8 56%);min-height:100vh}
+.wechat-guide .brand{position:absolute;left:24px;top:calc(24px + env(safe-area-inset-top));font-size:17px}
+.wechat-guide main{align-self:flex-end;width:min(100%,480px);padding:calc(10px + env(safe-area-inset-top)) 24px 36px;text-align:center}
+.wechat-guide .menu-arrow{align-self:flex-end;color:var(--primary);width:clamp(90px,34vw,138px);height:auto;margin-right:calc(-10px + env(safe-area-inset-right))}
+.wechat-guide h1{font-size:clamp(22px,6vw,28px);margin:20px 0 16px}
+.more-dots{display:inline-block;vertical-align:middle;margin-left:10px;border-radius:12px;padding:0 11px 0 14px;background:#fff;color:var(--ink);letter-spacing:3px;line-height:1.6;box-shadow:0 2px 10px #290c5212}
+.wechat-guide p{font-size:16px;line-height:1.9}
+.wechat-guide strong{color:var(--primary)}
+
+#filename{max-width:100%;overflow-wrap:anywhere;margin:4px 0 12px}
+
+
+.mobile #hostname{touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;min-height:44px;padding:0 2px;border:none;background:transparent;display:block;overflow-wrap:anywhere}
+.mobile #copyLog{width:auto;margin:8px auto 0;padding:8px 12px}
+#copyJoinLog{margin:-16px auto 14px}
+#logPanel{position:fixed;inset:0;background:#16131966;z-index:5;display:grid;place-items:center;padding:16px}
+#logPanel>div{width:min(100%,420px);background:white;border-radius:20px;padding:20px}
+#logPanel p{margin:6px 0 12px}
+#logText{display:block;width:100%;height:40vh;border:1px solid var(--line);background:var(--pale);padding:10px;border-radius:10px;font:14px/1.5 monospace;user-select:text;-webkit-user-select:text}
+#closeLog{width:100%;margin-top:12px;color:var(--primary)}

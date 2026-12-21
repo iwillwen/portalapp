@@ -1,6 +1,7 @@
 const fs = require('node:fs')
 const path = require('node:path')
-const dir = path.join(__dirname, '../apps/web')
+const dir = path.join(__dirname, '../apps/web/assets')
+const desktop = path.join(__dirname, '../apps/desktop/assets')
 const { execFileSync }=require('node:child_process')
 // The original stroke-to-diameter ratio is shared by all sizes.
 const rings=fs.readFileSync(path.join(dir,'rings.svg'),'utf8').match(/<g [\s\S]+<\/g>/)[0]
@@ -36,17 +37,17 @@ const layers=sizes.map((size,i)=>{
   offset+=data.length
   return data
 })
-fs.writeFileSync(path.join(dir,'Portal.ico'),Buffer.concat([header,...layers]))
+fs.writeFileSync(path.join(desktop,'Portal.ico'),Buffer.concat([header,...layers]))
 if(process.platform==='darwin'){
-  const folder=path.join(dir,'../build/Portal.iconset')
+  const folder=path.join(__dirname,'../build/Portal.iconset')
   fs.mkdirSync(folder,{recursive:true})
   for(const size of [16,32,128,256,512])for(const factor of [1,2]){
     fs.writeFileSync(path.join(folder,`icon_${size}x${size}${factor===2?'@2x':''}.png`),render(size*factor))
   }
-  execFileSync('iconutil',['-c','icns',folder,'-o',path.join(dir,'Portal.icns')])
+  execFileSync('iconutil',['-c','icns',folder,'-o',path.join(desktop,'Portal.icns')])
 }
 
-const out=path.join(dir,'../dist/Logo')
+const out=path.join(__dirname,'../dist/Logo')
 fs.mkdirSync(out,{recursive:true})
 fs.copyFileSync(path.join(dir,'rings.svg'),path.join(out,'Portal.svg'))
 fs.copyFileSync(path.join(dir,'mark.svg'),path.join(out,'Portal-wordmark.svg'))
