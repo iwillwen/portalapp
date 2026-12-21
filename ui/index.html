@@ -20,6 +20,7 @@
 <body class="portal">
 <header><a class="brand" href="./" aria-label="Portal"><span class="logo"></span></a><span id="hostname">端到端直连</span></header>
 <main>
+  <p class="lan-note">两台设备必须连接到同一局域网。</p>
   <section id="home">
     <div class="connect">
       <div class="intro">
@@ -150,6 +151,7 @@
 </main>
 <dialog id="scanner" aria-labelledby="scanTitle">
   <div class="row"><h2 id="scanTitle">扫描 Portal 二维码</h2><button id="scanClose" class="text" type="button">关闭</button></div>
+  <p class="lan-note">两台设备必须连接到同一局域网。</p>
   <div id="camera"><video id="preview" muted playsinline></video></div>
   <p id="scanHint" role="status">将对方的二维码放入框内</p>
   <input type="file" id="photo" accept="image/*" hidden>

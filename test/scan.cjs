@@ -40,6 +40,9 @@ const base=process.argv[2]||'http://127.0.0.1:18381/'
   await Promise.all([mobile.goto(base),host.goto(base)])
   await host.waitForSelector('#code:visible')
   await mobile.waitForSelector('#code:visible')
+  for(const p of [host,mobile]){
+    assert.ok(await p.isVisible('main > .lan-note:has-text("同一局域网")'))
+  }
   assert.ok(await host.isHidden('#scanOpen'))
   assert.ok(await mobile.isHidden('.scenes'))
   const qrBounds=await host.locator('#invite').boundingBox()
@@ -52,6 +55,7 @@ const base=process.argv[2]||'http://127.0.0.1:18381/'
   assert.equal(await mobile.evaluate(()=>window.attempts),0)
   await mobile.click('#scanOpen')
   await mobile.waitForSelector('#scanHint:has-text("相机不可用")')
+  assert.ok(await mobile.isVisible('#scanner .lan-note'))
   const image=async(p,other=false)=>Buffer.from(await p.evaluate(other=>{
     const c=document.createElement('canvas')
     if(other)PortalQR.draw(c,'https://example.org/')
@@ -73,9 +77,11 @@ const base=process.argv[2]||'http://127.0.0.1:18381/'
   }else await photo(qr)
   await host.waitForSelector('#confirm:visible')
   await mobile.waitForSelector('#pending:visible')
+  for(const p of [host,mobile])assert.ok(await p.isVisible('main > .lan-note'))
   assert.equal(await host.textContent('.digits'),await mobile.textContent('.digits'))
   await host.click('#accept')
   await mobile.waitForSelector('#ready:visible')
+  assert.ok(await mobile.isHidden('main > .lan-note'))
   assert.deepEqual(hits,[])
   console.log('PASS',engine.name(),engine===chromium?'camera stream':'album','pair, invalid/self QR, no Wi-Fi service')
  }finally{await browser.close()}
