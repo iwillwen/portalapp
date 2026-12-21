@@ -28,11 +28,12 @@ const url=process.argv[2]||'http://127.0.0.1:8788/'
         if(sender)RTCDataChannel.prototype.send=function(data){
           if(typeof data!=='string'){
             counts[this.label]=(counts[this.label]||0)+1
-            if(window.hold && this.label==='portal-lane-2'){
+            if(window.hold&&!window.slowLabel)window.slowLabel=this.label
+            if(window.hold && this.label===window.slowLabel){
               delayed.push([this,data])
               return
             }
-            if(window.hold && (counts['portal-v1']||0)+(counts['portal-lane-1']||0)>=160){
+            if(window.hold && Object.values(counts).reduce((a,b)=>a+b,0)-delayed.length>=160){
               window.hold=false
               window.heldCount=delayed.length
               for(const [dc,packet] of delayed.splice(0))send.call(dc,packet)
