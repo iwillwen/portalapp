@@ -172,10 +172,10 @@ export function Diagram({ index }: { index: number }) {
 }
 
 const slides = [
-  ['手机与电脑互传', '用手机扫描右侧二维码，连接后双方都能发送文件。'],
+  ['免安装、免注册', '用手机扫描右侧二维码，就能和电脑互传文件。'],
   ['两台电脑互传文件', '在另一台电脑打开 Portal，输入右侧的连接 ID。'],
   ['两部手机互传', '两部手机都打开 Portal，用一部扫描另一部的二维码。'],
-  ['让 AI Agent 发文件', '让本机 Agent 生成二维码，手机扫码取文件。'],
+  ['让 AI Agent 收发文件', '手机扫码连接本机 Agent，既能发送文件，也能接收文件。'],
 ]
 export function Scenes() {
   const [current, select] = useState(0)
