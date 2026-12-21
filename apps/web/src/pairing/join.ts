@@ -1,3 +1,4 @@
+import { applyPeer, clearAddress, fallbackKey, watchIce } from './compat'
 import { confirmDisconnect } from '../components/Modal'
 import { tr } from '../i18n'
 import { $, connectionLog, phase } from '../shared/ui'
@@ -61,8 +62,9 @@ function guide() {
     el('message').textContent = message
   }
 
-  async function connect(manual = false) {
+  async function connect(manual = false, fallback = false) {
     if (link || resolving || document.hidden) return
+    if (manual) clearAddress()
     if (expires && Date.now() >= expires) {
       retryKey = offerText = ''
       return idle(tr('请扫描对方最新的 Portal 二维码。'))
@@ -86,7 +88,7 @@ function guide() {
             offerText = next
             break
           } catch (e) {
-            if (!(e instanceof Error && 'status' in e && e.status === 404) || i >= 9) throw e
+            if (!(e instanceof Error && 'status' in e && e.status === 404) || i >= (fallback ? 24 : 9)) throw e
             await new Promise((resolve) => setTimeout(resolve, 500))
           }
         }
@@ -121,11 +123,21 @@ function guide() {
     go.textContent = tr('正在连接…')
     el('title').textContent = tr('正在连接 ') + el('hostname').textContent
     el('message').textContent = tr('正在建立端到端连接…')
+    let initialKey = ''
     const fail = (message: string, retry = true) => {
       if (link !== current) return
       connectionLog.note(
         'connection ended ice=' + pc.iceConnectionState + ' state=' + pc.connectionState,
       )
+      if (!current.phase && initialKey && !fallback && !retryKey) {
+        retryKey = initialKey
+        expires = Date.now() + 300000
+        connectionLog.note('ICE compatibility retry')
+        idle(tr('正在连接…'), true, false)
+        void connect(false, true)
+        return
+      }
+      clearAddress(true)
       idle(message, retry, !current.phase || pc.connectionState === 'failed')
     }
     current.timeout = window.setTimeout(
@@ -168,6 +180,7 @@ function guide() {
             event.http = offer.native
             if (current.phase !== event.phase) connectionLog.note('pairing ' + event.phase)
             if (!current.phase) {
+              clearAddress()
               offerText = retryKey = answeredId = ''
             }
             if (event.phase === 'ready' && current.phase !== 'ready') {
@@ -196,7 +209,7 @@ function guide() {
       }
     }
     try {
-      await pc.setRemoteDescription(offer.description)
+      await applyPeer(pc, offer.description, fallback && !offer.native)
       if (!offer.native && link === current) appliedRemote(offerText.split('!')[0])
       await pc.setLocalDescription(await pc.createAnswer())
       if (!offer.native) await Pair.gather(pc)
@@ -226,8 +239,19 @@ function guide() {
         const id = offerText.split('!')[1]
         const send = await Exchange.open(id)
         if (link !== current) return
-        await send('answer', 'reply~' + reply)
-        if (link === current && !current.phase && retryKey) answeredId = id
+        const answer = 'reply~' + reply
+        const key = retryKey ? '' : await fallbackKey(offerText, answer)
+        if (link !== current) return
+        await send('answer', answer)
+        if (link !== current || current.phase) return
+        initialKey = key
+        answeredId = id
+        watchIce(pc, offer.description.sdp, () => link === current && !current.phase)
+        if (initialKey || fallback) {
+          clearTimeout(current.timeout)
+          current.timeout = window.setTimeout(() => fail(tr('连接超时，请检查网络并重新扫码。'), false),
+            initialKey ? 15000 : 23000)
+        }
       }
     } catch (e) {
       if (link === current) connectionLog.error('answer', e)
@@ -240,6 +264,7 @@ function guide() {
   }
 
   function disconnect() {
+    clearAddress()
     if (link) connectionLog.note('local disconnect')
     if (link?.dc?.readyState === 'open') link.dc.send('{"op":"end"}')
     idle(tr('已结束连接，可重新发起配对。'), false, false)

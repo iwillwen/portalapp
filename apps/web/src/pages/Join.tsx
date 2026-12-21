@@ -1,3 +1,4 @@
+import { IceAddress } from '../components/IceAddress'
 import { tr } from '../i18n'
 import { Language } from '../components/Language'
 import { Folder } from '../transfer/Folder'
@@ -23,6 +24,7 @@ export function Join({ hostname }: { hostname: string }) {
           <p id="message" aria-live="polite">
             {tr('正在建立端到端连接…')}
           </p>
+          <IceAddress />
           <button id="copyLog" type="button" className="text" data-icon="copy" hidden>
             <Copy aria-hidden="true" />
             {tr('复制连接日志')}

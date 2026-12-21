@@ -1,3 +1,4 @@
+import { applyPeer, clearAddress, fallbackKey, watchIce } from './compat'
 import { showInvite, closeModal } from '../components/Modal'
 import { tr } from '../i18n'
 import { $, connectionLog, toast, element } from '../shared/ui'
@@ -52,10 +53,12 @@ function reset(message: string, failure = false) {
   $('renew').hidden = false
 }
 async function invite(event?: Event, retryKey?: string, refreshed = false) {
+  if (!refreshed) clearAddress()
   if (retryKey) deferredRetry = { key: retryKey, until: Date.now() + 300000 }
   if (deferredRetry && Date.now() >= deferredRetry.until) deferredRetry = undefined
   const retry = deferredRetry
   if (!navigator.onLine) return reset(tr('当前离线，联网后可创建新连接。'))
+  if (refreshed && retryKey) deferredRetry = undefined
   reset(tr('正在生成连接 ID…'))
   $('renew').hidden = true
   connectionLog.begin(event?.type === 'click')
@@ -65,14 +68,20 @@ async function invite(event?: Event, retryKey?: string, refreshed = false) {
     const dc = (s.dc = pc.createDataChannel('portal-v1', { ordered: true, protocol: 'portal-rtc-v1' }))
     connectionLog.monitor(pc, () => session === s)
     connectionLog.channel(dc, () => session === s)
+    let initialKey = ''
     function failed(message: string) {
       if (session !== s) return
+      if (initialKey && !s.connected && !refreshed) {
+        connectionLog.note('ICE compatibility retry')
+        return void invite(undefined, initialKey, true)
+      }
       // An answered invitation is single-use. Replace it once automatically;
       // a manual refresh can continue the same five-minute reconnect window.
       if (retry && !s.mail && !s.connected && !refreshed && Date.now() < retry.until) {
         connectionLog.note('refresh after failed reconnect')
         return void invite(undefined, undefined, true)
       }
+      clearAddress(true)
       reset(message, true)
     }
     pc.addEventListener('connectionstatechange', () => {
@@ -159,14 +168,19 @@ async function invite(event?: Event, retryKey?: string, refreshed = false) {
         $('time').textContent = tr('正在建立端到端连接…')
         $('code').hidden = $('invite').hidden = $('copyInvite').hidden = true
         connectionLog.note('answer received')
+        const remote = Pair.unpack(answer, 'answer').description
+        if (!retry) initialKey = await fallbackKey(offer + '!' + code, answer)
+        if (s !== session) return
         s.timer = window.setTimeout(() => {
           connectionLog.note(
             'connection timeout ice=' + pc.iceConnectionState + ' state=' + pc.connectionState,
           )
           failed(tr('请确认双方在同一局域网，并允许访问本地网络。'))
-        }, 20000)
-        await pc.setRemoteDescription(Pair.unpack(answer, 'answer').description)
-        if (session === s) appliedRemote(answer)
+        }, initialKey ? 12000 : 20000)
+        await applyPeer(pc, remote, refreshed)
+        if (session !== s) return
+        appliedRemote(answer)
+        watchIce(pc, remote.sdp, () => session === s && !s.connected)
       } catch (e) {
         if (session !== s) return
         connectionLog.error(s.mail ? 'take' : 'remote answer', e)
@@ -212,6 +226,7 @@ $('join').onsubmit = async (e) => {
   }
 }
 function pair(s: Session) {
+  clearAddress()
   deferredRetry = undefined
   s.connected = true
   if ($('scanner').open) $('scanner').close()

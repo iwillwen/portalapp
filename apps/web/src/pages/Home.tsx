@@ -1,3 +1,4 @@
+import { IceAddress } from '../components/IceAddress'
 import { Install } from '../pwa/Install'
 import { tr } from '../i18n'
 import { Language } from '../components/Language'
@@ -46,6 +47,7 @@ export function Home() {
               <small id="time" aria-live="off">
                 {tr('正在生成连接 ID…')}
               </small>
+              <IceAddress />
               <button id="code" type="button" aria-label={tr('复制本机连接 ID')} hidden></button>
               <button id="copyInvite" type="button" className="text" hidden>
                 <Copy aria-hidden="true" /> {tr('复制邀请链接')}
