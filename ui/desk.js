@@ -12,12 +12,14 @@ function stop(){
   clearTimeout(old.poll)
   clearInterval(old.tick)
   old.mail?.('cancel').catch(()=>{})
-  if(old.dc?.readyState==='open'){
+  if(old.dc && peerFolder?.primary===old.dc){
+    stopTransfers()
+    setTimeout(()=>old.pc.close(),350)
+  }else if(old.dc?.readyState==='open'){
     old.dc.send('{"op":"ended"}')
     old.dc.onmessage=null
     setTimeout(()=>old.pc.close(),350)
   }else old.pc?.close()
-  if(old.dc && old.dc===channel)stopTransfers()
   document.body.className='portal'
 }
 function reset(message,failure=false){
@@ -39,6 +41,7 @@ async function invite(event){
     connectionLog.monitor(pc,()=>session===s)
     connectionLog.channel(dc,()=>session===s)
     pc.addEventListener('connectionstatechange',()=>{
+      if(pc.connectionState==='failed'&&peerFolder?.primary===dc)return peerFolder.primaryFailed()
       if(session===s && pc.connectionState==='failed')reset(tr('请确认双方在同一局域网，并允许访问本地网络。'),true)
     })
     dc.binaryType='arraybuffer'
@@ -145,7 +148,7 @@ function pair(s){
     if(Date.now()>=expires)return reset(tr('配对请求已超时'))
     clearInterval(s.tick)
     send('state',{phase:'ready'})
-    openPeerFolder(dc,()=>reset(tr('连接已结束')))
+    openPeerFolder(dc,s.pc,()=>reset(tr('连接已结束')),true)
   }
 }
 window.addEventListener('pagehide',stop)

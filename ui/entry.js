@@ -73,6 +73,7 @@ function guide() {
       fail(tr('连接超时，请检查网络并重新扫码。'))
     },offer.native?20000:180000)
     pc.onconnectionstatechange=()=>{
+      if(current.dc && current.dc===peerFolder?.primary && ['failed','closed'].includes(pc.connectionState))return peerFolder.primaryFailed()
       if(['failed','closed'].includes(pc.connectionState))fail(tr('连接已结束，请重新扫码。'),false)
     }
     pc.ondatachannel=({channel:dc})=>{
@@ -96,7 +97,7 @@ function guide() {
             clearTimeout(current.timeout)
             if(!offer.native && event.phase==='ready'){
               clearInterval(current.ping)
-              return openPeerFolder(dc,()=>fail(tr('连接已结束，请重新配对。'),false))
+              return openPeerFolder(dc,pc,()=>fail(tr('连接已结束，请重新配对。'),false))
             }
             if(!current.ping)current.ping=setInterval(()=>{
               if(dc.readyState==='open')dc.send('{"op":"ping"}')

@@ -36,7 +36,17 @@ function showMeter(el,file,sending=false) {
   }
   const percent=file.size?Math.min(100,Math.floor(100*file.bytes/file.size)):0
   const shown=sending?Math.min(percent,99):percent
-  const value=shown+'%'
+  let value=shown+'%'
+  if(file.web || file.info){
+    const now=performance.now()
+    file.sample??={time:now,bytes:file.bytes}
+    const elapsed=now-file.sample.time
+    if(elapsed>=400){
+      file.rate=bytes((file.bytes-file.sample.bytes)*1000/elapsed)+'/s'
+      file.sample={time:now,bytes:file.bytes}
+    }
+    if(file.rate)value+=' · '+file.rate
+  }
   if(el.firstChild.textContent===value)return
   el.firstChild.textContent=value
   el.lastChild.value=shown/100
@@ -257,7 +267,12 @@ async function webDownload(file){
     const sink=await openSink(file.name,file.size)
     if(job!==downloadJob)return sink.cancel()
     job.sink=sink
-    command('download',{id:file.id,receipt:true})
+    if(channel.enabled&&file.size>0&&file.size<=payloadSize*0xffffffff){
+      job.token=channel.token()
+      job.parts=new Map()
+      job.next=0
+    }
+    command('download',{id:file.id,receipt:true,token:job.token})
     watchWeb(job)
   }catch(e){
     if(job===downloadJob)clearDownload(e.name==='AbortError'?'':e.message)
@@ -270,6 +285,7 @@ function watchWeb(job){
 function webChunk(data){
   const job=downloadJob
   if(!job?.web||!job.sink||job.ending)return
+  if(job.token)return stripedReceive(job,data)
   if(--job.credit<0)throw Error()
   job.queue=job.queue.then(async()=>{
     if(job!==downloadJob)return
@@ -301,10 +317,11 @@ function webEnd(event){
 
 // Browser peers share the same folder. File handles always stay on the owner.
 let peerFolder
-function openPeerFolder(dc,disconnect){
+function openPeerFolder(primary,pc,disconnect,host=false){
+  const dc=peerTransport(primary,pc,host,disconnect)
   const local=new Map()
   const remote=new Set()
-  let output
+  let output,ended=false
   channel=dc
   active=true
   lanHosts=undefined
@@ -314,6 +331,7 @@ function openPeerFolder(dc,disconnect){
   phase({phase:'ready'})
   $('end').onclick=()=>{
     if(!confirm(tr('断开后共享文件夹会清空。确定断开？')))return
+    ended=true
     command('end')
     disconnect()
   }
@@ -326,12 +344,18 @@ function openPeerFolder(dc,disconnect){
   function finishOutput(done){
     const job=output
     clearTimeout(job.timer)
+    job.stripes?.close()
     output=null
     delete job.info.sending
     job.info.done=done
     refresh()
   }
-  peerFolder={release(){
+  peerFolder={primary,primaryFailed:dc.primaryFailed,release(){
+    if(!ended&&dc.readyState==='open'){
+      try{command('ended')}catch{}
+    }
+    output?.stripes?.close()
+    dc.close()
     clearTimeout(output?.timer)
     output=null
     local.clear()
@@ -342,6 +366,7 @@ function openPeerFolder(dc,disconnect){
       if(local.size>=1000){toast(tr('最多共享 1000 个文件'));break}
       const info={id:crypto.randomUUID(),name:file.name,size:file.size}
       if(file.name.length>255){toast(tr('文件名过长'));continue}
+      dc.prepare(file.size)
       command('add',info)
       local.set(info.id,file)
       list.push({...info,source:'phone'})
@@ -351,7 +376,7 @@ function openPeerFolder(dc,disconnect){
   const live=()=>channel===dc && dc.readyState==='open'
   async function pump(){
     const job=output
-    if(!job||job.busy||job.ending)return
+    if(!job||job.stripes||job.busy||job.ending)return
     job.busy=true
     try{
       while(job.credit && job.pos<job.file.size && dc.bufferedAmount<524288){
@@ -384,7 +409,7 @@ function openPeerFolder(dc,disconnect){
       command('downloadError',{id:job.id})
     },60000)
   }
-  dc.onbufferedamountlow=pump
+  dc.onbufferedamountlow=()=>output?.stripes?output.stripes.pump():pump()
   dc.onmessage=({data})=>{
     if(!live())return
     try{
@@ -400,6 +425,7 @@ function openPeerFolder(dc,disconnect){
             local.has(m.id)||remote.has(m.id)||!Number.isSafeInteger(m.size)||m.size<0||
             typeof m.name!=='string'||!m.name||m.name.length>255)throw Error()
           remote.add(m.id)
+          dc.prepare(m.size)
           list.push({id:m.id,name:m.name,size:m.size,source:'computer'})
           refresh()
           break
@@ -411,9 +437,28 @@ function openPeerFolder(dc,disconnect){
           output=info.sending={file,info,id:m.id,size:file.size,pos:0,bytes:0,credit:8,receipt:m.receipt===true}
           refresh()
           watchOutput(output)
-          pump()
+          if(dc.enabled && file.size>0 && Number.isInteger(m.token) && m.token>0 && m.token<=0xffffffff){
+            const job=output
+            job.token=m.token
+            job.stripes=stripedSend(dc,job,done=>{
+              showMeter(job.meter,job,true)
+              watchOutput(job)
+              if(done){
+                job.ending=true
+                job.stripes.close()
+                command('webEnd',{id:job.id,receipt:true})
+              }
+            },()=>{
+              finishOutput(false)
+              command('downloadError',{id:job.id})
+            })
+            job.stripes.pump()
+          }else pump()
           break
         }
+        case 'written':
+          if(output?.stripes&&m.token===output.token)output.stripes.ack(m.n)
+          break
         case 'credit':
           // Each credit follows a completed sink.write, not a local dc.send.
           if(output&&output.id===m.id&&output.credit<8){
@@ -435,7 +480,7 @@ function openPeerFolder(dc,disconnect){
           if(downloadJob?.id===m.id)clearDownload(tr('文件暂不可用'))
           break
         case 'webEnd':webEnd(m);break
-        case 'ended':case 'end':disconnect();break
+        case 'ended':case 'end':ended=true;disconnect();break
       }
     }catch{disconnect()}
   }

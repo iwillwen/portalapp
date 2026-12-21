@@ -163,6 +163,8 @@ dialog button{width:100%}
 #filename{flex:1;min-width:96px}
 .meter{display:grid;justify-items:end;width:85px;max-width:38%;color:var(--primary);font-variant-numeric:tabular-nums}
 .meter progress{margin:2px 0 0;height:8px}
+#folder .meter{width:auto;min-width:min(76px,32%);text-align:right}
+#folder .meter small{line-height:1.35}
 #folder .file button{max-width:48%;white-space:normal;overflow-wrap:anywhere}
 .portal footer{justify-content:center}
 .portal .status:before{background:#ff831f}

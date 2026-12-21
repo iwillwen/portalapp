@@ -71,6 +71,7 @@ pub fn asset(path: &str) -> Response {
         "mark.svg" => ("image/svg+xml", include_str!("../ui/mark.svg")),
         "transfer.svg" => ("image/svg+xml", include_str!("../ui/transfer.svg")),
         "lan.js" => ("text/javascript", include_str!("../ui/lan.js")),
+        "parallel.js" => ("text/javascript", include_str!("../ui/parallel.js")),
         "phone.js" => ("text/javascript", include_str!("../ui/phone.js")),
         "ui.js" => ("text/javascript", include_str!("../ui/ui.js")),
         "pair.js" => ("text/javascript", include_str!("../ui/pair.js")),
