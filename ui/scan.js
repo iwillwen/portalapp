@@ -3,7 +3,7 @@
   const dialog=$('scanner'), video=$('preview'), hint=$('scanHint')
   const canvas=document.createElement('canvas')
   const ctx=canvas.getContext('2d',{willReadFrequently:true})
-  let generation=0, timer, stream,decoder
+  let generation=0, timer, stream,decoder,detector
   const current=id=>dialog.open&&generation===id
   function release(){
     generation++
@@ -40,12 +40,25 @@
     location.assign(url.href)
   }
   async function read(source,w,h,limit,id){
+    // Match the square object-fit:cover preview before scaling portrait frames.
+    const width=source===video?Math.min(w,h):w
+    const height=source===video?width:h
+    const scale=Math.min(1,limit/Math.max(width,height))
+    canvas.width=Math.max(1,Math.round(width*scale))
+    canvas.height=Math.max(1,Math.round(height*scale))
+    ctx.drawImage(source,(w-width)/2,(h-height)/2,width,height,0,0,canvas.width,canvas.height)
+    if(detector===undefined){
+      detector=null
+      try{detector=new BarcodeDetector({formats:['qr_code']})}catch{}
+    }
+    if(detector){
+      let hit
+      try{[hit]=await detector.detect(canvas)}catch{detector=null}
+      if(!current(id))return
+      if(hit?.rawValue)return join(hit.rawValue)
+    }
     decoder??=(await import('./decoder.js')).default
     if(!current(id))return
-    const scale=Math.min(1,limit/Math.max(w,h))
-    canvas.width=Math.max(1,Math.round(w*scale))
-    canvas.height=Math.max(1,Math.round(h*scale))
-    ctx.drawImage(source,0,0,canvas.width,canvas.height)
     const frame=ctx.getImageData(0,0,canvas.width,canvas.height)
     const code=decoder(frame.data,frame.width,frame.height,{inversionAttempts:'attemptBoth'})
     if(code)join(code.data)
@@ -56,7 +69,7 @@
     const id=generation
     hint.textContent=tr('请允许相机访问，或从相册选择图片。')
     try{
-      const media=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280}},audio:false})
+      const media=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false})
       if(!current(id)){media.getTracks().forEach(t=>t.stop());return}
       stream=media
       video.srcObject=media
@@ -66,7 +79,7 @@
       async function frame(){
         if(!current(id))return
         try{
-          if(video.readyState>=2)await read(video,video.videoWidth,video.videoHeight,900,id)
+          if(video.readyState>=2)await read(video,video.videoWidth,video.videoHeight,1080,id)
           if(current(id))timer=setTimeout(frame,200)
         }catch{
           if(current(id)){release();hint.textContent=tr('无法识别画面，请尝试从相册选择。')}

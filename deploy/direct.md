@@ -4,7 +4,7 @@
 
 在 Mac 执行 `sh scripts/mac.sh`。在 Windows 上用 PowerShell 执行 `scripts/windows.ps1`。成品位于 dist。需要开机运行时，分别使用 app.portal.plist 或 register-portal.ps1，确保路径和实际安装位置一致。
 
-首次启动生成配置。修改后请从托盘退出并重启。命令行选项 `--init-config` 仅初始化配置，`--background` 仅启动托盘。
+首次启动只写入 hostname，公网地址随应用更新。旧配置若仍指向旧站点，删除 publicBase 字段即可恢复默认。自部署时可按下例指定地址。修改后请从托盘退出并重启。命令行选项 `--init-config` 仅初始化配置，`--background` 仅启动托盘。
 
 | 平台 | 配置文件 |
 |---|---|

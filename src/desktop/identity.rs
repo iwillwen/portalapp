@@ -1,12 +1,12 @@
 use anyhow::{Context, Result, ensure};
-use serde::{Deserialize, Serialize};
+use serde::Deserialize;
 use std::{
     env, fs,
     io::{ErrorKind, Write},
     path::{Path, PathBuf},
 };
 
-#[derive(Serialize, Deserialize)]
+#[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(super) struct Identity {
     pub hostname: String,
@@ -77,11 +77,8 @@ fn read_or_create(path: &Path, default_hostname: &str) -> Result<Identity> {
     if !path.try_exists()? {
         // Publish the complete file without replacing an existing operator edit.
         let mut tmp = tempfile::NamedTempFile::new_in(directory)?;
-        let initial = Identity {
-            hostname: default_hostname.into(),
-            public_base: default_base(),
-        };
-        serde_json::to_writer_pretty(&mut tmp, &initial)?;
+        // Keep the built-in URL upgradable. Only an explicit publicBase pins the site.
+        serde_json::to_writer_pretty(&mut tmp, &serde_json::json!({"hostname": default_hostname}))?;
         writeln!(tmp)?;
         if let Err(e) = tmp.persist_noclobber(path)
             && e.error.kind() != ErrorKind::AlreadyExists
@@ -168,6 +165,9 @@ mod tests {
         };
         validate(&read(None)?)?;
         let path = tmp.path().join("config.json");
+        let created: serde_json::Value = serde_json::from_slice(&fs::read(&path)?)?;
+        assert!(created.get("publicBase").is_none());
+        assert_eq!(read_identity(&path)?.public_base, default_base());
         let edited = "\u{feff}{\"hostname\": \"Desk007\"}";
         fs::write(&path, edited)?;
         assert_eq!(read(None)?, "Desk007");

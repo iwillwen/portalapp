@@ -24,10 +24,15 @@ const base=process.argv[2]||'http://127.0.0.1:18381/'
       img.src=window.fixture
       await img.decode()
       const canvas=document.createElement('canvas')
-      canvas.width=canvas.height=img.width
+      canvas.width=1080
+      canvas.height=1920
       const ctx=canvas.getContext('2d')
       const stream=canvas.captureStream(10)
-      window.paint=setInterval(()=>ctx.drawImage(img,0,0),60)
+      ctx.fillStyle='#eee'
+      ctx.fillRect(0,0,1080,1920)
+      ctx.translate(540,960)
+      ctx.rotate(0.09)
+      window.paint=setInterval(()=>ctx.drawImage(img,-160,-160,320,320),60)
       return stream
     }}})
   })
