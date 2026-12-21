@@ -10,17 +10,9 @@ function lanUrl(value) {
 function clearDirect() {
   clearTimeout(directTimer)
   directId=undefined
-  $('direct').removeAttribute('href')
-  $('linkHelp').hidden=true
 }
 function updateDirect() {
   if (directId && (directId==='all' ? directArchive!==archiveKey() : !list.some(f=>f.id===directId))) clearDirect()
-}
-$('copyDirect').onclick=async()=>{
-  try {
-    await navigator.clipboard.writeText($('direct').href)
-    toast(tr('已复制，仅限本机本次连接使用。'))
-  } catch { toast(tr('请长按「直接下载」复制链接。')) }
 }
 // Only close an untouched window opened by this click. A browser download
 // manager or a tab the user navigated elsewhere never belongs to Portal.
@@ -88,29 +80,26 @@ function lanDownload(event) {
     if(job.id==='all'?job.archive!==archiveKey():!list.some(f=>f.id===job.id&&f.source==='computer'))throw Error()
     directId=job.id
     directArchive=job.archive
-    $('direct').href=url
-    $('linkHelp').hidden=false
     directTimer=setTimeout(clearDirect,180000)
     connectionLog.note('native download requested')
-    if(job.tab?.closed)return clearDownload(tr('请点「直接下载」继续。'))
+    if(job.tab?.closed)return clearDownload()
+    const link=document.createElement('a')
+    link.href=url
+    link.rel='noreferrer'
     if((job.sameTab || (job.tab && job.doc===job.tab.document)) && event.request===job.request){
-      let link=$('direct')
       if(!job.sameTab){
-        link=job.doc.createElement('a')
-        link.href=url
-        link.rel='noreferrer'
         link.textContent=tr('未开始？点击重试')
         job.doc.querySelector('p').after(link)
       }
       job.navigating=true
       clearTimeout(job.timer)
       job.timer=setTimeout(()=>{
-        if(downloadJob===job)clearDownload(tr('未收到下载确认，请用「直接下载」重试。'))
+        if(downloadJob===job)clearDownload(tr('下载超时'))
       },30000)
       link.click()
       return
     }
     clearDownload()
-    $('direct').click()
+    link.click()
   }catch{clearDownload(tr('无效的下载地址，请重新连接。'))}
 }

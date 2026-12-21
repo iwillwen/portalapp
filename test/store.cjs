@@ -63,15 +63,11 @@ const size=Number(process.env.QD_RTC_MIB||2)*1024*1024+17
     if(tab&&!tab.isClosed())await tab.waitForEvent('close',{timeout:5000})
     assert.equal(p.url(),original)
     assert.equal(p.context().pages().length,1)
-    if (name==='报告.txt') {
-      const anchor=p.locator('#direct')
-      await anchor.waitFor()
-      const [again]=await Promise.all([p.waitForEvent('download'),anchor.click()])
-      assert.equal(fs.readFileSync(await again.path(),'utf8'),'hello world')
-    }
+    assert.equal(await p.locator('#linkHelp,#direct,#copyDirect').count(),0)
     console.log('PASS HTTP',name)
   }
   await download('报告.txt')
+  await download('报告.txt') // Retry from the same file row.
   await download('empty.txt')
   await download('large.bin')
   await download('zip')
@@ -85,7 +81,7 @@ const size=Number(process.env.QD_RTC_MIB||2)*1024*1024+17
   assert.ok(await p.evaluate(()=>['LAN answer','channel open','pairing pending','pairing ready','native download requested','HTTP download started'].every(s=>qaLog.includes(s))))
   assert.ok(await p.evaluate(()=>!qaLog.match(/报告|large\.bin|photo\.bin|http:\/\/|[a-f0-9]{32}|(?:\d+\.){3}\d+|a=candidate|a=fingerprint/)))
   console.log('PASS live connection diagnostics and redaction')
-  const expired=await p.locator('#direct').getAttribute('href')
+  const expired=fallback.url()
   p.once('dialog',dialog=>dialog.accept())
   await p.click('#end')
   await p.waitForSelector('#idle:visible')
