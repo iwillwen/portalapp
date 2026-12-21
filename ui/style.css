@@ -231,3 +231,9 @@ article+article .release{background:#ffab32;color:var(--ink)}
  .cover h1{max-width:65%;line-height:1.1}
  .portal footer,.mobile footer{gap:10px}
 }
+.cover h1,.intro h1{overflow-wrap:anywhere;text-wrap:balance}
+@media(max-width:420px){
+  .actions{flex-wrap:wrap;justify-content:center}
+  .portal #hostname{max-width:48%;text-align:right}
+  .cover h1:lang(de),.cover h1:lang(fr){font-size:clamp(22px,7vw,28px)}
+}

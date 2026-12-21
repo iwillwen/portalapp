@@ -8,7 +8,7 @@ app=Path("dist/Portal.app")
 catalog=json.loads(Path("ui/locales.json").read_text())
 key="发现附近的 Portal 电脑并与手机互传文件。"
 if not os.getenv("PORTAL_SIGNED_APP"):
-    for lang,msg in zip(["zh-Hans","zh-Hant","en","ja","ko"],[key,*catalog[key]]):
+    for lang,msg in zip(["zh-Hans","en","zh-Hant","ja","ko","de","fr","ru"],[key,*catalog[key]]):
         folder=app/"Contents/Resources"/(lang+".lproj")
         folder.mkdir(exist_ok=True)
         (folder/"InfoPlist.strings").write_text('"NSLocalNetworkUsageDescription" = '+json.dumps(msg,ensure_ascii=False)+';\n')
@@ -38,8 +38,8 @@ def sign(path):
 if not os.getenv("PORTAL_SIGNED_APP"):
     sign(app)
 subprocess.run(["codesign","--verify","--strict","-R","=anchor apple generic and certificate leaf[subject.CN] = \""+identity+"\"",app],check=True)
-subprocess.run(["ditto","-c","-k","--keepParent",app,"dist/Portal-0.5.0-mac-arm64.zip"],check=True)
-out="dist/Portal-0.5.0-mac-arm64.dmg"
+subprocess.run(["ditto","-c","-k","--keepParent",app,"dist/Portal-0.5.1-mac-arm64.zip"],check=True)
+out="dist/Portal-0.5.1-mac-arm64.dmg"
 dmgbuild.build_dmg(out,"Portal",settings={
  "files":[str(app)],"symlinks":{"Applications":"/Applications"},
  "icon_locations":{"Portal.app":(160,188),"Applications":(500,188)},

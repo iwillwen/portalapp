@@ -24,14 +24,14 @@ for(const platform of ['mac','win']){
   checksums.push(hash+'  '+name)
   assets.push(name)
   fs.writeFileSync(dir+name,file)
-  download=download.replace('{{'+platform+'}}',name).replace('{{'+platform+'Size}}',(file.length/1048576).toFixed(1)+' MiB')
+  download=download.replace('{{'+platform+'Version}}',name.split('-')[1]).replace('{{'+platform+'}}',name).replace('{{'+platform+'Size}}',(file.length/1048576).toFixed(1)+' MiB')
 }
 assets.push('SHA256SUMS.txt')
 fs.writeFileSync(dir+'SHA256SUMS.txt',checksums.join('\n')+'\n')
-const guides=['zh-CN','zh-TW','en','ja','ko'].map((code,i)=>{
+const guides=['en','zh-CN','zh-TW','ja','ko','de','fr','ru'].map((code,i)=>{
   let page=html('wechat').replace('lang="zh-CN"','lang="'+code+'"')
-  if(i) for(const key of Object.keys(catalog).sort((a,b)=>b.length-a.length)){
-    if(page.includes(key))page=page.replaceAll(key,catalog[key][i-1])
+  if(code!=='zh-CN') for(const key of Object.keys(catalog).sort((a,b)=>b.length-a.length)){
+    if(page.includes(key))page=page.replaceAll(key,catalog[key][i===0?0:i-1])
   }
   return page
 })

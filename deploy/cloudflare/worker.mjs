@@ -68,7 +68,7 @@ async function route(request, env) {
   if (path === '/health') return respond(200, 'ok')
   if (path === '/' || /^\/s\/[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i.test(path)) {
     const lang = (request.headers.get('Accept-Language') || 'en').split(/[,;]/)[0].toLowerCase()
-    const guide = guides[lang.startsWith('zh') ? (/-((hant)|(tw)|(hk)|(mo))\b/.test(lang)?1:0) : lang.startsWith('ja')?3:lang.startsWith('ko')?4:2]
+    const guide = guides[lang.startsWith('zh') ? (/-((hant)|(tw)|(hk)|(mo))\b/.test(lang)?2:1) : ({ja:3,ko:4,de:5,fr:6,ru:7}[lang.split('-')[0]] ?? 0)]
     const page = /micromessenger/i.test(request.headers.get('user-agent'))
       ? guide.replace('/style.css', path === '/' ? './style.css' : '../style.css')
       : path === '/' ? home : entry

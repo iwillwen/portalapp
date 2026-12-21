@@ -17,12 +17,12 @@ const base=process.argv[2] || 'http://127.0.0.1:8788/'
       if(mobile)await trigger.tap()
       else await trigger.press('Enter')
       await menu.waitFor()
-      assert.equal(await menu.getByRole('menuitemradio').count(),5)
+      assert.deepEqual(await menu.getByRole('menuitemradio').allInnerTexts(),['English','简体中文','繁體中文','日本語','한국어','Deutsch','Français','Русский'])
       assert.equal(await menu.getByRole('menuitemradio',{checked:true}).innerText(),'English')
       const box=await menu.boundingBox()
       assert.ok(box.x>=0 && box.y>=0 && box.x+box.width<=p.viewportSize().width && box.y+box.height<=p.viewportSize().height)
       if(process.env.SCREENSHOTS)await p.screenshot({path:'build/menu/'+mobile+'.png'})
-      if(mobile)await menu.getByText('日本語').tap()
+      if(mobile)await menu.getByText('Русский').tap()
       else{
         await p.keyboard.press('Escape')
         await menu.waitFor({state:'hidden'})
@@ -31,10 +31,10 @@ const base=process.argv[2] || 'http://127.0.0.1:8788/'
         await menu.waitFor()
         await p.locator('[role=menuitemradio]:focus').waitFor()
         await p.keyboard.press('ArrowDown')
-        await p.locator('[role=menuitemradio][lang=zh-TW]:focus').waitFor()
+        await p.locator('[role=menuitemradio][lang=zh-CN]:focus').waitFor()
         await p.keyboard.press('Enter')
       }
-      const lang=mobile?'ja':'zh-TW'
+      const lang=mobile?'ru':'zh-CN'
       await p.waitForFunction(lang=>document.documentElement.lang===lang,lang)
       await p.goto(base)
       await trigger.waitFor()

@@ -1,9 +1,9 @@
 {
   "mac": "Portal-0.5.0-mac-arm64.dmg",
-  "win": "Portal-0.5.0-win-x64-setup.exe",
+  "win": "Portal-0.5.1-win-x64-setup.exe",
   "notarized": true,
   "sha256": {
     "Portal-0.5.0-mac-arm64.dmg": "22042c087f906f73922d0b69e6d8dcd5a4480cd8d50e4d45215906a6accfb0a5",
-    "Portal-0.5.0-win-x64-setup.exe": "a92e2b4b3f5f878eb4b7b81c159f31e5cf4ea70d33d936f15a4e87b2e19fcf89"
+    "Portal-0.5.1-win-x64-setup.exe": "4a8ec5ef1e9827b4c1ff669f7c6076e8bf88c0ec9d1ccb7cf22467c6577d80e6"
   }
 }

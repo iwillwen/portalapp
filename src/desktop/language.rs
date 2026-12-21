@@ -6,9 +6,9 @@ use std::{
     },
 };
 
-const CODES: [&str; 5] = ["zh-CN", "zh-TW", "en", "ja", "ko"];
-pub const NAMES: [&str; 5] = ["简中", "繁中", "EN", "日本語", "한국어"];
-type Catalog = HashMap<&'static str, [&'static str; 4]>;
+const CODES: [&str; 8] = ["en", "zh-CN", "zh-TW", "ja", "ko", "de", "fr", "ru"];
+pub const NAMES: [&str; 8] = ["EN", "简中", "繁中", "日本語", "한국어", "DE", "FR", "RU"];
+type Catalog = HashMap<&'static str, [&'static str; 7]>;
 static TEXT: LazyLock<Catalog> =
     LazyLock::new(|| serde_json::from_str(include_str!("../../ui/locales.json")).unwrap());
 fn path() -> Option<std::path::PathBuf> {
@@ -22,12 +22,12 @@ fn index(code: &str) -> usize {
                 .split('-')
                 .any(|part| matches!(part, "tw" | "hk" | "mo" | "hant")) =>
         {
-            1
+            2
         }
-        Some("zh") => 0,
+        Some("zh") => 1,
         Some("ja") => 3,
         Some("ko") => 4,
-        _ => 2,
+        lang => CODES.iter().position(|&c| Some(c) == lang).unwrap_or(0),
     }
 }
 static CURRENT: LazyLock<AtomicUsize> = LazyLock::new(|| {
@@ -49,16 +49,20 @@ pub fn next() {
 }
 pub fn tr(text: &str) -> &str {
     match current() {
-        0 => text,
+        1 => text,
+        0 => TEXT.get(text).map_or(text, |row| row[0]),
         i => TEXT.get(text).map_or(text, |row| row[i - 1]),
     }
 }
 #[test]
 fn locale_variants() {
-    assert_eq!(index("zh-Hant-HK"), 1);
-    assert_eq!(index("zh_CN"), 0);
+    assert_eq!(index("zh-Hant-HK"), 2);
+    assert_eq!(index("zh_CN"), 1);
+    for (i, code) in CODES.iter().enumerate() {
+        assert_eq!(index(code), i);
+    }
     assert_eq!(index("ja-JP"), 3);
     assert_eq!(index("ko"), 4);
-    assert_eq!(index("de-DE"), 2);
-    assert_eq!(TEXT["共享文件夹"][1], "Shared folder");
+    assert_eq!(index("de-DE"), 5);
+    assert_eq!(TEXT["共享文件夹"][0], "Shared folder");
 }

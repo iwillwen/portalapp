@@ -79,7 +79,7 @@ npx wrangler pages deploy build/cloudflare-pages --project-name portalapp --bran
 
 ## 桌面版与语言
 
-[独立下载页](https://portalapp.pages.dev/download) 提供 Apple Silicon DMG、Windows x64 安装程序和 SHA-256 校验值。桌面窗口底部的语言按钮可循环切换，重启后托盘菜单跟随所选语言。网页在页脚选择语言，连接期间隐藏选择器。支持简体中文、繁體中文、English、日本語、한국어。翻译在 ui/locales.json 中，以简中原文为键，其余四个译文按以上顺序排列。
+[独立下载页](https://portalapp.pages.dev/download) 提供 Apple Silicon DMG、Windows x64 安装程序和 SHA-256 校验值。桌面窗口底部的语言按钮可循环切换，重启后托盘菜单跟随所选语言。网页在页脚选择语言，连接期间隐藏选择器。语言顺序为 English、简体中文、繁體中文、日本語、한국어、Deutsch、Français、Русский。ui/locales.json 以简中原文为键，其余七种译文按上述顺序排列。
 
 安装包在 dist 中生成，不提交到 Git。干净工作区执行 npm run build:pages 时会下载缺失的发布文件，按 deploy/cloudflare/release.json 校验后再打包。发布新版本前同步更新文件名、版本号、校验值和公证状态。
 
