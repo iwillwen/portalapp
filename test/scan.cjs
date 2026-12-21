@@ -40,9 +40,11 @@ const base=process.argv[2]||'http://127.0.0.1:18381/'
   await Promise.all([mobile.goto(base),host.goto(base)])
   await host.waitForSelector('#code:visible')
   await mobile.waitForSelector('#code:visible')
-  for(const p of [host,mobile]){
-    assert.ok(await p.isVisible('main > .lan-note:has-text("同一局域网")'))
-  }
+  assert.ok(await host.isVisible('.scan > .lan-note:has-text("同一局域网")'))
+  assert.ok(await mobile.isHidden('.scan > .lan-note'))
+  const button=await mobile.locator('#scanOpen').boundingBox()
+  const note=await mobile.locator('#scanOpen + .lan-note').boundingBox()
+  assert.ok(note.x>=button.x+button.width && Math.abs(note.y+note.height/2-button.y-button.height/2)<2)
   assert.ok(await host.isHidden('#scanOpen'))
   assert.ok(await mobile.isHidden('.scenes'))
   const qrBounds=await host.locator('#invite').boundingBox()
@@ -77,7 +79,7 @@ const base=process.argv[2]||'http://127.0.0.1:18381/'
   }else await photo(qr)
   await host.waitForSelector('#confirm:visible')
   await mobile.waitForSelector('#pending:visible')
-  for(const p of [host,mobile])assert.ok(await p.isVisible('main > .lan-note'))
+  for(const p of [host,mobile])assert.ok(await p.isVisible('main .lan-note:visible'))
   assert.equal(await host.textContent('.digits'),await mobile.textContent('.digits'))
   await host.click('#accept')
   await mobile.waitForSelector('#ready:visible')

@@ -20,7 +20,6 @@
 <body class="portal">
 <header><a class="brand" href="./" aria-label="Portal"><span class="logo"></span></a><span id="hostname">端到端直连</span></header>
 <main>
-  <p class="lan-note">两台设备必须连接到同一局域网。</p>
   <section id="home">
     <div class="connect">
       <div class="intro">
@@ -126,9 +125,13 @@
         </div>
         <h1>连接另一台设备</h1>
         <p>让对方扫描本页二维码，或输入连接 ID。</p>
-        <button id="scanOpen" class="primary" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 8V5a2 2 0 0 1 2-2h3m8 0h3a2 2 0 0 1 2 2v3M3 16v3a2 2 0 0 0 2 2h3m8 0h3a2 2 0 0 0 2-2v-3M3 12h18"/></svg>扫一扫</button>
+        <div class="scan-action">
+          <button id="scanOpen" aria-describedby="scanNetwork" class="primary" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 8V5a2 2 0 0 1 2-2h3m8 0h3a2 2 0 0 1 2 2v3M3 16v3a2 2 0 0 0 2 2h3m8 0h3a2 2 0 0 0 2-2v-3M3 12h18"/></svg>扫一扫</button>
+          <p id="scanNetwork" class="lan-note">两台设备必须连接到同一局域网。</p>
+        </div>
       </div>
       <div class="scan">
+        <p class="lan-note">两台设备必须连接到同一局域网。</p>
         <canvas id="invite" aria-label="本机邀请二维码" hidden></canvas>
         <small id="time" aria-live="off">正在生成连接 ID…</small>
         <button id="code" type="button" aria-label="复制本机连接 ID" hidden></button>
@@ -144,6 +147,7 @@
   </section>
   <section id="confirm" class="center" hidden>
     <div class="badge" data-icon="monitor"></div><h1>允许连接这台设备？</h1>
+    <p class="lan-note">两台设备必须连接到同一局域网。</p>
     <p>请确认另一台设备显示相同的配对码。</p><div class="digits"></div>
     <div class="actions"><button id="reject">拒绝</button><button class="primary" id="accept">允许连接</button></div>
   </section>

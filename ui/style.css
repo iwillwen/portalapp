@@ -183,7 +183,10 @@ dialog button{width:100%}
 .portal #hostname{font-size:14px;color:var(--primary)}
 .mobile span#hostname{line-height:44px;font-weight:600}
 
-#scanOpen{margin-top:12px;min-width:152px;gap:9px}
+.scan-action{display:flex;align-items:center;justify-content:center;gap:14px;width:100%;max-width:360px;margin-top:6px}
+#scanOpen{flex:none;gap:8px;padding:12px 18px;max-width:50%}
+.portal .scan-action .lan-note{margin:0;text-align:left;font-size:13px;line-height:1.5;text-wrap:balance;overflow-wrap:anywhere}
+.scan>.lan-note{display:none;margin:0}
 .lan-note{margin:0 0 14px;text-align:center;font-size:14px;line-height:1.5;font-weight:600;color:var(--primary)}
 main:has(#ready:not([hidden]))>.lan-note{display:none}
 #scanner .lan-note{margin:8px 0}
@@ -195,7 +198,7 @@ main:has(#ready:not([hidden]))>.lan-note{display:none}
 #camera:after{content:'';position:absolute;inset:9%;border:2px solid #fff;border-radius:12px;box-shadow:0 0 0 160px #08182666}
 #scanHint{line-height:1.5;min-height:22px}
 #scanner small{margin-top:12px}
-@media(max-width:700px){#scanOpen{margin-top:6px;width:100%;max-width:310px}.portal .intro h1{margin-top:8px}}
+@media(max-width:700px){.portal .intro h1{margin-top:8px}}
 
 footer{flex-wrap:wrap;gap:14px;padding:10px 0}
 footer a{color:var(--primary);font-weight:600;text-decoration:none}
@@ -267,7 +270,7 @@ article+article .release{background:#ffab32;color:var(--ink)}
   .steps button:hover:before{background:var(--ink)}
   .steps button[aria-pressed=true]:before{width:26px;background:var(--primary)}
 }
-@media (pointer:fine), (hover:hover){#scanOpen{display:none}}
+@media (pointer:fine), (hover:hover){.scan-action{display:none}.scan>.lan-note{display:block}}
 .scenes a{color:var(--primary);font-weight:600;font-size:14px;text-underline-offset:3px}
 .diagram>g:not([hidden]){animation:scene-in .46s cubic-bezier(.2,.7,.2,1) both}
 .scenes article:not([hidden]){animation:caption-in .38s ease-out both}
