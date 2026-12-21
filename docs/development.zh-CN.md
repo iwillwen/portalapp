@@ -28,10 +28,12 @@
 SDK 0.2.0 必须指定应用的 `baseURL`。默认解析该根地址下的 `pair`，也可显式配置自建服务的 `signaling`。官方 CLI 默认使用官方服务。以下测试将 SDK 和 CLI 指向同一台本地容器，无需 Cloudflare 账号。
 
 ```sh
-docker compose -f services/signaling/rust/compose.yaml up -d --build
+PORTAL_ORIGINS=http://127.0.0.1:18846 docker compose -f services/signaling/rust/compose.yaml up -d --build
 curl -fsS http://127.0.0.1:8080/health
 cargo test --locked --manifest-path services/signaling/rust/Cargo.toml
 PORTAL_TEST_URL=http://127.0.0.1:8080/ npm run test:sdk
+node test/sdk-signaling.mjs
+WEBKIT=1 node test/sdk-signaling.mjs
 docker compose -f services/signaling/rust/compose.yaml down
 ```
 
