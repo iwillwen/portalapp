@@ -178,7 +178,7 @@ export function buttons() {
     const saved = savedFile(id)
     b.disabled = saved ? !!saved.busy : !!job && (!job.web || usesPicker())
     b.hidden = current?.id === id
-    b.textContent = tr(saved ? '保存' : queued.has(id) ? '取消排队' : '下载')
+    b.textContent = tr(saved?.retryBlob ? '备用保存' : saved ? '保存' : queued.has(id) ? '取消排队' : '下载')
     showMeter(b.nextElementSibling, b.hidden ? current : null)
     if (b.hidden && job?.web) job.meter = b.nextElementSibling as HTMLElement
   }

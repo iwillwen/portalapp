@@ -6,17 +6,24 @@ const url=process.argv[2]||'http://127.0.0.1:18831/'
 ;(async()=>{
   const browser=await (process.env.WEBKIT?webkit:chromium).launch({executablePath:process.env.QD_BROWSER})
   try{
-    const android=!!process.env.QD_ANDROID
+    const chrome=!!process.env.QD_ANDROID_CHROME
+    const android=!chrome&&!!process.env.QD_ANDROID
+    const fallback=!!process.env.QD_NO_SW
     const harmony=!!process.env.QD_HARMONY
-    const a=await browser.newPage(), b=await browser.newPage({locale:'zh-CN',acceptDownloads:true,
-      userAgent:android?'Mozilla/5.0 (Linux; Android 14; wv) AppleWebKit/537.36 Version/4.0 Chrome/132.0 Mobile Safari/537.36 Via':process.env.QD_IOS?'Mozilla/5.0 (iPhone) AppleWebKit/605.1.15 Version/27 Mobile Safari/604.1':harmony?'Mozilla/5.0 (Phone; OpenHarmony 5.0) AppleWebKit/537.36 HuaweiBrowser/18.0 Mobile Safari/537.36':undefined})
+    const xlook=process.env.QD_HARMONY==='xlook'
+    const harmonyUA={
+      ark:'Mozilla/5.0 (Linux; Android 12) AppleWebKit/537.36 Chrome/132.0 ArkWeb/4.1 Mobile Safari/537.36',
+      xlook:'Mozilla/5.0 (Phone; OpenHarmony 5.0) AppleWebKit/537.36 XLook/3.0 Mobile Safari/537.36',
+    }[process.env.QD_HARMONY]
+    const a=await browser.newPage(), b=await browser.newPage({locale:'zh-CN',acceptDownloads:true,serviceWorkers:fallback?'block':'allow',
+      userAgent:harmonyUA || (chrome?'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/159.0 Mobile Safari/537.36':android&&!fallback?'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/148.0 Mobile Safari/537.36':android?'Mozilla/5.0 (Linux; Android 14; wv) AppleWebKit/537.36 Version/4.0 Chrome/132.0 Mobile Safari/537.36 Via':process.env.QD_IOS?'Mozilla/5.0 (iPhone) AppleWebKit/605.1.15 Version/27 Mobile Safari/604.1':harmony?'Mozilla/5.0 (Phone; OpenHarmony 5.0) AppleWebKit/537.36 HuaweiBrowser/18.0 Mobile Safari/537.36':undefined)})
     const sharing=!!process.env.QD_SHARE
-    const name=android?'报告 2026 (1).zip':sharing?'fixture.mp4':'fixture.apk'
-    let size=233413017
-    await b.addInitScript(({harmony,sharing})=>{
-      window.showSaveFilePicker=harmony?async()=>{throw Error('unexpected picker')}:undefined
-      Object.defineProperty(navigator,'canShare',{value:({files})=>sharing?files[0].type==="video/mp4":harmony})
-      Object.defineProperty(navigator,'share',{value:async({files:[file]})=>{
+    const name=chrome?'Portal-Intro-EN-v5.mp4':android||harmony?'报告 2026 (1).zip':sharing?'fixture.mp4':'fixture.apk'
+    let size=chrome?6537765:233413017
+    await b.addInitScript(({harmony,sharing,android})=>{
+      window.showSaveFilePicker=harmony||android?async()=>{throw Error('unexpected picker')}:undefined
+      Object.defineProperty(navigator,'canShare',{value:android?undefined:({files})=>sharing?files[0].type==="video/mp4":harmony})
+      Object.defineProperty(navigator,'share',{value:android?undefined:async({files:[file]})=>{
         if(!sharing)throw Error('unsupported')
         for(let pos=0;pos<file.size;pos+=1048576){
           const data=new Uint8Array(await file.slice(pos,pos+1048576).arrayBuffer())
@@ -25,7 +32,14 @@ const url=process.argv[2]||'http://127.0.0.1:18831/'
         window.shared=[file.name,file.size,file.type]
       }})
       Object.defineProperty(navigator,'clipboard',{value:{writeText:v=>window.log=v}})
-    },{harmony,sharing})
+    },{harmony,sharing,android})
+    if(chrome)await b.addInitScript(()=>{
+      window.showSaveFilePicker=async({suggestedName})=>{
+        const root=await navigator.storage.getDirectory()
+        window.picked=await root.getFileHandle(suggestedName,{create:true})
+        return window.picked
+      }
+    })
     await Promise.all([a.goto(url),b.goto(url)])
     await a.waitForSelector('#code:visible')
     await b.fill('#target',await a.textContent('#code'))
@@ -52,6 +66,14 @@ const url=process.argv[2]||'http://127.0.0.1:18831/'
       await b.waitForSelector('#toast',{state:'hidden'})
     }
     await b.click('#folder button')
+    if(chrome){
+      await b.waitForFunction(()=>!!window.picked)
+      for(let i=0;i<100 && await b.evaluate(async()=>(await window.picked.getFile()).size)!==size;i++)await new Promise(r=>setTimeout(r,100))
+      assert.equal(await b.evaluate(async()=>(await window.picked.getFile()).size),size)
+      assert.equal(await b.evaluate(()=>window.picked.name),name)
+      console.log('PASS Android Chrome picker',size)
+      return
+    }
     await b.waitForSelector('#folder button:has-text("保存"), #toast:visible',{timeout:120000})
     if(await b.isVisible('#toast'))throw Error(await b.textContent('#toast'))
     if(sharing){
@@ -61,9 +83,29 @@ const url=process.argv[2]||'http://127.0.0.1:18831/'
       console.log('PASS RTC to simulated system share',size)
       return
     }
+    if(xlook && fallback){
+      await b.click('#folder button')
+      await b.waitForSelector('#toast:has-text("华为浏览器")')
+      assert.equal(await b.locator('#folder button').innerText(),'保存')
+      assert.equal(await b.locator('a[href^="blob:"]').count(),0)
+      console.log('PASS XLook retains file without worker')
+      return
+    }
     const [item]=await Promise.all([b.waitForEvent('download'),b.click('#folder button')])
     assert.equal(item.suggestedFilename(),name)
-    if(android){
+    if(android && !fallback){
+      assert.ok(item.url().includes('/_download/'))
+      assert.ok(!item.url().includes('2026'))
+      assert.equal(await b.evaluate(async url=>(await fetch(url)).status,item.url()),404)
+      const [retry]=await Promise.all([b.waitForEvent('download'),b.click('#folder button:has-text("备用保存")')])
+      assert.equal(retry.suggestedFilename(),name)
+      assert.ok(retry.url().startsWith('blob:'))
+    }
+    if(xlook){
+      assert.ok(item.url().includes('/_download/'))
+      assert.equal(await b.locator('a[href^="blob:"]').count(),0)
+      assert.equal(await b.locator('#folder button').innerText(),'保存')
+    }else if(android||harmony){
       const metadata=await b.evaluate(async()=>{
         const a=document.querySelector('a[download][href^="blob:"]')
         // WebView download handlers may reopen the object URL from the page.
@@ -81,7 +123,9 @@ const url=process.argv[2]||'http://127.0.0.1:18831/'
     assert.equal(n,size)
     await b.locator('#hostname').click({clickCount:5})
     const log=await b.evaluate(()=>window.log)
-    if(harmony)assert.ok(log.includes('HarmonyOS skip save picker')&&!log.includes('opening save picker'))
+    if(android)assert.ok(log.includes('Android skip save picker')&&!log.includes('opening save picker')&&log.includes('rx name=present'))
+    if(xlook)assert.ok(log.includes('XLook attachment requested')&&!log.includes('opening save picker'))
+    else if(harmony)assert.ok(item.url().startsWith('blob:')&&log.includes('HarmonyOS anchor download requested')&&log.includes('HarmonyOS skip save picker')&&!log.includes('opening save picker'))
     assert.ok(log.includes('rx complete bytes='+size)&&log.includes('save=download')&&!log.includes('fixture'))
     console.log('PASS RTC to download',n)
   }finally{await browser.close()}

@@ -50,3 +50,37 @@ worker.addEventListener('fetch', (event) => {
     )
   }
 })
+
+// A local attachment response gives Android download handlers a filename
+// even when they ignore the download attribute on blob: links.
+const exportsByUrl = new Map<string, { file: File; port: MessagePort }>()
+worker.addEventListener('message', (event) => {
+  const port = event.ports[0]
+  const file = event.data?.file
+  if (event.data?.type !== 'portal-export' || !port || !(file instanceof File)) return
+  const url = new URL('_download/' + crypto.randomUUID(), scopeURL).href
+  exportsByUrl.set(url, { file, port })
+  setTimeout(() => exportsByUrl.delete(url), 10000)
+  port.postMessage(url)
+})
+worker.addEventListener('fetch', (event) => {
+  const { url, method } = event.request
+  if (method !== 'GET' || !url.startsWith(scopeURL.href + '_download/')) return
+  const entry = exportsByUrl.get(url)
+  if (!entry) {
+    event.respondWith(new Response(null, { status: 404 }))
+    return
+  }
+  exportsByUrl.delete(url)
+  const { file, port } = entry
+  const ascii = file.name.replace(/[^a-zA-Z0-9._ ()-]/g, '_')
+  const encoded = encodeURIComponent(file.name).replace(/['()*]/g, c => '%' + c.charCodeAt(0).toString(16))
+  event.respondWith(new Response(file, { headers: {
+    'Content-Disposition': `attachment; filename="${ascii}"; filename*=UTF-8''${encoded}`,
+    'Content-Type': 'application/octet-stream',
+    'X-Content-Type-Options': 'nosniff',
+    'Content-Length': String(file.size),
+    'Cache-Control': 'no-store',
+  } }))
+  port.postMessage('started')
+})

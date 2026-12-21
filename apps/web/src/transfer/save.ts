@@ -1,3 +1,4 @@
+import { baseURL } from '../shared/base'
 import { tr } from '../i18n'
 import { buttons } from './session'
 import { rangeSize } from '@sdk/ranges'
@@ -126,8 +127,25 @@ async function tempLease(): Promise<{ key: string; release: () => void }> {
 
 const memoryLimit = 32 * 1024 * 1024
 let retainedBytes = 0
+// Some Android WebViews expose a picker that creates "(invalid)" despite
+// suggestedName. Via can also present a Chrome UA without a WebView token.
+function androidPickerUnsafe() {
+  const ua = navigator.userAgent
+  return /Android/i.test(ua) && (/\b(?:wv|Via)\b/i.test(ua) || (!navigator.share && !navigator.canShare))
+}
+// Some HarmonyOS browsers map both the picker and share sheet to upload UI.
+// Use one policy for receiving and exporting, including Android-compatible UAs.
+function isXLook() {
+  return /\bXLook\b/i.test(navigator.userAgent)
+}
+function harmonyDownload() {
+  const platform = (navigator as Navigator & { userAgentData?: { platform?: string } }).userAgentData?.platform
+  return isXLook() || /HarmonyOS|OpenHarmony|\bOHOS\b|HuaweiBrowser|ArkWeb/i.test(
+    [navigator.userAgent, navigator.platform, platform].join(' '),
+  )
+}
 export function usesPicker() {
-  return !!window.showSaveFilePicker && !/HarmonyOS|OpenHarmony|\bOHOS\b|HuaweiBrowser\//i.test(navigator.userAgent)
+  return !!window.showSaveFilePicker && !harmonyDownload() && !androidPickerUnsafe()
 }
 function storageError() {
   return new DOMException('Insufficient temporary storage', 'QuotaExceededError')
@@ -192,12 +210,12 @@ export async function openSink(name: string, size: number, parallel = false) {
   let writer: FileSystemWritableFileStream
   let parts: BlobPart[] | undefined
   let pool: Awaited<ReturnType<typeof openWritePool>> = null
-  // Some HarmonyOS browsers expose a save picker backed by an upload dialog.
-  // Receive privately first and export on a fresh tap in the browser instead.
-  const harmony = /HarmonyOS|OpenHarmony|\bOHOS\b|HuaweiBrowser\//i.test(navigator.userAgent)
+  const harmony = harmonyDownload()
   const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
     (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
   const picker = usesPicker()
+  if (!harmony && androidPickerUnsafe()) connectionLog.note('Android skip save picker')
+  connectionLog.note('rx name=' + (/^\(invalid\)(?: \(\d+\))?$/i.test(name) ? 'invalid' : 'present'))
   if (harmony) connectionLog.note('HarmonyOS skip save picker')
   let retained = 0
   const remove = async () => {
@@ -305,7 +323,7 @@ export async function openSink(name: string, size: number, parallel = false) {
       // file only, and keep the next user gesture for the actual export.
       let share: (() => Promise<void>) | null = null
       try {
-        const candidate = /HuaweiBrowser\//i.test(navigator.userAgent) ? null : shareCandidate(file)
+        const candidate = harmony ? null : shareCandidate(file)
         if (candidate) share = () => navigator.share({ files: [candidate] })
       } catch (e) {
         connectionLog.error('canShare', e)
@@ -329,7 +347,7 @@ export async function openSink(name: string, size: number, parallel = false) {
   }
 }
 type ExportFile = NonNullable<Awaited<ReturnType<Awaited<ReturnType<typeof openSink>>['close']>>>
-const saved = new Map<string, ExportFile & { busy?: boolean }>()
+const saved = new Map<string, ExportFile & { busy?: boolean; retryBlob?: boolean; lastRequest?: number }>()
 export function savedFile(id: string) {
   return saved.get(id)
 }
@@ -342,6 +360,37 @@ export function discardSaved() {
   saved.clear()
   buttons()
 }
+// Only navigate a hidden frame after our own worker acknowledges the file.
+// Acknowledgement means the response started, not that the device saved it.
+async function localAttachment(file: File): Promise<boolean> {
+  const worker = navigator.serviceWorker?.controller
+  if (!worker || worker.scriptURL !== new URL('sw.js', baseURL).href) return false
+  return new Promise((resolve) => {
+    const { port1, port2 } = new MessageChannel()
+    const frame = document.createElement('iframe')
+    frame.hidden = true
+    frame.referrerPolicy = 'no-referrer'
+    function finish(started: boolean) {
+      clearTimeout(timer)
+      port1.close()
+      if (started) setTimeout(() => frame.remove(), 60000)
+      else frame.remove()
+      resolve(started)
+    }
+    const timer = setTimeout(() => finish(false), 2500)
+    port1.onmessage = ({ data }) => {
+      if (data === 'started') return finish(true)
+      if (typeof data !== 'string' || !data.startsWith(new URL('_download/', baseURL).href)) return finish(false)
+      frame.src = data
+      document.body.append(frame)
+    }
+    try {
+      worker.postMessage({ type: 'portal-export', file }, [port2])
+    } catch {
+      finish(false)
+    }
+  })
+}
 export async function shareSaved(id: string) {
   const result = saved.get(id)
   if (!result || result.busy) return
@@ -349,31 +398,64 @@ export async function shareSaved(id: string) {
   buttons()
   try {
     if (!result.share) {
-      const link = document.createElement('a')
-      link.download = result.name
       // Android WebViews may resolve the Blob and inspect the anchor asynchronously.
       // Preserve the file metadata without reading the OPFS snapshot into RAM.
       const android = /Android/i.test(navigator.userAgent)
-      const file = android
+      const harmony = harmonyDownload()
+      const named = android || harmony
+      const file = named
         ? new File([result.file], result.name, {
             type: fileType(result.name) || result.file.type || 'application/octet-stream',
             lastModified: result.file.lastModified,
           })
         : result.file
+      // XLook ignores blob: downloads. Keep the original available for a
+      // fresh attachment request if the browser hands off to another app.
+      if (isXLook()) {
+        if (!(await localAttachment(file))) {
+          connectionLog.note('XLook attachment unavailable')
+          toast(tr('浏览器无法启动下载，请重试或改用华为浏览器接收。'))
+          return
+        }
+        connectionLog.note('XLook attachment requested')
+        const requested = result.lastRequest = Date.now()
+        setTimeout(() => {
+          if (saved.get(id) !== result || result.lastRequest !== requested) return
+          saved.delete(id)
+          buttons()
+          void result.remove()
+        }, 60000)
+        return
+      }
+      if (!harmony && android && !result.retryBlob && (await localAttachment(file))) {
+        connectionLog.note('Android attachment requested')
+        // A WebView can hand the URL to an external manager outside the worker.
+        // Keep a direct Blob retry available without receiving the file again.
+        result.retryBlob = true
+        setTimeout(() => {
+          if (saved.get(id) !== result) return
+          saved.delete(id)
+          buttons()
+          void result.remove()
+        }, 60000)
+        return
+      }
+      const link = document.createElement('a')
+      link.download = result.name
       const objectURL = URL.createObjectURL(file)
       link.href = objectURL
       link.hidden = true
-      if (android) link.textContent = result.name
+      if (named) link.textContent = result.name
       try {
         document.body.append(link)
         link.click()
-        connectionLog.note('browser download requested')
+        connectionLog.note(harmony ? 'HarmonyOS anchor download requested' : 'browser download requested')
         // Keep the backing file alive while the download manager reads it.
         if (saved.get(id) === result) saved.delete(id)
         buttons()
         setTimeout(result.remove, 60000)
       } finally {
-        if (!android) link.remove()
+        if (!named) link.remove()
         setTimeout(() => {
           link.remove()
           URL.revokeObjectURL(objectURL)
