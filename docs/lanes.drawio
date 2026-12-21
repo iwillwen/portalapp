@@ -1,0 +1,88 @@
+<mxfile host="drawio">
+  <diagram name="Range scheduling">
+    <mxGraphModel background="#FFFFFF" pageWidth="1200" pageHeight="680">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="2" parent="1" vertex="1" value="" style="rounded=1;absoluteArcSize=1;arcSize=16;strokeWidth=2;strokeColor=none;fillColor=#FFFFFF;fontFamily=Helvetica;fontColor=#111827;fontSize=20;fontStyle=0;align=center;">
+          <mxGeometry x="0" y="0" width="1200" height="680" as="geometry" />
+        </mxCell>
+        <mxCell id="3" parent="1" vertex="1" value="Portal   /   Parallel transfer of a 1 MiB file" style="rounded=1;absoluteArcSize=1;arcSize=16;strokeWidth=2;strokeColor=none;fillColor=none;fontFamily=Helvetica;fontColor=#111827;fontSize=34;fontStyle=1;align=left;">
+          <mxGeometry x="42" y="20" width="1110" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="4" parent="1" edge="1" style="strokeColor=#DAE2ED;strokeWidth=3;dashed=0;startArrow=none;endArrow=none;startFill=1;endFill=1;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="42" y="88" as="sourcePoint" />
+            <mxPoint x="1158" y="88" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="5" parent="1" vertex="1" value="①  Control    ·    Negotiate lanes on lane 0    /    Replay unacknowledged commands on a live lane" style="rounded=1;absoluteArcSize=1;arcSize=16;strokeWidth=2;strokeColor=#CB5800;fillColor=#FFF3CC;fontFamily=Helvetica;fontColor=#CB5800;fontSize=21;fontStyle=1;align=center;">
+          <mxGeometry x="42" y="114" width="1116" height="68" as="geometry" />
+        </mxCell>
+        <mxCell id="6" parent="1" vertex="1" value="" style="rounded=1;absoluteArcSize=1;arcSize=16;strokeWidth=2;strokeColor=#475569;fillColor=#F1F5F9;fontFamily=Helvetica;fontColor=#111827;fontSize=20;fontStyle=0;align=center;">
+          <mxGeometry x="42" y="228" width="263" height="274" as="geometry" />
+        </mxCell>
+        <mxCell id="7" parent="1" vertex="1" value="②  Sender" style="rounded=1;absoluteArcSize=1;arcSize=16;strokeWidth=2;strokeColor=#475569;fillColor=#F1F5F9;fontFamily=Helvetica;fontColor=#111827;fontSize=23;fontStyle=1;align=center;">
+          <mxGeometry x="42" y="228" width="263" height="58" as="geometry" />
+        </mxCell>
+        <mxCell id="8" parent="1" vertex="1" value="Queue R0–R8&#10;&#10;4 slots per lane&#10;&#10;Retry queue first" style="rounded=1;absoluteArcSize=1;arcSize=16;strokeWidth=2;strokeColor=none;fillColor=#FFFFFF;fontFamily=Helvetica;fontColor=#111827;fontSize=20;fontStyle=0;align=center;">
+          <mxGeometry x="54" y="298" width="239" height="192" as="geometry" />
+        </mxCell>
+        <mxCell id="9" parent="1" vertex="1" value="" style="rounded=1;absoluteArcSize=1;arcSize=16;strokeWidth=2;strokeColor=#475569;fillColor=#F1F5F9;fontFamily=Helvetica;fontColor=#111827;fontSize=20;fontStyle=0;align=center;">
+          <mxGeometry x="895" y="228" width="263" height="274" as="geometry" />
+        </mxCell>
+        <mxCell id="10" parent="1" vertex="1" value="③  Receiver" style="rounded=1;absoluteArcSize=1;arcSize=16;strokeWidth=2;strokeColor=#475569;fillColor=#F1F5F9;fontFamily=Helvetica;fontColor=#111827;fontSize=23;fontStyle=1;align=center;">
+          <mxGeometry x="895" y="228" width="263" height="58" as="geometry" />
+        </mxCell>
+        <mxCell id="11" parent="1" vertex="1" value="Reassemble frames&#10;&#10;Write at offset&#10;&#10;Mark as written" style="rounded=1;absoluteArcSize=1;arcSize=16;strokeWidth=2;strokeColor=none;fillColor=#FFFFFF;fontFamily=Helvetica;fontColor=#111827;fontSize=20;fontStyle=0;align=center;">
+          <mxGeometry x="907" y="298" width="239" height="192" as="geometry" />
+        </mxCell>
+        <mxCell id="12" parent="1" vertex="1" value="Lane 0       ·       R0     R3     R6" style="rounded=1;absoluteArcSize=1;arcSize=16;strokeWidth=2;strokeColor=none;fillColor=none;fontFamily=Helvetica;fontColor=#184CFA;fontSize=22;fontStyle=1;align=center;">
+          <mxGeometry x="320" y="213" width="560" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="13" parent="1" edge="1" style="strokeColor=#184CFA;strokeWidth=3;dashed=0;startArrow=none;endArrow=block;startFill=1;endFill=1;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="305" y="266" as="sourcePoint" />
+            <mxPoint x="895" y="266" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="14" parent="1" vertex="1" value="Lane 1       ·       R1     R4     R7" style="rounded=1;absoluteArcSize=1;arcSize=16;strokeWidth=2;strokeColor=none;fillColor=none;fontFamily=Helvetica;fontColor=#184CFA;fontSize=22;fontStyle=1;align=center;">
+          <mxGeometry x="320" y="310" width="560" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="15" parent="1" edge="1" style="strokeColor=#184CFA;strokeWidth=3;dashed=0;startArrow=none;endArrow=block;startFill=1;endFill=1;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="305" y="363" as="sourcePoint" />
+            <mxPoint x="895" y="363" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="16" parent="1" vertex="1" value="Lane 2       ·       R2     R5     R8" style="rounded=1;absoluteArcSize=1;arcSize=16;strokeWidth=2;strokeColor=none;fillColor=none;fontFamily=Helvetica;fontColor=#184CFA;fontSize=22;fontStyle=1;align=center;">
+          <mxGeometry x="320" y="407" width="560" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="17" parent="1" edge="1" style="strokeColor=#184CFA;strokeWidth=3;dashed=0;startArrow=none;endArrow=block;startFill=1;endFill=1;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="305" y="460" as="sourcePoint" />
+            <mxPoint x="895" y="460" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="18" parent="1" edge="1" style="strokeColor=#00857D;strokeWidth=3;dashed=1;startArrow=none;endArrow=block;startFill=1;endFill=1;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="895" y="487" as="sourcePoint" />
+            <mxPoint x="305" y="487" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="19" parent="1" vertex="1" value="rangeAck after write" style="rounded=1;absoluteArcSize=1;arcSize=16;strokeWidth=2;strokeColor=none;fillColor=#FFFFFF;fontFamily=Helvetica;fontColor=#00857D;fontSize=20;fontStyle=1;align=center;">
+          <mxGeometry x="440" y="465" width="320" height="44" as="geometry" />
+        </mxCell>
+        <mxCell id="20" parent="1" vertex="1" value="" style="rounded=1;absoluteArcSize=1;arcSize=16;strokeWidth=2;strokeColor=#184CFA;fillColor=#EFF6FF;fontFamily=Helvetica;fontColor=#111827;fontSize=20;fontStyle=0;align=center;">
+          <mxGeometry x="42" y="548" width="1116" height="96" as="geometry" />
+        </mxCell>
+        <mxCell id="21" parent="1" vertex="1" value="④  File layout after out-of-order writes" style="rounded=1;absoluteArcSize=1;arcSize=16;strokeWidth=2;strokeColor=none;fillColor=none;fontFamily=Helvetica;fontColor=#184CFA;fontSize=21;fontStyle=1;align=center;">
+          <mxGeometry x="52" y="555" width="1096" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="22" parent="1" vertex="1" value="R0–R7    ×    131,008 bytes       +       R8    ×    512 bytes       =       1,048,576 bytes" style="rounded=1;absoluteArcSize=1;arcSize=16;strokeWidth=2;strokeColor=none;fillColor=none;fontFamily=Helvetica;fontColor=#111827;fontSize=20;fontStyle=0;align=center;">
+          <mxGeometry x="52" y="596" width="1096" height="35" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
