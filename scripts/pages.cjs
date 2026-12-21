@@ -2,7 +2,7 @@ const fs = require('node:fs')
 const dir = 'build/cloudflare-pages/'
 fs.rmSync(dir, {recursive:true, force:true})
 fs.mkdirSync(dir+'_worker.js', {recursive:true})
-const assets = 'language.js portal.png style.css mark.svg transfer.svg lan.js phone.js ui.js pair.js save.js scan.js decoder.js qr.js desk.js entry.js'.split(' ')
+const assets = 'language.js portal.png style.css mark.svg transfer.svg cli.js lan.js phone.js ui.js pair.js save.js scan.js decoder.js qr.js desk.js entry.js'.split(' ')
 for (const name of assets) fs.copyFileSync('ui/'+name, dir+name)
 const html = name => fs.readFileSync('ui/'+name+'.html','utf8')
 const folder = html('folder')
@@ -13,7 +13,7 @@ const release = require('../deploy/cloudflare/release.json')
 const checksums = []
 const {createElement}=require('react')
 const {renderToStaticMarkup}=require('react-dom/server')
-const {ArrowDown}=require('lucide-react')
+const {ArrowDown,Copy}=require('lucide-react')
 const arrow=renderToStaticMarkup(createElement(ArrowDown,{size:18,'aria-hidden':true}))
 let download = html('download').replaceAll('{{arrowDown}}',arrow)
 for(const platform of ['mac','win']){
@@ -35,8 +35,14 @@ const guides=['en','zh-CN','zh-TW','ja','ko','de','fr','ru'].map((code,i)=>{
   }
   return page
 })
+const index=html('index')
+const diagram=index.slice(index.indexOf('<svg class="diagram"'),index.indexOf('</defs>')+7)
+const agent=index.match(/<g hidden id="agentScene">[\s\S]*?<\/svg>/)[0].replace('<g hidden','<g')
+const cli=html('cli').replace('{{cliVersion}}',require('../npm/package.json').version).replace('{{scene}}',diagram+agent)
+  .replaceAll('{{copy}}',renderToStaticMarkup(createElement(Copy,{size:18,'aria-hidden':true})))
 const templates = {
-  assets, home:html('index').replace('{{folder}}',folder),
+  cli,
+  assets, home:index.replace('{{folder}}',folder),
   entry:html('entry').replace('{{folder}}',folder.replaceAll('./transfer.svg','../transfer.svg')),
   guides,download
 }

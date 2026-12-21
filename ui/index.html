@@ -79,8 +79,13 @@
               <use href="#door" color="#ff9000" transform="translate(261 105) scale(.85 .7)"/>
               <path d="M71 63Q180-30 289 63" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="5 6"/>
               <path d="M271 60l20 5-7-20z"/>
-              <use href="#runner" transform="translate(159 89) rotate(9) scale(.98)"/>
-              <path d="M196 66V38h18l6 6h23v33h-47z" fill="#ffa51d" stroke="currentColor" stroke-width="4" transform="translate(3 10) rotate(10 215 55) scale(.97)"/>
+              <circle cx="159" cy="56" r="11"/>
+              <path d="M156 81l-7 25" stroke="currentColor" stroke-width="21" stroke-linecap="round"/>
+              <path d="M149 104l-15 25-17-6m32-19 23 13 6 27" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="12"/>
+              <path d="M156 78l25 24 37-5" fill="none" stroke="currentColor" stroke-width="10" stroke-linecap="round"/>
+              <path d="M180 67h19l5 6h26v31h-50z" fill="#ffac31" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round"/>
+              <path d="M182 82h46" stroke="white" stroke-width="3"/>
+              <path d="M151 81l15 23h26" fill="none" stroke="currentColor" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
               <path d="M24 105h40m-11-10 11 10-11 10" fill="none" stroke="#0098ff" stroke-width="5"/>
               <path d="M301 105l10 9 18-21" fill="none" stroke="#ff9000" stroke-width="5"/>
             </g>
@@ -93,10 +98,29 @@
               <path d="M143 37h74l-11-10m11 10-11 10" stroke="#0098ff" stroke-width="5" fill="none"/>
               <path d="M217 120h-74l11 10m-11-10 11-10" stroke="#ff9000" stroke-width="4" fill="none"/>
             </g>
+            <g hidden id="agentScene">
+              <use href="#door" color="#0098ff" transform="translate(113 87) rotate(-6)"/>
+              <use href="#door" color="#ff9000" transform="translate(245 87) rotate(6)"/>
+              <use href="#person" transform="translate(316 92) scale(-1 1)"/>
+              <rect x="11" y="50" width="70" height="49" rx="12"/>
+              <path stroke="currentColor" stroke-width="5" d="M46 35v17M4 66v17M88 66v17"/>
+              <circle cx="46" cy="32" r="6" fill="#0098ff"/>
+              <path d="M31 68v9M61 68v9" stroke="white" stroke-width="7" stroke-linecap="round"/>
+              <rect x="20" y="103" width="52" height="38" rx="5"/>
+              <path d="M31 113l8 8-8 8m13-1h15" fill="none" stroke="white" stroke-width="4"/>
+              <path d="M35 140v11m22-11v11M22 109l-12 21m60-19 22-12" stroke="currentColor" stroke-width="8"/>
+              <path d="M107 84h117m-13-12 13 12-13 12" stroke="#0098ff" stroke-width="5" fill="none"/>
+              <g transform="rotate(-10 173 81)" stroke="currentColor" stroke-width="4">
+                <path d="M147 46h36l18 18v51h-54z" fill="white"/>
+                <path d="M183 47v17h17M157 78h34m-34 11h34m-34 11h19" fill="none"/>
+              </g>
+              <path d="M192 30l3 9 9 3-9 3-3 9-3-9-9-3 9-3z" fill="#ff9000"/>
+            </g>
           </svg>
           <article><h1>手机与电脑互传</h1><p>用手机扫描右侧二维码，连接后双方都能发送文件。</p></article>
           <article hidden><h1>两台电脑互传文件</h1><p>在另一台电脑打开 Portal，输入右侧的连接 ID。</p></article>
           <article hidden><h1>两部手机互传</h1><p>两部手机都打开 Portal，用一部扫描另一部的二维码。</p></article>
+          <article hidden><h1>让 AI Agent 发文件</h1><p>让本机 Agent 生成二维码，手机扫码取文件。</p><a href="./cli">Portal CLI →</a></article>
           <div class="steps"></div>
         </div>
         <h1>连接另一台设备</h1>
@@ -132,6 +156,6 @@
   <button type="button" id="choosePhoto" class="primary">从相册选择</button>
   <small>仅在本机识别，不上传图片</small>
 </dialog>
-<footer>文件仅在端到端传输<a href="https://portalapp.pages.dev/download" target="_blank" rel="noopener">下载桌面版</a></footer>
+<footer><span>文件仅在端到端传输</span><a href="https://portalapp.pages.dev/cli">Portal CLI</a><a href="https://portalapp.pages.dev/download" target="_blank" rel="noopener">下载桌面版</a></footer>
 <div id="toast" role="status" hidden></div>
 </body></html>

@@ -38,7 +38,7 @@ const base=process.argv[2]||'http://127.0.0.1:18381/'
   assert.ok(await host.isHidden('#scanOpen'))
   assert.ok(await mobile.isHidden('.scenes'))
   const qrBounds=await host.locator('#invite').boundingBox()
-  for(const i of [1,2,0]){
+  for(const i of [1,2,3,0]){
     await host.locator('.steps button').nth(i).click()
     assert.ok(await host.locator('.scenes article').nth(i).isVisible())
     assert.equal(await host.locator('.diagram > g:visible').count(),1)

@@ -1,4 +1,4 @@
-import {home, entry, guides, download, assets} from './templates.mjs'
+import {home, entry, guides, download, cli, assets} from './templates.mjs'
 
 function respond(status, body = '', type = 'text/plain') {
   return new Response(new TextEncoder().encode(body), {
@@ -64,6 +64,7 @@ async function route(request, env) {
   const path = url.pathname.slice(scope.length)
   if (path === '/pair') return pair(request, env.PAIR_DB, scope)
   if (!['GET','HEAD'].includes(request.method)) return respond(405)
+  if(path === '/cli') return respond(200,cli,'text/html')
   if(path === '/download') return respond(200,download,'text/html')
   if (path === '/health') return respond(200, 'ok')
   if (path === '/' || /^\/s\/[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i.test(path)) {

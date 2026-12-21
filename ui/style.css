@@ -253,7 +253,7 @@ article+article .release{background:#ffab32;color:var(--ink)}
   .portal .intro>:not(.scenes){display:none}
   .portal .intro{padding:24px 16px 12px;background:linear-gradient(145deg,#f5fbfe99,#dbf1fcbb),radial-gradient(#a3cede 1px,transparent 1px) 0 0/17px 17px,#e8f7ff}
   .scenes{display:grid;grid-template-columns:minmax(0,1fr);width:100%;justify-items:center}
-  .diagram{width:94%;max-width:370px;height:auto;grid-row:1;grid-column:1}
+  .scenes .diagram{width:94%;max-width:370px;height:auto;grid-row:1;grid-column:1}
   .scenes article{grid-area:2/1;text-wrap:balance;align-self:start}
   .scenes article[hidden]{display:block!important;visibility:hidden}
   .scenes h1{font-size:clamp(22px,3vw,28px);line-height:1.2;margin:14px 0 9px}
@@ -265,3 +265,33 @@ article+article .release{background:#ffab32;color:var(--ink)}
   .steps button[aria-pressed=true]:before{width:26px;background:var(--primary)}
 }
 @media (pointer:fine), (hover:hover){#scanOpen{display:none}}
+.scenes a{color:var(--primary);font-weight:600;font-size:14px;text-underline-offset:3px}
+.diagram>g:not([hidden]){animation:scene-in .46s cubic-bezier(.2,.7,.2,1) both}
+.scenes article:not([hidden]){animation:caption-in .38s ease-out both}
+@media(prefers-reduced-motion:no-preference){.steps button:before{transition:width .32s,background-color .32s}}
+@keyframes scene-in{from{opacity:0;transform:translateX(-18px)}to{opacity:1;transform:translateX(0)}}
+@keyframes caption-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+.cli main{gap:18px}
+.agentHero,.terminalGuide{padding:32px 36px;border-radius:24px;border:1px solid var(--line)}
+.agentHero{display:grid;grid-template-columns:1fr .92fr;gap:22px;align-items:center;background:radial-gradient(#c2dfed 1px,transparent 1px) 0 0/17px 17px,#e7f6ff}
+.agentHero>div{min-width:0}
+.agentHero h1{font-size:clamp(28px,4vw,38px);line-height:1.17;text-wrap:balance}
+.agentHero p{margin:12px 0 22px;color:#354e5f}
+.agentHero svg.diagram{width:100%;height:auto}
+.agentHero details{margin-top:12px;font-size:13px;color:#32546a}
+.agentHero summary{cursor:pointer;width:fit-content}
+.agentHero pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:220px;overflow:auto;background:white;border-radius:12px;padding:14px;font:inherit}
+.cli .terminalGuide{min-height:0}
+.terminalGuide small{display:block;margin:4px 0 18px;color:var(--muted)}
+.command{display:flex;align-items:center;gap:8px;background:#102332;color:white;padding:8px 10px 8px 18px;border-radius:12px;margin-bottom:8px}
+.command code{overflow-wrap:anywhere;min-width:0;font:14px/1.5 ui-monospace,monospace;flex:1}
+.command code:before{content:'$ ';color:#53c9ff}
+.command button{background:none;color:white;padding:9px;border:none}
+.command button:hover{background:#315169}
+.terminalGuide p{margin-top:16px}
+@media(max-width:700px){
+ .agentHero,.terminalGuide{padding:22px}
+ .agentHero{grid-template-columns:1fr;gap:8px}
+ .agentHero svg.diagram{grid-row:1;max-width:255px;justify-self:center}
+ .command code{font-size:12px}
+}

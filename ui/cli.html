@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Portal CLI · AI Agent</title>
+<link rel="icon" href="./portal.png">
+<link rel="stylesheet" href="./style.css">
+<script defer src="./i18n.js"></script>
+<script defer src="./cli.js"></script>
+</head>
+<body class="portal cli">
+<header><a class="brand" href="./" aria-label="Portal"><span class="logo"></span></a><span id="back"><a class="back" href="./">返回网页版</a></span></header>
+<main>
+<div class="agentHero">
+  <div>
+    <span class="version">PORTAL &nbsp; / &nbsp; CLI &nbsp; {{cliVersion}}</span>
+    <h1>让 AI Agent 发文件</h1>
+    <p>把下面的指令粘贴给本机 Agent。生成报告、图片或代码包后，手机扫码就能取走。</p>
+    <button class="primary" id="agentCopy" type="button">{{copy}}<span>复制给 Agent</span></button>
+    <details><summary>查看指令</summary><pre id="instructions" tabindex="0"></pre></details>
+  </div>
+  {{scene}}
+</div>
+<section class="terminalGuide">
+  <h2>在终端中使用</h2>
+  <small>macOS Apple Silicon · Windows x64 · Node.js 18+</small>
+  <div class="command"><code>npm install -g @getportalapp/cli</code><button aria-label="npm install" type="button">{{copy}}</button></div>
+  <div class="command"><code>portal-cli send --qr -- "report.pdf"</code><button aria-label="portal-cli send" type="button">{{copy}}</button></div>
+  <p>换成要发送的文件路径。手机和电脑连接同一局域网，扫码后在终端输入手机显示的四位配对码。</p>
+</section>
+</main>
+<footer><a href="https://www.npmjs.com/package/@getportalapp/cli">@getportalapp/cli ↗</a><a href="./download">下载桌面版</a></footer>
+<div id="toast" role="status" hidden></div>
+</body></html>
