@@ -11,6 +11,7 @@ const catalog=require('../ui/locales.json')
    p.on('pageerror',e=>errors.push(e.message))
    for(const [path,key] of [['download','下载 Portal'],['','连接另一台设备'],['s/Browser','请扫描对方最新的 Portal 二维码。']]){
     await p.goto(new URL(path,base).href)
+    if(!path)await p.waitForSelector('#code:visible')
     await p.waitForSelector('.language',{timeout:5000})
     const expected=i?catalog[key][i-1]:key
     assert.equal(await p.getAttribute('html','lang'),locale)
@@ -21,7 +22,7 @@ const catalog=require('../ui/locales.json')
       assert.equal(await back.getAttribute('href'),'./')
       assert.equal(await back.locator('svg').count(),1)
       assert.equal(await back.innerText(),i?catalog['返回网页版'][i-1]:'返回网页版')
-      assert.equal(await p.locator('[download]').count(),2)
+      assert.equal(await p.locator('[download] svg.lucide-arrow-down').count(),2)
       if(process.env.SCREENSHOTS)await p.screenshot({path:'build/release/'+locale+'.png',fullPage:true})
     }
    }

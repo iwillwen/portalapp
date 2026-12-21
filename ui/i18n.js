@@ -21,6 +21,16 @@ const tr = (() => {
   const host=document.createElement('span')
   host.className='language-host'
   document.querySelector('footer').append(host)
-  import('./language.js').then(({mount})=>mount(host,{codes,names,code,label:translate('语言')}))
+  async function loadMenu(){
+    let menu
+    try { menu=await import('./language.js') }
+    catch {
+      // WebKit can cancel an in-flight import when a page reloads.
+      if(document.visibilityState==='hidden')return
+      menu=await import('./language.js?retry')
+    }
+    menu.mount(host,{codes,names,code,label:translate('语言')})
+  }
+  loadMenu().catch(error=>console.warn('Language menu unavailable',error))
   return translate
 })()

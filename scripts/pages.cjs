@@ -11,7 +11,11 @@ assets.push('i18n.js')
 fs.writeFileSync(dir+'i18n.js','const catalog='+JSON.stringify(catalog)+';\n'+fs.readFileSync('ui/i18n.js','utf8'))
 const release = require('../deploy/cloudflare/release.json')
 const checksums = []
-let download = html('download')
+const {createElement}=require('react')
+const {renderToStaticMarkup}=require('react-dom/server')
+const {ArrowDown}=require('lucide-react')
+const arrow=renderToStaticMarkup(createElement(ArrowDown,{size:18,'aria-hidden':true}))
+let download = html('download').replaceAll('{{arrowDown}}',arrow)
 for(const platform of ['mac','win']){
   const name=release[platform]
   const file=fs.readFileSync('dist/'+name)
