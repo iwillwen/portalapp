@@ -14,13 +14,28 @@
 | --- | --- |
 | [apps/desktop](../apps/desktop) | Rust、GPUI、桌面接收目录、WebRTC 和 HTTP 服务 |
 | [apps/web](../apps/web) | TypeScript、React、Vite、TanStack Router 和 PWA |
-| [services/signaling](../services/signaling) | Cloudflare Pages Worker、D1 配对和第三方代理示例 |
+| [services/signaling](../services/signaling) | Cloudflare Pages Worker、D1 配对和自建上游代理示例 |
+| [services/signaling/rust](../services/signaling/rust/README.zh-CN.md) | 独立 Rust 服务和 Docker 镜像，与桌面端共用配对逻辑 |
 | [packages/cli](../packages/cli) | 终端和 Agent 双向会话、Rust 单次发送 |
 | [packages/sdk](../packages/sdk) | 无界面 JS SDK、邀请、三路传输和类型声明 |
 
 根目录使用 Cargo workspace 和 npm workspaces。使用 Node.js 22.12+，运行 `npm ci` 和 `npm run build:sdk`。通过 `npm run dev` 启动官网，通过 `npm start` 启动桌面端。配对服务的本地启动步骤见下文。
 
 已启动本地 Pages 服务后，运行 `PORTAL_TEST_URL=http://127.0.0.1:8788/ npm run test:sdk` 测试双向会话。SDK 和 CLI 的接入约定见 [会话说明](../PORTAL-SDK.md)。执行 `npm run pack:sdk` 构建 SDK 安装包。CLI 需先执行 `sh scripts/cli-mac.sh` 和 `PORTAL_BUILD_CLI=1 python3 scripts/windows-cross.py`，再用 `sh scripts/pack-cli.sh` 组合两个原生发送器及 SDK。
+
+## 独立信令与 SDK 联调
+
+SDK 0.2.0 必须指定应用的 `baseURL`。默认解析该根地址下的 `pair`，也可显式配置自建服务的 `signaling`。官方 CLI 默认使用官方服务。以下测试将 SDK 和 CLI 指向同一台本地容器，无需 Cloudflare 账号。
+
+```sh
+docker compose -f services/signaling/rust/compose.yaml up -d --build
+curl -fsS http://127.0.0.1:8080/health
+cargo test --locked --manifest-path services/signaling/rust/Cargo.toml
+PORTAL_TEST_URL=http://127.0.0.1:8080/ npm run test:sdk
+docker compose -f services/signaling/rust/compose.yaml down
+```
+
+Rust 服务使用单独的 Cargo workspace，构建镜像无需安装 Node.js 或编译桌面界面。发布镜像前更新服务版本和 Compose 镜像标签，从 main 手动触发 [发布工作流](../.github/workflows/signaling.yml)。镜像不会随网页部署自动更新。
 
 ## 两台电脑都使用浏览器
 

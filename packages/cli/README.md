@@ -32,6 +32,14 @@ portal-cli send --qr -- report.pdf
 
 For read-only send, enter just the four digits shown on the phone. The --background and --auto-approve options remain specific to send. See [the CLI guide](https://github.com/iwillwen/portalapp/blob/main/CLI.md).
 
+## Pair with a self-hosted SDK app
+
+The official CLI uses Portal’s hosted signaling service by default. To join an SDK app, set `QD_PUBLIC_BASE` to that app’s HTTPS root before starting the CLI. Route its `/pair` to the same [Rust service](../../services/signaling/rust) as the app. The app serves the invitation page under `/s/*`. Browser text snippets are available to CLI users as UTF-8 files.
+
+```sh
+QD_PUBLIC_BASE=https://app.example.com/ portal-cli join ABCD2345 --receive-dir ./inbox
+```
+
 ## Offline HTTP
 
 Run `portal-cli list-ips` to see available private IPv4 addresses. Run

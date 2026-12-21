@@ -28,6 +28,8 @@
 
 共享文件夹只在本次会话中有效。浏览器添加文件时，先把文件名和大小告诉对方。对方点击「下载」后，文件内容才开始传输。
 
+**发送文本。** 点击「添加文件」旁的 **T**，输入或粘贴最多 4 KiB 的 UTF-8 文本，核对后点击「发送文本」。对方可以在浏览器中查看并复制。旧版客户端可按 `.txt` 文件接收。
+
 > [!TIP]
 > 安卓 Chrome 一直连不上时，打开系统「设置 → 应用 → Chrome → 权限」。如果有「附近的设备」或「本地网络」，请允许访问。重新打开 Portal，若浏览器另行询问网站权限，也请允许访问本地网络。
 
@@ -35,7 +37,7 @@
 
 | 工具 | 连接方式 | 适合的场景 |
 | --- | --- | --- |
-| **[Portal](https://portalapp.link/)** | 扫码或输入连接 ID，再核对 4 位配对码。 | 同一局域网内，两台设备只用浏览器就能互传，也可以让终端或本机 AI Agent 参与收发。 |
+| **[Portal](https://portalapp.link/)** | 扫码或输入连接 ID，再核对 4 位配对码。 | 同一局域网内，两台设备只用浏览器就能互传文件和文本，也可以让终端或本机 AI Agent 参与收发。 |
 | [AirDrop（隔空投送）](https://support.apple.com/guide/security/airdrop-security-sec2261183f4/web) | 附近的 Apple 设备通过蓝牙发现彼此，再用点对点 Wi-Fi 直连。 | 两台设备都支持隔空投送，无需接入同一个 Wi-Fi。 |
 | [LocalSend](https://localsend.org/) | 打开应用，选择附近的设备。接收方也可以[通过浏览器下载](https://github.com/localsend/protocol#51-browser-url)。 | 经常跨平台互传，希望断网时也能在局域网里自动发现设备。 |
 | [PairDrop](https://github.com/schlagmichdoch/PairDrop) | 用浏览器选择附近的设备、配对设备或加入临时房间。 | 希望用浏览器传文件或文字，也有跨网络分享的需求。 |

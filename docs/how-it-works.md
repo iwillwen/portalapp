@@ -16,6 +16,18 @@ Why open a website to move a file across the room? [Portal](https://portalapp.li
 
 The public pairing service handles encrypted connection messages and an identifier used to look them up. It can see request metadata such as IP addresses and uses hashed network information for rate limiting. The shared file list and contents travel over the direct channel. Portal has no cloud relay to fall back on if the devices cannot reach each other.
 
+## Who runs signaling?
+
+The diagram above shows the official web app. Official clients use Portal’s hosted pairing service by default. Apps integrating SDK 0.2.0 must provide their own app URL and [signaling endpoint](../services/signaling/rust). Both devices must use the same service to resolve an ID.
+
+The standalone Rust container handles `POST /pair` and `GET /health`. Your web app serves the invitation page under `/s/*`. A reverse proxy can expose both on one origin. For separate domains, set the SDK’s `signaling` URL and allow the app origin on **your** container. The container stores encrypted messages in memory for up to five minutes. Restarting it clears pending invitations.
+
+## What happens when I paste text?
+
+The browser reads the clipboard only when you choose **Paste**. Review the text before sending. Short messages travel immediately inside the shared entry over the peer connection. The other browser can read them without requesting a download. The sender keeps a UTF-8 file for compatibility. If the browser denies clipboard access, paste or copy manually.
+
+Each message has a 4 KiB UTF-8 limit. When sending to a desktop client, the browser uploads a text file over the session’s normal transport. The desktop may save it in its configured receiving directory. Ending the session cannot remove saved copies or clear the other device’s clipboard.
+
 ## Which path does a file take?
 
 | Session | Connection setup | File transfer |

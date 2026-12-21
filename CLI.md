@@ -16,6 +16,17 @@ portal-cli send --qr -- "报告.pdf"
 
 将命令行工具运行在与手机互通的局域网电脑上。无需启动桌面程序。macOS 使用 `./portal-cli`，Windows PowerShell 使用 `.\portal-cli.exe`。默认模式下手机需能打开公网 HTTPS 页面，同时可以访问这台电脑的局域网 IPv4。请允许本地网络访问，并使用可信网络。
 
+## 与 SDK 应用互传
+
+官方 CLI 默认使用官方信令。与第三方 SDK 应用配对时，双方要使用同一套[自建信令](services/signaling/rust/README.zh-CN.md)。将应用的 `/pair` 代理到容器，在运行 CLI 的终端设置应用根地址，再创建或加入会话。
+
+```sh
+export QD_PUBLIC_BASE=https://app.example.com/
+portal-cli start --qr --receive-dir ./inbox
+```
+
+PowerShell 中使用 `$env:QD_PUBLIC_BASE = "https://app.example.com/"`。将示例域名替换为你的部署地址。浏览器发送的短文本在 CLI 中可按 UTF-8 文本文件接收，CLI 不会自动写入系统剪贴板。
+
 ## 纯局域网 HTTP 模式（本地构建版）
 
 ```sh

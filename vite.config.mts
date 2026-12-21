@@ -12,6 +12,7 @@ const sizes = Object.fromEntries(
     return [file, existsSync(path) ? (statSync(path).size / 1048576).toFixed(1) + ' MiB' : '']
   }),
 )
+const pairOrigin = process.env.PORTAL_PAIR_ORIGIN || 'http://127.0.0.1:8788'
 export default defineConfig({
   root: 'apps/web',
   base: './',
@@ -73,7 +74,19 @@ export default defineConfig({
   ],
   server: {
     proxy: {
-      '^/(store/[a-f0-9]{32}/)?pair$': process.env.PORTAL_PAIR_ORIGIN || 'http://127.0.0.1:8788',
+      '^/(store/[a-f0-9]{32}/)?pair$': {
+        target: pairOrigin,
+        changeOrigin: true,
+        configure(proxy) {
+          // Preserve same-origin checks when Vite forwards to the local Pages emulator.
+          const upstream = new URL(pairOrigin)
+          if (!['localhost', '127.0.0.1'].includes(upstream.hostname)) return
+          proxy.on('proxyReq', (outgoing, req) => {
+            if (req.headers.origin === 'http://' + req.headers.host)
+              outgoing.setHeader('origin', upstream.origin)
+          })
+        },
+      },
     },
   },
   build: {

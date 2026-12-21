@@ -28,6 +28,8 @@ Say you have photos on your phone and a PDF on your laptop. You can move both in
 
 The shared folder is temporary. Adding a file in a browser shares its name and size first. The other device requests the contents when you choose **Download**.
 
+**Send text.** Select the **T** button next to **Add files**. Type or paste up to 4 KiB of UTF-8 text, review it, and choose **Send text**. The other browser can open the message and copy it. Older clients can receive it as a `.txt` file.
+
 > [!TIP]
 > If Android Chrome gets stuck connecting, open **Settings → Apps → Chrome → Permissions**. Allow **Nearby devices** or **Local network** if listed. Reopen Portal and allow local network access in the browser if prompted.
 
@@ -35,7 +37,7 @@ The shared folder is temporary. Adding a file in a browser shares its name and s
 
 | Tool | How you connect | When to use it |
 | --- | --- | --- |
-| **[Portal](https://portalapp.link/)** | Scan a QR code or enter an ID, then verify four digits. | You want to exchange files both ways in two browsers on the same LAN, or include a terminal or local AI agent. |
+| **[Portal](https://portalapp.link/)** | Scan a QR code or enter an ID, then verify four digits. | You want to exchange files and text both ways in two browsers on the same LAN, or include a terminal or local AI agent. |
 | [AirDrop](https://support.apple.com/guide/security/airdrop-security-sec2261183f4/web) | Nearby Apple devices discover each other over Bluetooth and connect over peer-to-peer Wi-Fi. | Both devices support AirDrop. They don't need to join the same Wi-Fi network. |
 | [LocalSend](https://localsend.org/) | Open the app and pick a nearby device. A recipient can also [download through a browser](https://github.com/localsend/protocol#51-browser-url). | You regularly share across platforms and want automatic discovery on an offline LAN. |
 | [PairDrop](https://github.com/schlagmichdoch/PairDrop) | Open a browser and select a nearby device, pair devices, or join a temporary room. | You want to send files or text in a browser, including between different networks. |
