@@ -264,14 +264,15 @@ async function webDownload(file){
   }}
   buttons()
   try{
-    const sink=await openSink(file.name,file.size)
+    const parallel=channel.ranges&&file.size>=parallelThreshold&&file.size<=payloadSize*0xffffffff
+    const sink=await openSink(file.name,file.size,parallel)
     if(job!==downloadJob)return sink.cancel()
     job.sink=sink
     if(channel.enabled&&file.size>0&&file.size<=payloadSize*0xffffffff){
       job.token=channel.token()
       job.parts=new Map()
       job.next=0
-      if(channel.ranges&&sink.randomAccess&&file.size>=parallelThreshold){
+      if(parallel&&sink.randomAccess){
         job.written=new Uint8Array(Math.ceil(file.size/(rangeSize*8)))
       }
     }
