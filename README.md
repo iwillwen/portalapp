@@ -18,6 +18,19 @@
   <a href="docs/how-it-works.md">How it works</a>
 </p>
 
+<p align="center">
+  <a href="docs/portal-intro.mp4?raw=true"><strong>▶ Portal in 30 seconds · MP4 with English narration</strong></a>
+</p>
+
+<details>
+<summary>Preview without sound</summary>
+
+<p align="center">
+  <a href="docs/portal-intro.mp4?raw=true"><img src="docs/portal-intro.webp" width="720" alt="A phone and laptop exchange files, then an AI agent sends a report and requests a photo."></a>
+</p>
+
+</details>
+
 ## Your first transfer
 
 Say you have photos on your phone and a PDF on your laptop. You can move both in one session.

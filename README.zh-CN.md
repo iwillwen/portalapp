@@ -18,6 +18,19 @@
   <a href="docs/how-it-works.zh-CN.md">工作原理</a>
 </p>
 
+<p align="center">
+  <a href="docs/portal-intro.mp4?raw=true"><strong>▶ 30 秒了解 Portal · MP4 英文旁白</strong></a>
+</p>
+
+<details>
+<summary>展开静音预览</summary>
+
+<p align="center">
+  <a href="docs/portal-intro.mp4?raw=true"><img src="docs/portal-intro.webp" width="720" alt="手机与电脑双向传输文件，AI Agent 发来报告并请你拍照回传。"></a>
+</p>
+
+</details>
+
 ## 第一次传文件
 
 想把手机里的照片传到电脑，再把电脑里的 PDF 发回手机？一次连接就够了。
