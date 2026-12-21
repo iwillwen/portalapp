@@ -184,11 +184,25 @@ dialog button{width:100%}
 #scanner small{margin-top:12px}
 @media(max-width:700px){#scanOpen{margin-top:6px;width:100%;max-width:310px}.portal .intro h1{margin-top:8px}}
 
-.language{font:inherit;color:var(--ink);padding:6px 9px;border:1px solid var(--line);border-radius:8px;background:white;cursor:pointer}
 footer{flex-wrap:wrap;gap:14px;padding:10px 0}
-footer a,.downloads header a{color:var(--primary);font-weight:600;text-decoration:none}
-footer a:hover,.downloads header a:hover{text-decoration:underline}
-body:has(#ready:not([hidden]),#pending:not([hidden]),#confirm:not([hidden])) .language{display:none}
+footer a{color:var(--primary);font-weight:600;text-decoration:none}
+footer a:hover{text-decoration:underline}
+.language-host{display:inline-flex;min-height:36px}
+.back{text-decoration:none;transition:background .16s,border-color .16s}
+.back:focus-visible{outline:3px solid #80d0ff}
+.back svg{width:16px;height:16px}
+.language,.back{display:inline-flex;gap:8px;align-items:center;height:36px;padding:0 11px;line-height:1.25;font-family:inherit;font-size:13px;font-weight:500;color:var(--ink);border:1px solid var(--line);border-radius:9px;background:white;box-shadow:0 1px 2px #10202d0a;white-space:nowrap}
+.language svg:last-child{width:14px;height:14px;color:var(--muted);transition:transform .16s}
+.language[data-state=open] svg:last-child{transform:rotate(180deg)}
+.back:hover,.language:hover,.language[data-state=open]{border-color:#aecfe4;background:#f7fcff}
+.language-menu{z-index:100;min-width:170px;max-height:var(--radix-dropdown-menu-content-available-height);overflow:auto;padding:4px;border:1px solid var(--line);border-radius:12px;background:white;box-shadow:0 8px 26px #10202d1c,0 2px 5px #10202d08}
+.language-menu [role=menuitemradio]{display:flex;align-items:center;justify-content:space-between;min-height:36px;padding:6px 10px;border-radius:7px;cursor:pointer;font-size:14px;outline:none;user-select:none}
+.language-menu [data-state=checked]{color:var(--primary);font-weight:600}
+.language-menu [data-highlighted]{background:var(--pale)}
+.language-menu svg{width:16px;height:16px}
+@media(max-width:365px){.downloads header .logo{width:110px}.back{padding:0 8px;gap:4px;font-size:12px}}
+@media(pointer:coarse){.back,.language,.language-menu [role=menuitemradio]{min-height:44px}}
+body:has(#ready:not([hidden]),#pending:not([hidden]),#confirm:not([hidden])) .language-host{display:none}
 .downloads main{gap:18px}
 .cover{padding:40px;border-radius:24px;overflow:hidden;position:relative;background:radial-gradient(#c0dfed 1px,transparent 1.2px) 0 0/16px 16px,#e6f6ff}
 .cover:before,.cover:after{content:"";width:136px;height:260px;position:absolute;right:110px;top:-65px;border:12px solid #0295ff;border-radius:50%;transform:rotate(42deg)}

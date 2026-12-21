@@ -18,14 +18,9 @@ const tr = (() => {
   for(const attr of ['aria-label','placeholder','title']) {
     for(const el of document.querySelectorAll('['+attr+']')) el.setAttribute(attr,translate(el.getAttribute(attr)))
   }
-  const picker=document.createElement('select')
-  picker.className='language'
-  picker.setAttribute('aria-label',translate('语言'))
-  codes.forEach((c,i)=>picker.add(new Option(names[i],c,false,c===code)))
-  picker.onchange=()=>{
-    try {localStorage.setItem('portal.language',picker.value)}catch{picker.value=code;return}
-    location.reload()
-  }
-  document.querySelector('footer').append(picker)
+  const host=document.createElement('span')
+  host.className='language-host'
+  document.querySelector('footer').append(host)
+  import('./language.js').then(({mount})=>mount(host,{codes,names,code,label:translate('语言')}))
   return translate
 })()

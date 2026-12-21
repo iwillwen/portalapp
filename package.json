@@ -11,10 +11,15 @@
     "build:pages": "node scripts/fetch-release.cjs && node scripts/web.cjs && node scripts/pages.cjs"
   },
   "devDependencies": {
+    "@radix-ui/react-dropdown-menu": "2.3.1",
+    "@radix-ui/react-slot": "1.5.4",
     "esbuild": "0.25.12",
     "jsqr": "1.4.0",
+    "lucide-react": "1.94.0",
     "playwright": "1.60.0",
     "qrcode": "1.5.4",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
     "wrangler": "4.176.0"
   }
 }

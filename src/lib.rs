@@ -66,6 +66,7 @@ pub fn asset(path: &str) -> Response {
             .into_response();
     }
     let (mime, data) = match path {
+        "language.js" => ("text/javascript", include_str!("../ui/language.js")),
         "style.css" => ("text/css", include_str!("../ui/style.css")),
         "mark.svg" => ("image/svg+xml", include_str!("../ui/mark.svg")),
         "transfer.svg" => ("image/svg+xml", include_str!("../ui/transfer.svg")),

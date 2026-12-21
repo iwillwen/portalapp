@@ -2,7 +2,7 @@ const fs = require('node:fs')
 const dir = 'build/cloudflare-pages/'
 fs.rmSync(dir, {recursive:true, force:true})
 fs.mkdirSync(dir+'_worker.js', {recursive:true})
-const assets = 'portal.png style.css mark.svg transfer.svg lan.js phone.js ui.js pair.js save.js scan.js decoder.js qr.js desk.js entry.js'.split(' ')
+const assets = 'language.js portal.png style.css mark.svg transfer.svg lan.js phone.js ui.js pair.js save.js scan.js decoder.js qr.js desk.js entry.js'.split(' ')
 for (const name of assets) fs.copyFileSync('ui/'+name, dir+name)
 const html = name => fs.readFileSync('ui/'+name+'.html','utf8')
 const folder = html('folder')

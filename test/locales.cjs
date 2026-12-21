@@ -17,6 +17,10 @@ const catalog=require('../ui/locales.json')
     assert.ok((await p.innerText('body')).includes(expected),locale+' '+path)
     assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),locale+' overflow')
     if(path==='download'){
+      const back=p.locator('#back a[data-slot=button]')
+      assert.equal(await back.getAttribute('href'),'./')
+      assert.equal(await back.locator('svg').count(),1)
+      assert.equal(await back.innerText(),i?catalog['返回网页版'][i-1]:'返回网页版')
       assert.equal(await p.locator('[download]').count(),2)
       if(process.env.SCREENSHOTS)await p.screenshot({path:'build/release/'+locale+'.png',fullPage:true})
     }

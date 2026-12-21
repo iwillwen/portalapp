@@ -18,3 +18,10 @@ esbuild.buildSync({stdin:{contents,resolveDir:process.cwd()},outfile:'ui/qr.js',
 esbuild.buildSync({stdin:{contents:"import decode from 'jsqr';export default decode",resolveDir:process.cwd()},
   outfile:'ui/decoder.js',format:'esm',bundle:true,minify:true,
   banner:{js:'/*!\n'+fs.readFileSync('node_modules/jsqr/LICENSE','utf8')+'\n*/'}})
+
+// Load the language menu separately from the pairing scripts.
+const notices=['ui/components/LICENSE-shadcn',...['react','react-dom','lucide-react','@radix-ui/react-dropdown-menu']
+  .map(pkg=>'node_modules/'+pkg+'/LICENSE')].map(file=>fs.readFileSync(file,'utf8')).join('\n')
+esbuild.buildSync({entryPoints:['ui/components/language.jsx'],outfile:'ui/language.js',
+  jsx:'automatic',format:'esm',bundle:true,minify:true,legalComments:'inline',
+  banner:{js:'/*!\n'+notices+'\n*/'}})
