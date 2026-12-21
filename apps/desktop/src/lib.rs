@@ -52,7 +52,7 @@ pub fn asset(path: &str) -> Response {
         None => StatusCode::NOT_FOUND.into_response(),
     }
 }
-pub(crate) const POLICY: &str = "default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'";
+pub(crate) const POLICY: &str = "default-src 'self'; connect-src 'self' blob:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'";
 pub async fn protect(req: axum::http::Request<Body>, next: axum::middleware::Next) -> Response {
     let mut r = next.run(req).await;
     for (k, v) in [

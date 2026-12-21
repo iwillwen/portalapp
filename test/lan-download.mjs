@@ -25,6 +25,7 @@ try {
     const pending = page.waitForEvent('download')
     await button.click()
     const download = await pending
+    assert.ok(new URL(download.url()).pathname.endsWith('/locales.json'))
     assert.equal(download.suggestedFilename(), 'locales.json')
     assert.deepEqual(await readFile(await download.path()), await readFile(file))
     assert.equal(page.url(), original)

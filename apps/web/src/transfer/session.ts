@@ -250,7 +250,7 @@ function download(id: string) {
       void owner.download(id, request).catch(() => {
         if (channel === owner) clearDownload(tr('下载中断，请检查源文件并重试'))
       })
-    } else command('download', { id, request })
+    } else command('download', { id, request, named: true })
   } catch {
     clearDownload(tr('连接已结束'))
   }

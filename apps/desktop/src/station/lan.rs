@@ -46,6 +46,14 @@ enum Kind {
     File(Item, Arc<Mutex<Coverage>>),
     Archive(Vec<String>),
 }
+impl Kind {
+    fn filename(&self) -> &str {
+        match self {
+            Self::File(item, _) => &item.name,
+            Self::Archive(_) => "Portal.zip",
+        }
+    }
+}
 impl Server {
     pub async fn start(
         desk: &Station,
@@ -80,6 +88,7 @@ impl Server {
             .expose_headers([header::CONTENT_RANGE, header::ACCEPT_RANGES, header::ETAG]);
         let app = Router::new()
             .route("/f/{key}", get(download))
+            .route("/f/{key}/{name}", get(named_download))
             .layer(cors)
             .layer(middleware::from_fn_with_state(state.clone(), check))
             .layer(middleware::from_fn(crate::protect))
@@ -125,9 +134,15 @@ impl Server {
                 let item = items.find(|i| i.id == id).context("文件已撤回")?;
                 Kind::File(item.clone(), Default::default())
             };
+            // Keep the original opaque URL for older clients and SDKs.
+            let mut url = format!("http://{}/f/{key}", self.state.host);
+            if cmd["named"] == true {
+                url.push('/');
+                url.push_str(&encoded_name(kind.filename()));
+            }
             (
                 kind,
-                json!({"op":"downloadUrl","id":id,"request":request,"url":format!("http://{}/f/{key}",self.state.host)}),
+                json!({"op":"downloadUrl","id":id,"request":request,"url":url}),
             )
         };
         s.activity = Instant::now();
@@ -191,11 +206,29 @@ impl Lan {
     }
 }
 
+fn encoded_name(name: &str) -> String {
+    url::form_urlencoded::byte_serialize(name.as_bytes())
+        .collect::<String>()
+        .replace('+', "%20")
+        .replace('*', "%2A")
+}
+
 fn attachment(mut response: Response, name: &str) -> Response {
-    let encoded: String = url::form_urlencoded::byte_serialize(name.as_bytes()).collect();
+    // Older Android download managers only read the first filename parameter.
+    // Keep its extension, without ambiguous quoting or percent escapes.
+    let fallback: String = name
+        .chars()
+        .map(|c| {
+            if c.is_ascii_alphanumeric() || " ._-()".contains(c) {
+                c
+            } else {
+                '_'
+            }
+        })
+        .collect();
     let value = format!(
-        "attachment; filename=\"download\"; filename*=UTF-8''{}",
-        encoded.replace('+', "%20")
+        "attachment; filename=\"{fallback}\"; filename*=UTF-8''{}",
+        encoded_name(name)
     );
     let h = response.headers_mut();
     h.insert(header::CONTENT_DISPOSITION, value.parse().unwrap());
@@ -308,13 +341,29 @@ impl Drop for Sending {
     }
 }
 
+async fn named_download(
+    State(lan): State<Lan>,
+    Param((key, name)): Param<(String, String)>,
+    req: Request,
+) -> Response {
+    serve_download(lan, key, Some(name), req).await
+}
+
 async fn download(State(lan): State<Lan>, Param(key): Param<String>, req: Request) -> Response {
+    serve_download(lan, key, None, req).await
+}
+
+async fn serve_download(lan: Lan, key: String, name: Option<String>, req: Request) -> Response {
     let Ok(permit) = lan.permits.clone().try_acquire_owned() else {
         return StatusCode::TOO_MANY_REQUESTS.into_response();
     };
     let Some(kind) = lan.grant(&key) else {
         return StatusCode::NOT_FOUND.into_response();
     };
+    // Never use the path suffix to select a file or override its extension.
+    if name.as_deref().is_some_and(|n| n != kind.filename()) {
+        return StatusCode::NOT_FOUND.into_response();
+    }
     if let Kind::Archive(ids) = kind {
         if req.method() == Method::HEAD {
             return attachment(Body::empty().into_response(), "Portal.zip");
@@ -411,6 +460,21 @@ mod tests {
     use super::*;
 
     #[test]
+    fn attachment_names_for_android() {
+        for (name, fallback, encoded) in [
+            ("report (1).zip", "report (1).zip", "report%20%281%29.zip"),
+            ("报告 1.mp4", "__ 1.mp4", "%E6%8A%A5%E5%91%8A%201.mp4"),
+            ("a%;+b.txt", "a___b.txt", "a%25%3B%2Bb.txt"),
+        ] {
+            let response = attachment(Body::empty().into_response(), name);
+            assert_eq!(
+                response.headers()[header::CONTENT_DISPOSITION],
+                format!("attachment; filename=\"{fallback}\"; filename*=UTF-8''{encoded}")
+            );
+        }
+    }
+
+    #[test]
     fn coverage_counts_distinct_bytes() {
         let mut c = Coverage::default();
         assert_eq!(c.add(6, 10), 4);
@@ -452,6 +516,20 @@ mod tests {
         );
         let link = server.issue(&cmd)?["url"].as_str().unwrap().to_string();
         let client = reqwest::Client::builder().no_proxy().build()?;
+        let named = server.issue(&json!({"op":"download","id":item,"named":true}))?["url"]
+            .as_str()
+            .unwrap()
+            .to_owned();
+        assert!(named.ends_with("/%E5%88%86%20%E7%89%87.txt"));
+        assert_eq!(client.head(&named).send().await?.status(), 200);
+        assert_eq!(
+            client
+                .get(named.replace(".txt", ".exe"))
+                .send()
+                .await?
+                .status(),
+            404
+        );
         let head = client.head(&link).send().await?;
         assert_eq!(head.status(), 200);
         assert_eq!(head.headers()["accept-ranges"], "bytes");

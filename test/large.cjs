@@ -6,11 +6,12 @@ const url=process.argv[2]||'http://127.0.0.1:18831/'
 ;(async()=>{
   const browser=await (process.env.WEBKIT?webkit:chromium).launch({executablePath:process.env.QD_BROWSER})
   try{
+    const android=!!process.env.QD_ANDROID
     const harmony=!!process.env.QD_HARMONY
     const a=await browser.newPage(), b=await browser.newPage({locale:'zh-CN',acceptDownloads:true,
-      userAgent:process.env.QD_IOS?'Mozilla/5.0 (iPhone) AppleWebKit/605.1.15 Version/27 Mobile Safari/604.1':harmony?'Mozilla/5.0 (Phone; OpenHarmony 5.0) AppleWebKit/537.36 HuaweiBrowser/18.0 Mobile Safari/537.36':undefined})
+      userAgent:android?'Mozilla/5.0 (Linux; Android 14; wv) AppleWebKit/537.36 Version/4.0 Chrome/132.0 Mobile Safari/537.36 Via':process.env.QD_IOS?'Mozilla/5.0 (iPhone) AppleWebKit/605.1.15 Version/27 Mobile Safari/604.1':harmony?'Mozilla/5.0 (Phone; OpenHarmony 5.0) AppleWebKit/537.36 HuaweiBrowser/18.0 Mobile Safari/537.36':undefined})
     const sharing=!!process.env.QD_SHARE
-    const name=sharing?'fixture.mp4':'fixture.apk'
+    const name=android?'报告 2026 (1).zip':sharing?'fixture.mp4':'fixture.apk'
     let size=233413017
     await b.addInitScript(({harmony,sharing})=>{
       window.showSaveFilePicker=harmony?async()=>{throw Error('unexpected picker')}:undefined
@@ -61,7 +62,18 @@ const url=process.argv[2]||'http://127.0.0.1:18831/'
       return
     }
     const [item]=await Promise.all([b.waitForEvent('download'),b.click('#folder button')])
-    assert.equal(item.suggestedFilename(),'fixture.apk')
+    assert.equal(item.suggestedFilename(),name)
+    if(android){
+      const metadata=await b.evaluate(async()=>{
+        const a=document.querySelector('a[download][href^="blob:"]')
+        // WebView download handlers may reopen the object URL from the page.
+        const response=await fetch(a.href,{headers:{Range:'bytes=0-15'}})
+        const type=response.headers.get('content-type')
+        const bytes=await response.arrayBuffer()
+        return [a.download,a.textContent,type,bytes.byteLength]
+      })
+      assert.deepEqual(metadata,[name,name,'application/zip',16])
+    }
     let n=0
     for await(const chunk of fs.createReadStream(await item.path())){
       for(const v of chunk)if(v!==(n++%1048576)%251)throw Error('corrupt download')

@@ -122,7 +122,7 @@ export default {
     response.headers.set('Cache-Control','no-store, no-transform')
     response.headers.set('Referrer-Policy','same-origin')
     response.headers.set('X-Content-Type-Options','nosniff')
-    response.headers.set('Content-Security-Policy',"default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'")
+    response.headers.set('Content-Security-Policy',"default-src 'self'; connect-src 'self' blob:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'")
     const filename = new URL(request.url).pathname.split('/').pop()
     if(result.ok && assets.includes(filename) && /\.(dmg|exe|tgz)$/.test(filename)){
       response.headers.set('Content-Disposition','attachment; filename="'+filename+'"')

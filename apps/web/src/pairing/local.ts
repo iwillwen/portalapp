@@ -74,7 +74,7 @@ export function connectLocal(key = invitation.slice(4), manual = false) {
     async download(id, request) {
       const response = await post('download', {
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ op: 'download', id, request }),
+        body: JSON.stringify({ op: 'download', id, request, named: true }),
       })
       const event = await response.json()
       if (!controller.signal.aborted) receiveControl(dc, event, [location.hostname])

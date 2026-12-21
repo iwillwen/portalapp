@@ -43,7 +43,7 @@ worker.addEventListener('fetch', (event) => {
               'Content-Type': 'text/html; charset=utf-8',
               'Cache-Control': 'no-store',
               'Content-Security-Policy':
-                "default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'",
+                "default-src 'self'; connect-src 'self' blob:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'",
             },
           }),
       ),

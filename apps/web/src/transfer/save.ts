@@ -161,9 +161,13 @@ const shareTypes = new Map(Object.entries({
   pdf: 'application/pdf', txt: 'text/plain', zip: 'application/zip',
 }))
 
+function fileType(name: string) {
+  return shareTypes.get(/\.([a-z0-9]+)$/i.exec(name)?.[1]?.toLowerCase() ?? '')
+}
+
 function shareCandidate(file: File) {
   if (!navigator.share) return null
-  const type = shareTypes.get(/\.([a-z0-9]+)$/i.exec(file.name)?.[1]?.toLowerCase() ?? '')
+  const type = fileType(file.name)
   if (type && (!file.type || file.type === 'application/octet-stream')) {
     const typed = new File([file], file.name, { type, lastModified: file.lastModified })
     if (navigator.canShare?.({ files: [typed] })) return typed
@@ -347,7 +351,19 @@ export async function shareSaved(id: string) {
     if (!result.share) {
       const link = document.createElement('a')
       link.download = result.name
-      link.href = URL.createObjectURL(result.file)
+      // Android WebViews may resolve the Blob and inspect the anchor asynchronously.
+      // Preserve the file metadata without reading the OPFS snapshot into RAM.
+      const android = /Android/i.test(navigator.userAgent)
+      const file = android
+        ? new File([result.file], result.name, {
+            type: fileType(result.name) || result.file.type || 'application/octet-stream',
+            lastModified: result.file.lastModified,
+          })
+        : result.file
+      const objectURL = URL.createObjectURL(file)
+      link.href = objectURL
+      link.hidden = true
+      if (android) link.textContent = result.name
       try {
         document.body.append(link)
         link.click()
@@ -357,8 +373,11 @@ export async function shareSaved(id: string) {
         buttons()
         setTimeout(result.remove, 60000)
       } finally {
-        link.remove()
-        setTimeout(() => URL.revokeObjectURL(link.href), 60000)
+        if (!android) link.remove()
+        setTimeout(() => {
+          link.remove()
+          URL.revokeObjectURL(objectURL)
+        }, 60000)
       }
       return
     }

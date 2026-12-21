@@ -12,8 +12,9 @@ export type HttpJob = {
 }
 let lanHosts: string[] | undefined, directTimer: ReturnType<typeof setTimeout>, directArchive: string
 export let directId: string | undefined
-function lanUrl(value: string) {
+function lanUrl(value: string, name: string) {
   const url = new URL(value)
+  const path = /^\/f\/[a-f0-9]{64}(?:\/([^/]+))?$/.exec(url.pathname)
   if (
     url.protocol !== 'http:' ||
     !lanHosts?.includes(url.hostname) ||
@@ -22,7 +23,8 @@ function lanUrl(value: string) {
     url.password ||
     url.search ||
     url.hash ||
-    !/^\/f\/[a-f0-9]{64}$/.test(url.pathname)
+    !path ||
+    (path[1] !== undefined && decodeURIComponent(path[1]) !== name)
   )
     throw Error(tr('无效的设备地址'))
   return url.href
@@ -50,20 +52,18 @@ export function lanDownload(event: { request?: string; url: string; id: string }
   const job = downloadJob
   if (!job || job.web || job.id !== event.id || (event.request && event.request !== job.request)) return
   try {
-    const url = lanUrl(event.url)
-    if (
-      job.id === 'all'
-        ? job.archive !== archiveKey()
-        : !list.some((f) => f.id === job.id && f.source === 'computer')
-    )
-      throw Error()
+    const name = job.id === 'all'
+      ? job.archive === archiveKey() && 'Portal.zip'
+      : list.find((f) => f.id === job.id && f.source === 'computer')?.name
+    if (!name || /[\\/\x00-\x1f]/.test(name)) throw Error()
+    const url = lanUrl(event.url, name)
     directId = job.id
     directArchive = job.archive
     directTimer = setTimeout(clearDirect, 180000)
     connectionLog.note('native download requested')
     const link = document.createElement('a')
     link.href = url
-    if (new URL(url).origin === location.origin) link.download = ''
+    link.download = name
     link.rel = 'noreferrer'
     // Track the attachment in this page without opening a placeholder tab.
     if (job.request && event.request === job.request) {
