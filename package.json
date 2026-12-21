@@ -1,7 +1,8 @@
 {
   "name": "portal",
-  "version": "0.5.2",
+  "version": "0.5.3",
   "private": true,
+  "license": "SEE LICENSE IN LICENSE",
   "description": "Portal browser pairing and tests",
   "scripts": {
     "start": "cargo run --release --bin Portal",

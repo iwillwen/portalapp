@@ -1,5 +1,17 @@
 # Portal CLI
 
+[官网指引和「复制给 Agent」](https://portalapp.pages.dev/cli) · [npm](https://www.npmjs.com/package/@getportalapp/cli)
+
+Apple Silicon Mac 和 Windows x64 可使用对应架构的 Node.js 18+ 安装。
+
+```sh
+npm install -g @getportalapp/cli
+portal-cli --version
+portal-cli send --qr -- "报告.pdf"
+```
+
+以下示例使用本地构建时的路径。通过 npm 安装后将 `./portal-cli` 换为 `portal-cli`。
+
 将命令行工具运行在与手机互通的局域网电脑上。无需启动桌面程序。macOS 使用 `./portal-cli`，Windows PowerShell 使用 `.\portal-cli.exe`。手机需能打开公网 HTTPS 页面，同时可以访问这台电脑的局域网 IPv4。请允许本地网络访问，并使用可信网络。
 
 ## 手动扫码

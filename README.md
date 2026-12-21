@@ -13,7 +13,7 @@
 
 ## 命令行发送
 
-在本机执行 `./dist/portal-cli send --qr -- 报告.pdf`。AI Agent 可使用 `--background --auto-approve --json` 立即获取单次邀请。详见 [CLI 参数、授权与示例](CLI.md)。
+执行 `npm install -g @getportalapp/cli` 安装，然后运行 `portal-cli send --qr -- 报告.pdf`。也可以在 [Portal CLI 官网](https://portalapp.pages.dev/cli) 点击「复制给 Agent」，把指令粘贴给本机的 AI Agent。详见 [CLI 参数、授权与示例](CLI.md)。
 
 ## 使用桌面端
 
@@ -85,3 +85,7 @@ npx wrangler pages deploy build/cloudflare-pages --project-name portalapp --bran
 
 - macOS 在 Apple Silicon 上执行 sh scripts/mac.sh 构建，使用安装了 Pillow 与 dmgbuild 的 Python 运行 scripts/dmg.py 完成签名及磁盘映像布局。通过 Xcode 的 Developer ID 流程公证后，将已带票据的应用放回 dist/Portal.app，再运行 PORTAL_SIGNED_APP=1 python3 scripts/dmg.py，避免重新签署应用。签名本身不会提交公证。
 - Windows 使用 scripts/windows-cross.py 构建 x64 应用，再运行 makensis scripts/installer.nsi 创建当前用户安装包。安装路径为用户的本地应用目录，卸载保留用户配置。
+
+## License
+
+[MIT + NO CLAUDE (MITNC-1.0)](LICENSE) · [License source](https://github.com/the-shop/mitnc). Third-party components retain their original licenses.
