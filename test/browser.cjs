@@ -53,7 +53,20 @@ const url=process.argv[2]||'http://127.0.0.1:18381/'
     assert.ok(await page.isVisible('#ready #send'))
     assert.ok(await page.isVisible('#emptyFolder'))
   }
-  await a.setInputFiles('#files',f)
+  const drag=await a.evaluateHandle(size=>{
+    const data=new DataTransfer()
+    data.items.add(new File([new Uint8Array(size).fill(42)],'file.bin'))
+    return data
+  },f.buffer.length)
+  await a.dispatchEvent('#emptyFolder','dragover',{dataTransfer:drag})
+  assert.ok(await a.isVisible('#dropHint'))
+  await a.dispatchEvent('#emptyFolder','dragleave',{dataTransfer:drag})
+  assert.ok(await a.isHidden('#dropHint'))
+  await a.dispatchEvent('#ready','dragover',{dataTransfer:drag})
+  await a.dispatchEvent('#ready','drop',{dataTransfer:drag})
+  await drag.dispose()
+  assert.ok(await a.isHidden('#dropHint'))
+  console.log('PASS drag and drop')
   await c.setInputFiles('#files',{...f,name:'other.bin'})
   for(const page of [a,c]){
     await page.waitForFunction(()=>document.querySelectorAll('#folder .file').length===2)

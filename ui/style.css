@@ -99,6 +99,14 @@ dialog button{width:100%}
 .mobile .folder-header h2{margin:0;line-height:38px}
 #zip{padding:6px 0;font-size:13px}
 #emptyFolder{padding:32px 12px;text-align:center;background:#f2f9fc;border-radius:16px}
+.dropHelp{display:none}
+@media (any-pointer:fine){
+  #ready:has(#send:not([hidden])) .dropHelp{display:block}
+  #ready:has(#send:not([hidden])) .folderHelp{display:none}
+}
+#dropHint{position:fixed;inset:14px;z-index:100;pointer-events:none;display:grid;place-items:center;
+  background:#e4f5fce8;border:3px dashed var(--primary);border-radius:24px;color:var(--primary);
+  font-size:22px;text-align:center;padding:16px}
 #emptyFolder img{width:180px;max-width:100%;display:block;margin:auto auto 12px}
 #emptyFolder p{font-size:13px;margin-top:6px}
 #folder .file>.glyph{background:var(--pale);padding:8px;border-radius:10px}

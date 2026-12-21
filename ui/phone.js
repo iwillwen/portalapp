@@ -4,6 +4,7 @@ function command(op, fields = {}) {
   channel.send(JSON.stringify({op,...fields}))
 }
 function stopTransfers() {
+  hideDrop()
   peerFolder?.release()
   peerFolder=undefined
   list=[]
@@ -123,9 +124,46 @@ function upload(file,position) {
     command('upload',{name:file.name,size:file.size})
   })
 }
-$('files').onchange = async event => {
+$('files').onchange = event => {
   const files=Array.from(event.target.files)
   event.target.value=''
+  sendFiles(files)
+}
+
+function canDrop() {
+  return active && !$('ready').hidden && !$('send').hidden && !$('send').disabled && channel?.readyState==='open'
+}
+function hideDrop() { $('dropHint').hidden=true }
+function fileDrag(event) {
+  return Array.from(event.dataTransfer?.types || []).includes('Files')
+}
+for (const type of ['dragenter','dragover']) {
+  window.addEventListener(type,event=>{
+    if (!fileDrag(event)) return
+    event.preventDefault()
+    const allowed=canDrop()
+    event.dataTransfer.dropEffect=allowed?'copy':'none'
+    $('dropHint').hidden=!allowed
+  })
+}
+window.addEventListener('dragleave',event=>{
+  if (!event.relatedTarget) hideDrop()
+})
+window.addEventListener('dragend',hideDrop)
+window.addEventListener('blur',hideDrop)
+window.addEventListener('drop',event=>{
+  hideDrop()
+  if (!fileDrag(event)) return
+  event.preventDefault()
+  if (!canDrop()) return
+  const items=Array.from(event.dataTransfer.items || [])
+  if (items.some(item=>item.webkitGetAsEntry?.()?.isDirectory)) {
+    return toast(tr('请拖入文件，暂不支持文件夹'))
+  }
+  sendFiles(Array.from(event.dataTransfer.files))
+})
+
+async function sendFiles(files) {
   const owner=channel
   if (!active || uploadJob || !files.length) return
   if(peerFolder)return peerFolder.add(files)

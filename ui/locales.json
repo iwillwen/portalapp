@@ -21,6 +21,8 @@
   "已添加到共享文件夹": ["Added to shared folder", "已新增到共享資料夾", "共有フォルダに追加しました", "공유 폴더에 추가됨", "Zum Ordner hinzugefügt", "Ajout au dossier partagé effectué", "Добавлено в общую папку"],
   "接收中": ["Receiving", "接收中", "受信中", "수신 중", "Empfangen", "Réception", "Приём"],
   "发送中": ["Sending", "傳送中", "送信中", "전송 중", "Senden", "Envoi", "Отправка"],
+  "松开发送文件": ["Drop files to send", "放開即可傳送檔案", "ドロップして送信", "놓아서 파일 보내기", "Zum Senden loslassen", "Relâchez pour envoyer les fichiers", "Отпустите, чтобы отправить файлы"],
+  "请拖入文件，暂不支持文件夹": ["Drop files only. Folders aren’t supported yet.", "請拖入檔案，暫不支援資料夾", "フォルダには未対応です。ファイルをドロップしてください。", "폴더는 아직 지원하지 않습니다. 파일을 끌어 놓으세요.", "Bitte nur Dateien ablegen. Ordner werden noch nicht unterstützt.", "Déposez des fichiers uniquement. Les dossiers ne sont pas encore pris en charge.", "Перетащите файлы. Папки пока не поддерживаются."],
   "拖入文件或点击「添加文件」": ["Drop files here or click Add files", "拖入檔案或點選「新增檔案」", "ドロップまたは「ファイルを追加」", "파일을 끌어 놓거나 파일 추가를 누르세요", "Dateien hier ablegen oder hinzufügen", "Déposez ou ajoutez des fichiers", "Перетащите или добавьте файлы"],
   "手机和电脑添加的文件都会出现在这里": ["Files from both devices appear here", "手機和電腦新增的檔案都會出現在這裡", "両方の端末のファイルがここに表示されます", "두 기기의 파일이 여기에 표시됩니다", "Dateien beider Geräte erscheinen hier", "Les fichiers des deux appareils s’affichent ici", "Здесь появятся файлы с обоих устройств"],
   " · 已下载": [" · Downloaded", " · 已下載", " · ダウンロード済み", " · 다운로드됨", " · Heruntergeladen", " · Téléchargé", " · Скачано"],
