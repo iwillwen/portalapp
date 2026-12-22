@@ -3,7 +3,7 @@ import { showInvite, closeModal } from '../components/Modal'
 import { tr } from '../i18n'
 import { $, connectionLog, toast, element } from '../shared/ui'
 import { openPeerFolder, peerFolder, stopTransfers } from '../transfer/session'
-import { Pair, Exchange, appliedRemote } from './pair'
+import { Pair, Exchange, appliedRemote, webPeer } from './pair'
 import { draw } from './qr'
 import { register, normalize } from '@sdk/invite'
 type Session = {
@@ -64,7 +64,7 @@ async function invite(event?: Event, retryKey?: string, refreshed = false) {
   connectionLog.begin(event?.type === 'click')
   const s: Session = (session = {})
   try {
-    const pc = (s.pc = new RTCPeerConnection({ iceServers: [] }))
+    const pc = (s.pc = webPeer())
     const dc = (s.dc = pc.createDataChannel('portal-v1', { ordered: true, protocol: 'portal-rtc-v1' }))
     connectionLog.monitor(pc, () => session === s)
     connectionLog.channel(dc, () => session === s)
@@ -88,7 +88,7 @@ async function invite(event?: Event, retryKey?: string, refreshed = false) {
       if (pc.connectionState === 'failed' && peerFolder?.primary === dc)
         return peerFolder.primaryFailed()
       if (session === s && pc.connectionState === 'failed')
-        failed(tr('请确认双方在同一局域网，并允许访问本地网络。'))
+        failed(tr('无法直连，请检查网络权限或改用同一 Wi-Fi。'))
     })
     dc.binaryType = 'arraybuffer'
     await pc.setLocalDescription(await pc.createOffer())
@@ -175,7 +175,7 @@ async function invite(event?: Event, retryKey?: string, refreshed = false) {
           connectionLog.note(
             'connection timeout ice=' + pc.iceConnectionState + ' state=' + pc.connectionState,
           )
-          failed(tr('请确认双方在同一局域网，并允许访问本地网络。'))
+          failed(tr('无法直连，请检查网络权限或改用同一 Wi-Fi。'))
         }, initialKey ? 12000 : 20000)
         await applyPeer(pc, remote, refreshed)
         if (session !== s) return

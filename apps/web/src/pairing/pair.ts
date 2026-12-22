@@ -1,10 +1,22 @@
+import { tailnetServer } from './tailnet'
 import { tr } from '../i18n'
 import { connectionLog } from '../shared/ui'
 import { Exchange as Mail, Pair as Core } from '@sdk/pair'
+// Keep native and self-hosted sessions independent of public STUN.
+export function webPeer(native = false) {
+  const stun = !native && ['portalapp.link', 'www.portalapp.link', 'portalapp.pages.dev'].includes(location.hostname)
+  const tail = native ? '' : tailnetServer()
+  const iceServers = stun ? [{ urls: 'stun:stun.cloudflare.com:3478' }] : []
+  if (tail) iceServers.unshift({ urls: 'stun:' + tail })
+  connectionLog.note('ICE stun=' + (stun ? 'cloudflare' : 'off') + ' tailnet=' + !!tail)
+  return new RTCPeerConnection({ iceServers })
+}
+
 function reportPaths(side: string, token: string) {
-  const paths = token.split('~').at(-1)!.split(',')
+  const fields = token.split('~')
+  const paths = fields[0] === '1' && fields.length === 8 ? [fields[1] + ':' + fields[2]] : fields.at(-1)!.split(',')
   const mdns = paths.filter((p) => /\.local:/i.test(p)).length
-  connectionLog.note(side + ' ICE endpoints=' + paths.length + ' mdns=' + mdns)
+  connectionLog.note(side + ' ICE endpoints=' + paths.length + ' mdns=' + mdns + ' srflx=' + paths.filter(p => p.startsWith('s@')).length + ' addresses=' + paths.join(','))
 }
 
 export function appliedRemote(token: string) {

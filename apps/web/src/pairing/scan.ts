@@ -1,3 +1,4 @@
+import { privateIPv4 } from '@sdk/pair'
 import { tr } from '../i18n'
 import { $ } from '../shared/ui'
 import { Pair } from './pair'
@@ -38,8 +39,7 @@ import { stop } from './host'
       const local =
         url.protocol === 'http:' &&
         url.port &&
-        /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(url.hostname) &&
-        /^\d+\.\d+\.\d+\.\d+$/.test(url.hostname) &&
+        privateIPv4(url.hostname) &&
         url.pathname.startsWith('/s/') &&
         /^lan-[a-f0-9]{64}$/.test(offer)
       const native = local || Pair.unpack(offer, 'offer').native

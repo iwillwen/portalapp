@@ -61,7 +61,7 @@ impl Server {
         local: Ipv4Addr,
         peer: Ipv4Addr,
     ) -> Result<Self> {
-        ensure!(local.is_private() && peer.is_private());
+        ensure!(local::compatible(local, peer));
         desk.lock().ready(session)?;
         let listener = TcpListener::bind((local, 0)).await?;
         let state = Lan {

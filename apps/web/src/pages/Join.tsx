@@ -17,7 +17,7 @@ export function Join({ hostname }: { hostname: string }) {
         </button>
       </header>
       <main>
-        <p className="lan-note">{tr('两台设备必须连接到同一局域网。')}</p>
+        <p className="lan-note">{tr('推荐使用同一 Wi-Fi，跨网直连可能消耗移动流量。')}</p>
         <section className="center" id="idle">
           <img className="transfer" src={transfer} alt="" />
           <h1 id="title">{tr('正在获取设备信息…')}</h1>

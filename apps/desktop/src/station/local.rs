@@ -14,17 +14,27 @@ use std::net::{IpAddr, SocketAddr};
 use tokio::sync::{OnceCell, watch};
 type HttpResult<T> = std::result::Result<T, StatusCode>;
 
+// RFC 6598 also covers carrier networks. Keep ordinary LAN interfaces
+// first and do not accept a shared-space peer on a private LAN listener.
+pub(super) fn shared(ip: Ipv4Addr) -> bool {
+    matches!(ip.octets(), [100, 64..=127, _, _])
+}
+
+pub(super) fn compatible(local: Ipv4Addr, peer: Ipv4Addr) -> bool {
+    (local.is_private() && peer.is_private()) || (shared(local) && shared(peer))
+}
+
 pub(super) fn addresses(preferred: Option<Ipv4Addr>) -> Vec<Ipv4Addr> {
     let mut ips = local_ip_address::list_afinet_netifas()
         .unwrap_or_default()
         .into_iter()
         .filter_map(|(_, addr)| match addr {
-            IpAddr::V4(ip) if ip.is_private() => Some(ip),
+            IpAddr::V4(ip) if ip.is_private() || shared(ip) => Some(ip),
             _ => None,
         })
         .collect::<Vec<_>>();
     let default = match local_ip_address::local_ip() {
-        Ok(IpAddr::V4(ip)) if ip.is_private() => {
+        Ok(IpAddr::V4(ip)) if ip.is_private() || shared(ip) => {
             ips.push(ip);
             Some(ip)
         }
@@ -32,7 +42,7 @@ pub(super) fn addresses(preferred: Option<Ipv4Addr>) -> Vec<Ipv4Addr> {
     };
     ips.sort_unstable();
     ips.dedup();
-    ips.sort_by_key(|&ip| (Some(ip) != preferred, Some(ip) != default));
+    ips.sort_by_key(|&ip| (Some(ip) != preferred, shared(ip), Some(ip) != default));
     ips
 }
 
@@ -204,11 +214,7 @@ async fn end(
 
 impl Station {
     pub(super) fn refresh_addresses(&self, network: Network) -> Option<Ipv4Addr> {
-        let ips = addresses(if network.local {
-            network.preferred
-        } else {
-            None
-        });
+        let ips = addresses(network.preferred);
         let selected = ips.first().copied();
         *self.0.addresses.lock().unwrap() = ips;
         selected
@@ -245,7 +251,7 @@ impl Station {
             .layer(middleware::from_fn(
                 move |ConnectInfo(peer): ConnectInfo<SocketAddr>, req: Request, next: Next| {
                     let h = req.headers();
-                    let allowed = matches!(peer.ip(),IpAddr::V4(v) if v.is_private())
+                    let allowed = matches!(peer.ip(),IpAddr::V4(v) if compatible(ip, v))
                         && crate::header(h, "host") == host
                         && (!h.contains_key("origin") || crate::header(h, "origin") == origin)
                         && (!req.uri().path().starts_with("/s/") || req.uri().path() == path);
@@ -297,5 +303,19 @@ impl Station {
         *self.0.invite.lock().unwrap() = None;
         self.close();
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod shared_address_tests {
+    use super::*;
+    #[test]
+    fn shared_boundaries_and_listener_scope() {
+        let tail = Ipv4Addr::new(100, 64, 0, 1);
+        for (second, expected) in [(63, false), (64, true), (127, true), (128, false)] {
+            assert_eq!(compatible(tail, Ipv4Addr::new(100, second, 255, 254)), expected);
+        }
+        assert!(!compatible(Ipv4Addr::new(192, 168, 1, 1), tail));
+        assert!(!compatible(tail, Ipv4Addr::new(8, 8, 8, 8)));
     }
 }

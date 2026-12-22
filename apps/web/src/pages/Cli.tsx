@@ -108,7 +108,7 @@ export function Cli() {
         </section>
         <section className="terminalGuide">
           <h2>{tr('双向会话与 SDK 预览版')}</h2>
-          <small>{tr('两台设备必须连接到同一局域网。')} · Node.js 22.12+</small>
+          <small>{tr('推荐使用同一 Wi-Fi，跨网直连可能消耗移动流量。')} · Node.js 22.12+</small>
           {[
             installCli,
             'portal-cli start --qr --receive-dir ./inbox',

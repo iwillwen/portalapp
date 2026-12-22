@@ -1,6 +1,6 @@
 {
-  "mac": "Portal-0.6.10-mac-arm64.dmg",
-  "win": "Portal-0.6.10-win-x64-setup.exe",
+  "mac": "Portal-0.6.12-mac-arm64.dmg",
+  "win": "Portal-0.6.12-win-x64-setup.exe",
   "notarized": true,
   "sha256": {
     "Portal-0.5.4-win-x64-setup.exe": "d6c0f930c1d282bc8e2f3403167313b073a2047488f8de5406464de169e2705b",
@@ -32,7 +32,11 @@
     "Portal-0.6.9-win-x64-setup.exe": "734b38265d60d01c7591b0197e77bf06dd82727dd7bc7b4161e8b5250c979684",
     "getportalapp-sdk-0.2.0.tgz": "b48c54bdb2cbf3d5762b6fb55261c990340718fe5fa19113e74c36841350d584",
     "Portal-0.6.10-mac-arm64.dmg": "a63a39609157cb883ef87003cfe3bb802c564cbb56d4daf525a603d6c8127136",
-    "Portal-0.6.10-win-x64-setup.exe": "f30935b0439944660647b29520ba6672d2db87d6e816d2bf9d4950a9c3ea0a7a"
+    "Portal-0.6.10-win-x64-setup.exe": "f30935b0439944660647b29520ba6672d2db87d6e816d2bf9d4950a9c3ea0a7a",
+    "Portal-0.6.11-mac-arm64.dmg": "dab288271f331f931bac512d29d7175cf1234d4a6c1e64202c2350fa1c44b97d",
+    "Portal-0.6.11-win-x64-setup.exe": "734518d43fc6377d2085b3726597e8932516a7b393937f73d616987710c55d3f",
+    "Portal-0.6.12-mac-arm64.dmg": "b5870f1c34b3e05bd998928eba7d0351ca30b34fe59d4a5f3e90877f7aa407e9",
+    "Portal-0.6.12-win-x64-setup.exe": "b011dcab27bed3d599227349d21475fbf5443a0b4e3b79e887a36c5b69c34e7b"
   },
   "cli": "getportalapp-cli-0.6.2.tgz",
   "sdk": "getportalapp-sdk-0.2.0.tgz"

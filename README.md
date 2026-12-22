@@ -8,7 +8,7 @@
 
 <p align="center">
   Open Portal on two devices. Scan once and send files both ways.<br>
-  <strong>No installation. No account. Files stay on your local network.</strong>
+  <strong>No installation. No account. Files move directly between devices.</strong>
 </p>
 
 <p align="center">
@@ -57,13 +57,17 @@ The shared folder is temporary. Adding a file in a browser shares its name and s
 
 ## Where do the files go?
 
-Portal's public site serves the web app and exchanges short-lived, encrypted pairing messages. **It doesn't relay file contents.** Both devices need a direct network path. Guest Wi-Fi can block this even when the network names match.
+Portal's public site serves the web app and exchanges short-lived, encrypted pairing messages. **It doesn't relay file contents.** Both devices need a direct network path. Browser peers can also use Tailscale or reachable public IPv6 addresses. Mobile data charges may apply. Guest Wi-Fi can block this even when the network names match.
 
 - **Browser to browser** — Files move over encrypted WebRTC data channels. Keep both tabs open until the transfer finishes.
 - **Desktop and phone** — The [desktop app](https://portalapp.link/download) can save incoming files to a folder you choose. Downloads from the desktop use temporary local HTTP links.
 - **Without internet** — Turn on **LAN only** in the desktop app and scan the new QR code. The computer serves the page and handles transfers over HTTP. Use a trusted network for HTTP transfers because they are unencrypted.
 
 [See the pairing diagram, transfer paths, and troubleshooting guide →](docs/how-it-works.md)
+
+### Pair over Tailscale
+
+Keep Portal Desktop 0.6.12 or later running on a computer connected to your tailnet. In Settings, look for **Tailscale STUN**. On both phones, open **Tailscale** in the Portal homepage footer and enter that same address or its full MagicDNS name, such as `mac.example.ts.net`. Save before pairing. Clear the field to disable it.
 
 ## For developers
 

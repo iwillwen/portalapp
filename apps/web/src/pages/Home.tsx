@@ -1,3 +1,4 @@
+import { Tailnet } from '../components/Tailnet'
 import { IceAddress } from '../components/IceAddress'
 import { Install } from '../pwa/Install'
 import { tr } from '../i18n'
@@ -37,12 +38,12 @@ export function Home() {
                   {tr('扫一扫')}
                 </button>
                 <p id="scanNetwork" className="lan-note">
-                  {tr('两台设备必须连接到同一局域网。')}
+                  {tr('推荐使用同一 Wi-Fi，跨网直连可能消耗移动流量。')}
                 </p>
               </div>
             </div>
             <div className="scan">
-              <p className="lan-note">{tr('两台设备必须连接到同一局域网。')}</p>
+              <p className="lan-note">{tr('推荐使用同一 Wi-Fi，跨网直连可能消耗移动流量。')}</p>
               <canvas id="invite" aria-label={tr('本机邀请二维码')} hidden></canvas>
               <small id="time" aria-live="off">
                 {tr('正在生成连接 ID…')}
@@ -87,7 +88,7 @@ export function Home() {
             <Monitor aria-hidden="true" />
           </div>
           <h1>{tr('允许连接这台设备？')}</h1>
-          <p className="lan-note">{tr('两台设备必须连接到同一局域网。')}</p>
+          <p className="lan-note">{tr('推荐使用同一 Wi-Fi，跨网直连可能消耗移动流量。')}</p>
           <p>{tr('请确认另一台设备显示相同的配对码。')}</p>
           <div className="digits"></div>
           <div className="actions">
@@ -106,7 +107,7 @@ export function Home() {
             {tr('关闭')}
           </button>
         </div>
-        <p className="lan-note">{tr('两台设备必须连接到同一局域网。')}</p>
+        <p className="lan-note">{tr('推荐使用同一 Wi-Fi，跨网直连可能消耗移动流量。')}</p>
         <div id="camera">
           <video id="preview" muted playsInline></video>
         </div>
@@ -125,6 +126,7 @@ export function Home() {
         <a href="./download" target="_blank" rel="noopener">
           {tr('下载桌面版')}
         </a>
+        <Tailnet />
         <Install />
         <Language />
       </footer>

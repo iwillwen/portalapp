@@ -1,3 +1,4 @@
+import { webPeer } from '../pairing/pair'
 import { tr } from '../i18n'
 import { connectionLog } from '../shared/ui'
 import { writeFailure } from './save'
@@ -26,7 +27,7 @@ export function peerTransport(
   host: boolean,
   disconnect: () => void,
 ) {
-  return connect(primary, pc, host, disconnect, connectionLog)
+  return connect(primary, pc, host, disconnect, connectionLog, () => webPeer())
 }
 export function stripedReceive(job: Incoming, data: ArrayBuffer) {
   if (!job.sink || job.ending || data.byteLength < 9) return

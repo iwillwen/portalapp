@@ -148,7 +148,8 @@ impl Desk {
                             })),
                     ),
             )
-            .when(self.station.lan_only(), |panel| {
+            .when_some(super::tailnet::endpoint(), |panel, value| panel.child(caption(value)))
+            .when(self.station.lan_only() || self.addresses.len() > 1, |panel| {
                 panel.child(self.lan_picker(cx))
             })
             .child(

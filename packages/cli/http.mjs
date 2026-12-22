@@ -12,7 +12,7 @@ export async function joinLocal(input) {
     url.password ||
     url.search ||
     !isIPv4(url.hostname) ||
-    !/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(url.hostname) ||
+    !/^(10\.|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(url.hostname) ||
     !/^\/s\/[A-Za-z0-9-]{1,63}$/.test(url.pathname) ||
     !/^#lan-[a-f0-9]{64}$/.test(url.hash)
   )

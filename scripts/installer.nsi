@@ -2,7 +2,7 @@ Unicode true
 !include "MUI2.nsh"
 !include "x64.nsh"
 Name "Portal"
-OutFile "../dist/Portal-0.6.10-win-x64-setup.exe"
+OutFile "../dist/Portal-0.6.12-win-x64-setup.exe"
 RequestExecutionLevel user
 InstallDir "$LOCALAPPDATA\Programs\Portal"
 SetCompressor /SOLID lzma
@@ -34,7 +34,7 @@ Section
   WriteUninstaller "$INSTDIR\Uninstall.exe"
   CreateShortcut "$SMPROGRAMS\Portal.lnk" "$INSTDIR\Portal.exe"
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\Portal" "DisplayName" "Portal"
-  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\Portal" "DisplayVersion" "0.6.10"
+  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\Portal" "DisplayVersion" "0.6.12"
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\Portal" "DisplayIcon" "$INSTDIR\Portal.exe"
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\Portal" "UninstallString" '"$INSTDIR\Uninstall.exe"'
 SectionEnd

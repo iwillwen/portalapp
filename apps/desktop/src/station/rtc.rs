@@ -156,6 +156,7 @@ impl Station {
         mode: &mut tokio::sync::watch::Receiver<Network>,
     ) -> Result<()> {
         use std::net::SocketAddr;
+        let network = *mode.borrow();
         let socket = tokio::net::TcpListener::bind((ip, 0)).await?;
         let addr = socket.local_addr()?;
         let (tx, mut rx) = mpsc::channel(1);
@@ -172,7 +173,7 @@ impl Station {
                         let IpAddr::V4(remote) = peer.ip() else {
                             return StatusCode::FORBIDDEN;
                         };
-                        if !remote.is_private()
+                        if !local::compatible(ip, remote)
                             || crate::header(&headers, "host") != addr.to_string()
                             || !matches!(crate::header(&headers, "sec-fetch-mode"), "" | "navigate")
                         {
@@ -207,7 +208,7 @@ impl Station {
                           headers: HeaderMap,
                           Path(request): Path<String>| async move {
                         if request != instance
-                            || !matches!(peer.ip(),IpAddr::V4(v) if v.is_private())
+                            || !matches!(peer.ip(),IpAddr::V4(v) if local::compatible(ip, v))
                             || crate::header(&headers, "host") != addr.to_string()
                             || crate::header(&headers, "x-portal") != "2"
                             || headers.contains_key("origin")
@@ -263,7 +264,7 @@ impl Station {
                         v=rx.recv()=>v,
                         remote=fallback(&self.0.cfg.base,&key) => Some(remote),
                         _=sleep(Duration::from_secs(300))=>None,
-                        _=async {while self.refresh_addresses(Network::default())==Some(ip){sleep(Duration::from_secs(2)).await}}=>{
+                        _=async {while self.refresh_addresses(network)==Some(ip){sleep(Duration::from_secs(2)).await}}=>{
                             peer.pc.close().await?;
                             return Ok::<(),anyhow::Error>(())
                         }
@@ -363,7 +364,7 @@ async fn local_pair(pc: &RTCPeerConnection) -> Option<(Ipv4Addr, Ipv4Addr)> {
         .await?;
     let local = p.local.address.parse::<Ipv4Addr>().ok()?;
     let peer = p.remote.address.parse::<Ipv4Addr>().ok()?;
-    (local.is_private() && peer.is_private()).then_some((local, peer))
+    local::compatible(local, peer).then_some((local, peer))
 }
 impl Peer {
     async fn run(mut self, desk: Station, port: Option<u16>) -> Option<(Peer, String)> {

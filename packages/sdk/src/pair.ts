@@ -1,14 +1,39 @@
+// Shared address space includes Tailscale IPv4. It does not prove tailnet membership.
+export function privateIPv4(ip: string) {
+  return /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.)/.test(ip) &&
+    ip.split('.').length === 4 &&
+    ip.split('.').every(p => /^\d{1,3}$/.test(p) && Number(p) <= 255 && String(Number(p)) === p)
+}
+
+// Only literal global unicast and ULA hosts. No scope IDs, IPv4 mappings,
+// loopback, link-local or multicast destinations in remote ICE descriptions.
+export function iceIPv6(ip: string) {
+  if (!/^(?:[23][a-f0-9]{3}|f[cd][a-f0-9]{2}):[a-f0-9:]{1,34}$/i.test(ip)) return false
+  const parts = ip.split('::')
+  const groups = parts.flatMap(part => part ? part.split(':') : [])
+  return parts.length <= 2 && (parts.length === 2 ? groups.length < 8 : groups.length === 8) &&
+    groups.every(group => /^[a-f0-9]{1,4}$/i.test(group))
+}
+
+// A public IPv4 address is accepted only as a UDP STUN mapping, never
+// as a native HTTP destination or a host candidate.
+function mappedAddress(ip: string) {
+  if (ip.startsWith('100.') && privateIPv4(ip)) return ip !== '100.100.100.100'
+  if (iceIPv6(ip)) return /^[23]/.test(ip)
+  if (!/^(?:\d{1,3}\.){3}\d{1,3}$/.test(ip) || privateIPv4(ip)) return false
+  const [a,b,c] = ip.split('.').map(Number)
+  return ip.split('.').every(x => +x <= 255 && String(+x) === x) &&
+    a > 0 && a < 224 && a !== 127 && !(a === 169 && b === 254) &&
+    !(a === 192 && b === 0 && c === 0) && !(a === 198 && (b === 18 || b === 19))
+}
+
 // A compact, fixed-format description for a single ordered data channel.
 // No arbitrary SDP, URLs, relays or user-supplied ICE servers.
 export const Pair = (() => {
   const validPort = (p: string) => /^[1-9]\d{0,4}$/.test(p) && +p <= 65535
   function address(s: string, web: boolean) {
     if (web && /^[a-z0-9-]{1,63}\.local$/i.test(s)) return true
-    return (
-      /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(s) &&
-      s.split('.').length === 4 &&
-      s.split('.').every((x) => /^\d{1,3}$/.test(x) && String(+x) === x && +x <= 255)
-    )
+    return privateIPv4(s) || (web && iceIPv6(s))
   }
   function pack(sdp: string, candidates: boolean) {
     const lines = sdp.split(/\r?\n/)
@@ -23,7 +48,8 @@ export const Pair = (() => {
       const eligible = lines
         .filter((l) => l.startsWith('a=candidate:'))
         .map((l) => l.split(/\s+/))
-        .filter((f) => f[2]?.toLowerCase() === 'udp' && f[7] === 'host' && address(f[4], true) && validPort(f[5]))
+        .filter((f) => f[2]?.toLowerCase() === 'udp' && f[6] === 'typ' && validPort(f[5]) &&
+          ((f[7] === 'host' && address(f[4], true)) || (f[7] === 'srflx' && mappedAddress(f[4]))))
       // Prefer low-cost interfaces when Chrome advertises several networks.
       // Retain one endpoint per host before spending the remaining wire budget
       // on additional ports. Older peers accept at most 300 characters.
@@ -35,7 +61,7 @@ export const Pair = (() => {
       const first: string[] = [], extra: string[] = []
       for (const f of eligible.sort((a, b) => cost(a) - cost(b))) {
         const host = f[4].toLowerCase()
-        const endpoint = host + ':' + f[5]
+        const endpoint = (f[7] === 'srflx' ? 's@' : '') + (host.includes(':') ? '[' + host + ']' : host) + ':' + f[5]
         if (first.includes(endpoint) || extra.includes(endpoint)) continue
         if (hosts.has(host)) extra.push(endpoint)
         else first.push(endpoint)
@@ -43,7 +69,19 @@ export const Pair = (() => {
       }
       const paths: string[] = []
       let length = 0
-      for (const endpoint of [...first, ...extra]) {
+      // Reserve room for each network class before repeated interfaces.
+      const kind = (path: string) => path.startsWith('s@100.') && privateIPv4(path.slice(2).split(':')[0]) ? 'tailnet'
+        : path.startsWith('s@') ? (path.startsWith('s@[') ? 'mapped6' : 'mapped4')
+        : path.startsWith('[') ? (/^\[f[cd]/.test(path) ? 'ula' : 'v6')
+        : path.startsWith('100.') && !path.includes('.local:') ? 'shared' : 'lan'
+      const classes = new Set<string>()
+      const primary = first.filter(path => {
+        const key = kind(path)
+        if (classes.has(key)) return false
+        classes.add(key)
+        return true
+      })
+      for (const endpoint of [...primary, ...first.filter(p => !primary.includes(p)), ...extra]) {
         const next = length + (paths.length ? 1 : 0) + endpoint.length
         if (next > 300) continue
         paths.push(endpoint)
@@ -94,10 +132,18 @@ export const Pair = (() => {
     ]
     if (paths.length > 300) throw Error()
     for (const [i, path] of paths.split(',').entries()) {
-      const [host, port, ...extra] = path.split(':')
-      if (extra.length || !address(host, !native) || !validPort(port)) throw Error()
+      const mapped = path.startsWith('s@')
+      if (mapped && native) throw Error()
+      const match = /^(?:\[([a-f0-9:]+)\]|([^:\[\]]+)):(\d+)$/i.exec(mapped ? path.slice(2) : path)
+      if (!match || !validPort(match[3])) throw Error()
+      const [, v6, v4, port] = match
+      const host = v6 || v4
+      if (mapped ? !mappedAddress(host) || !!v6 !== host.includes(':')
+        : v6 ? native || !iceIPv6(v6) : !address(v4, !native)) throw Error()
+      const priority = (mapped ? 1694498815 : 2130706431) - i
+      const type = mapped ? 'srflx raddr ' + (v6 ? '::' : '0.0.0.0') + ' rport 0' : 'host'
       lines.push(
-        'a=candidate:' + (i + 1) + ' 1 udp ' + (2130706431 - i) + ' ' + host + ' ' + port + ' typ host',
+        'a=candidate:' + (i + 1) + ' 1 udp ' + priority + ' ' + host + ' ' + port + ' typ ' + type,
       )
     }
     return {

@@ -65,6 +65,16 @@ const url=process.argv[2]||'http://127.0.0.1:18381/'
   await a.click('#accept')
   await c.waitForSelector('#ready:visible')
   console.log('PASS',engine.name(),'ID and confirmation')
+  if(engine===chromium){
+    await a.evaluate(()=>Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:s=>window.iceLog=s}}))
+    await a.locator('#hostname').click({clickCount:5})
+    const log=await a.evaluate(()=>window.iceLog)
+    assert.match(log,/local ICE endpoints=.* addresses=.+/)
+    assert.match(log,/remote ICE endpoints=.* addresses=.+/)
+    assert.match(log,/ICE selected local=.+ remote=.+/)
+    assert.doesNotMatch(log,/ice-ufrag|ice-pwd|fingerprint:|web~|reply~/)
+    console.log('PASS ICE addresses and selected pair without credentials')
+  }
   const f={name:'file.bin',mimeType:'application/octet-stream',buffer:Buffer.alloc(4194307,42)}
   for(const page of [a,c]){
     assert.equal(await page.getAttribute('body','class'),'mobile')

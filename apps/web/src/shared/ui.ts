@@ -50,7 +50,7 @@ function networkType() {
 }
 
 // Keep a bounded, in-memory timeline. Never pass free-form errors, URLs,
-// clipboard contents, SDP, candidate addresses or peer messages to this log.
+// clipboard contents, SDP, or peer messages to this log.
 export const connectionLog = (() => {
   const start = performance.now()
   const started = new Date().toISOString()
@@ -170,10 +170,34 @@ export const connectionLog = (() => {
     pc.addEventListener('icecandidateerror', (e) =>
       record('ice error ' + Number((e as RTCPeerConnectionIceErrorEvent).errorCode)),
     )
+    // Only print literal addresses or the mDNS label exposed by WebRTC.
+    const address = (host?: string) => host && (/^[a-f0-9:.]{2,45}$/i.test(host) ||
+      /^[a-z0-9-]{1,63}\.local$/i.test(host)) ? host : 'hidden'
+    const gathered = new Set<string>()
+    pc.addEventListener('connectionstatechange', async () => {
+      if (pc.connectionState !== 'connected' || !live()) return
+      try {
+        const stats = await pc.getStats()
+        stats.forEach(report => {
+          if (report.type !== 'transport' || !report.selectedCandidatePairId) return
+          const pair = stats.get(report.selectedCandidatePairId)
+          if (!pair) return
+          const endpoint = (id: string) => {
+            const c = stats.get(id)
+            return address(c?.address ?? c?.ip)
+          }
+          record('ICE selected local=' + endpoint(pair.localCandidateId) + ' remote=' + endpoint(pair.remoteCandidateId))
+        })
+      } catch {
+        record('ICE selected unavailable')
+      }
+    })
     let candidates = 0
     pc.addEventListener('icecandidate', (e) => {
-      if (e.candidate) candidates++
-      else record('local candidates=' + candidates)
+      if (e.candidate) {
+        candidates++
+        gathered.add(address(e.candidate.address || e.candidate.candidate.split(/\s+/)[4]))
+      } else record('local candidates=' + candidates + ' gathered=' + [...gathered].join(','))
     })
   }
   function channel(dc: RTCDataChannel, live: () => boolean) {

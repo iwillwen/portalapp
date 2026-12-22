@@ -212,13 +212,12 @@ impl Station {
     }
     pub fn select_lan_ip(&self, ip: Ipv4Addr) -> Result<()> {
         ensure!(
-            self.lan_only()
-                && self.view()["phase"] == "idle"
+            self.view()["phase"] == "idle"
                 && local::addresses(None).contains(&ip),
             "LAN IP unavailable"
         );
         self.set_network(Network {
-            local: true,
+            local: self.lan_only(),
             preferred: Some(ip),
         });
         Ok(())

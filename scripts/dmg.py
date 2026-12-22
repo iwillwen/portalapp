@@ -38,8 +38,8 @@ def sign(path):
 if not os.getenv("PORTAL_SIGNED_APP"):
     sign(app)
 subprocess.run(["codesign","--verify","--strict","-R","=anchor apple generic and certificate leaf[subject.CN] = \""+identity+"\"",app],check=True)
-subprocess.run(["ditto","-c","-k","--keepParent",app,"dist/Portal-0.6.10-mac-arm64.zip"],check=True)
-out="dist/Portal-0.6.10-mac-arm64.dmg"
+subprocess.run(["ditto","-c","-k","--keepParent",app,"dist/Portal-0.6.12-mac-arm64.zip"],check=True)
+out="dist/Portal-0.6.12-mac-arm64.dmg"
 dmgbuild.build_dmg(out,"Portal",settings={
  "files":[str(app)],"symlinks":{"Applications":"/Applications"},
  "icon_locations":{"Portal.app":(160,188),"Applications":(500,188)},

@@ -60,7 +60,10 @@ const base=process.argv[2]||'http://127.0.0.1:18831/'
       await host.click('#iceAddress button')
     }else{
       assert.match(await host.textContent('#icePermission'),/附近的设备/)
-      assert.ok(await host.isHidden('#peerIP'))
+      await host.waitForSelector('#peerIP:visible')
+      await host.fill('#peerIP','240e:1234:abcd::5')
+      await host.click('#iceAddress button')
+      assert.match(await host.evaluate(()=>window.manual),/ 240e:1234:abcd::5 /)
     }
     await host.waitForSelector('#confirm:visible')
     await join.waitForSelector('#pending:visible')

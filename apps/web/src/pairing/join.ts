@@ -3,7 +3,7 @@ import { confirmDisconnect } from '../components/Modal'
 import { tr } from '../i18n'
 import { $, connectionLog, phase } from '../shared/ui'
 import { openPeerFolder, peerFolder, stopTransfers, receiveControl } from '../transfer/session'
-import { Pair, Exchange, appliedRemote } from './pair'
+import { Pair, Exchange, appliedRemote, webPeer } from './pair'
 // Retire only the previous release's registration. Other apps on the host
 // may use their own scopes. No registration or download depends on this.
 async function retireLegacyDownload() {
@@ -112,7 +112,7 @@ function guide() {
       return idle(tr('请扫描对方最新的 Portal 二维码。'), true)
     }
     try {
-      pc = new RTCPeerConnection({ iceServers: [] })
+      pc = webPeer(offer.native)
     } catch (e) {
       connectionLog.error('peer creation', e)
       return idle(tr('无法建立连接，请检查本地网络访问权限后重试。'))
@@ -210,7 +210,7 @@ function guide() {
     }
     try {
       await applyPeer(pc, offer.description, fallback && !offer.native)
-      if (!offer.native && link === current) appliedRemote(offerText.split('!')[0])
+      if (link === current) appliedRemote(offerText.split('!')[0])
       await pc.setLocalDescription(await pc.createAnswer())
       if (!offer.native) await Pair.gather(pc)
       if (link !== current) return
