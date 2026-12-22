@@ -1,3 +1,4 @@
+pub mod stun;
 // The optional browser rendezvous holds only opaque, expiring envelopes.
 // The human-readable code and the per-room AES key stay on the two devices.
 use axum::{Json, Router, extract::DefaultBodyLimit, http::StatusCode as Status, routing::post};

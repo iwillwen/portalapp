@@ -2,7 +2,7 @@
 
 ## 选择部署范围
 
-- **自有应用接入 SDK**。按[独立 Rust 服务指南](../services/signaling/rust/README.zh-CN.md)启动 `ghcr.io/iwillwen/portal-signaling:0.1.0`，将应用的 `/pair` 转发至容器。健康检查为 `GET /health`。单独部署容器不会生成网页。
+- **自有应用接入 SDK**。按[独立 Rust 服务指南](../services/signaling/rust/README.zh-CN.md)启动 `ghcr.io/iwillwen/portal-signaling:0.2.0`，将应用的 `/pair` 转发至容器。健康检查为 `GET /health`。单独部署容器不会生成网页。
 - **完整 Portal 网页和信令**。使用下文的 `public` 服务和本目录的 Compose 配置，或参考 [Cloudflare Pages 部署步骤](../docs/development.zh-CN.md#cloudflare-pages)。
 - **没有互联网的可信局域网**。使用桌面版纯局域网模式，无需部署信令。
 
