@@ -67,7 +67,9 @@ Portal's public site serves the web app and exchanges short-lived, encrypted pai
 
 ### Pair over Tailscale
 
-Keep Portal Desktop 0.6.12 or later running on a computer connected to your tailnet. In Settings, look for **Tailscale STUN**. On both phones, open **Tailscale** in the Portal homepage footer and enter that same address or its full MagicDNS name, such as `mac.example.ts.net`. Save before pairing. Clear the field to disable it.
+The [official site](https://portalapp.link/) offers **Sign in to Tailscale** in the footer. This opens Tailscale in a new tab and enrolls a separate browser node for this session. Choose a visible computer running Portal STUN. Saving keeps its address in this browser and ends the temporary session. Tailscale may retain a device entry. You can also skip sign-in and use the settings icon to enter the address manually. Keep the system Tailscale app connected on both phones for WebRTC.
+
+Keep Portal Desktop 0.6.12 or later running on a computer connected to your tailnet. In Settings, look for **Tailscale STUN**. On both phones, open the settings icon next to **Tailscale** in the Portal homepage footer and enter that same address or its full MagicDNS name, such as `mac.example.ts.net`. Save before pairing. Clear the field to disable it.
 
 ## For developers
 

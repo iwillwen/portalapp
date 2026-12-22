@@ -90,7 +90,10 @@ dialog p{margin-bottom:16px;user-select:text}
 dialog button{width:100%}
 #toast{position:fixed;bottom:30px;left:50%;transform:translateX(-50%);font-size:14px;color:white;background:#10202df5;box-shadow:0 8px 28px #26094625;padding:11px 18px;border-radius:13px;width:max-content;max-width:90vw;z-index:3}
 
-footer .tailnet{font:inherit;color:inherit;padding:4px 0}
+footer .tailnet{display:inline-flex;align-items:center;gap:3px}
+footer .tailnet .text{font:inherit;color:inherit;gap:5px;padding:5px 3px;min-height:32px}
+footer .tailnet .text:hover{color:var(--primary)}
+.portal-modal select[aria-label="Tailscale"]{width:100%;max-width:100%;margin-bottom:10px;padding:10px;background:white;border:1px solid #a7cce3;border-radius:10px}
 main:has(#home[hidden]) ~ footer .tailnet{display:none}
 .portal-modal form input[aria-label="Tailscale STUN"]{width:100%;min-width:0;padding:12px;border:1px solid #a7cce3;border-radius:10px;font-size:16px}
 .portal-modal form:has(input[aria-label="Tailscale STUN"]) .modal-actions{margin-top:16px}

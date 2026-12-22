@@ -24,7 +24,9 @@
 
 ## 通过 Tailscale 配对
 
-让同一 Tailnet 内的一台电脑保持运行 Portal 桌面版 0.6.12 或更新版本，在设置里找到 **Tailscale STUN**。两台手机都打开 Portal 首页底部的 **Tailscale**，填入相同的服务地址或完整 MagicDNS 名称，例如 `mac.example.ts.net`。先保存，再配对。清空后保存即可关闭。
+[官网](https://portalapp.link/)页脚的**登录 Tailscale** 会在新标签页打开官方授权页，为当前页面创建独立的浏览器节点。登录后请从可见设备中选择正在运行 Portal STUN 的电脑。保存后浏览器会记住服务地址，并结束临时会话。Tailscale 管理后台可能保留设备记录。也可以跳过登录，从旁边的设置按钮手动填入地址。两台手机仍需保持系统 Tailscale 客户端在线，供 WebRTC 使用。
+
+让同一 Tailnet 内的一台电脑保持运行 Portal 桌面版 0.6.12 或更新版本，在设置里找到 **Tailscale STUN**。两台手机都打开 Portal 首页底部 **Tailscale** 旁的设置按钮，填入相同的服务地址或完整 MagicDNS 名称，例如 `mac.example.ts.net`。先保存，再配对。清空后保存即可关闭。
 
 桌面端在同一网卡上检测到 Tailscale IPv4 和 Tailscale IPv6 前缀后，会启动 UDP 3478 地址发现服务。也可以[自行部署](../services/signaling/rust/README.zh-CN.md)。Tailnet 访问策略需允许两端访问服务的 UDP 3478 端口，也需允许两端彼此通信。配置只保存在各自浏览器中，内网 STUN 与公网 STUN 并用，不强制选路。日志中 `s@100.` 表示发现了映射候选，实际路径看 `ICE selected`。Tailscale 自身仍可能使用 DERP 中继。
 

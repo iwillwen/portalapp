@@ -24,7 +24,9 @@ Invitations and copied connection logs may contain IP addresses. Share them only
 
 ## Pair over Tailscale
 
-Keep Portal Desktop 0.6.12 or later running on a computer connected to your tailnet. In Settings, look for **Tailscale STUN**. On both phones, open **Tailscale** in the Portal homepage footer and enter that same address or its full MagicDNS name, such as `mac.example.ts.net`. Save before pairing. Clear the field to disable it.
+The [official site](https://portalapp.link/) offers **Sign in to Tailscale** in the footer. This opens Tailscale in a new tab and enrolls a separate browser node for this session. Choose a visible computer running Portal STUN. Saving keeps its address in this browser and ends the temporary session. Tailscale may retain a device entry. You can also skip sign-in and use the settings icon to enter the address manually. Keep the system Tailscale app connected on both phones for WebRTC.
+
+Keep Portal Desktop 0.6.12 or later running on a computer connected to your tailnet. In Settings, look for **Tailscale STUN**. On both phones, open the settings icon next to **Tailscale** in the Portal homepage footer and enter that same address or its full MagicDNS name, such as `mac.example.ts.net`. Save before pairing. Clear the field to disable it.
 
 The desktop app starts a UDP 3478 binding service when a single adapter has both a Tailscale IPv4 and the Tailscale IPv6 prefix. You can also [run this service yourself](../services/signaling/rust/README.md#optional-tailnet-stun). Allow UDP 3478 to the server and traffic between the two peers in your tailnet policy. The web setting is local to each browser. It adds a discovery path alongside public STUN and does not force a route. Look for `s@100.` among the candidates and check `ICE selected` for the actual path. Tailscale itself may use DERP.
 
