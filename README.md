@@ -164,6 +164,12 @@ npx wrangler pages dev --port 8788
 
 Open [localhost:8788](http://localhost:8788/) in two browsers. For desktop builds, testing, and self-hosting, see the [development guide in Chinese](docs/development.zh-CN.md).
 
+## Contributing
+
+Found a transfer that stalls? [Open an issue](https://github.com/iwillwen/portalapp/issues/new) with the devices, OS and browser versions, steps to reproduce, and what happened on each side. Leave out invitation links, QR codes and pairing codes. [Report security issues privately](SECURITY.md).
+
+Code, translations and documentation are welcome. Fork the repository, follow the [local setup instructions](#self-hosted-portal), and open a pull request against `main`. Describe what changed and how you tested it. For web changes, run `npm run build:web` and try a transfer in both directions with two browsers.
+
 ## License
 
 This is a custom license with restrictions on who may use the work. Read [Section 2](LICENSE) before using or redistributing Portal.

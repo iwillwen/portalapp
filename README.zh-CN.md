@@ -164,6 +164,12 @@ npx wrangler pages dev --port 8788
 
 在两个浏览器中打开 [localhost:8788](http://localhost:8788/) 即可测试。桌面端构建、测试和自部署步骤见[开发与部署指南](docs/development.zh-CN.md)。
 
+## 参与贡献
+
+传输卡住了？欢迎[提交 Issue](https://github.com/iwillwen/portalapp/issues/new)，注明两端设备、系统和浏览器版本、复现步骤，以及两端分别出现的现象。请勿附上邀请链接、二维码或配对码。安全问题请[私密报告](SECURITY.md)。
+
+欢迎改进代码、翻译和文档。Fork 仓库后，按[开发指南](docs/development.zh-CN.md)在本地运行 Portal，向 `main` 提交 Pull Request，说明改动和测试方法。修改网页后，请运行 `npm run build:web`，再用两个浏览器互相传一次文件。
+
 ## 许可证
 
 本项目使用自定义许可证，对使用者有限制。使用或再分发 Portal 前，请阅读[许可证第 2 条](LICENSE)。
