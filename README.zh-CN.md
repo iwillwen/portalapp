@@ -18,15 +18,13 @@
   <a href="docs/how-it-works.zh-CN.md">工作原理</a>
 </p>
 
-<p align="center">
-  <a href="docs/portal-intro.mp4?raw=true"><strong>▶ 30 秒了解 Portal · MP4 英文旁白</strong></a>
-</p>
+https://github.com/user-attachments/assets/48e9806b-b26e-4c0e-9b9a-f4eacba5a521
 
 <details>
 <summary>展开静音预览</summary>
 
 <p align="center">
-  <a href="docs/portal-intro.mp4?raw=true"><img src="docs/portal-intro.webp" width="720" alt="手机与电脑双向传输文件，AI Agent 发来报告并请你拍照回传。"></a>
+  <img src="docs/portal-intro.webp" width="720" alt="手机与电脑双向传输文件，AI Agent 发来报告并请你拍照回传。">
 </p>
 
 </details>

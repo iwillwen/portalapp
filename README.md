@@ -18,15 +18,13 @@
   <a href="docs/how-it-works.md">How it works</a>
 </p>
 
-<p align="center">
-  <a href="docs/portal-intro.mp4?raw=true"><strong>▶ Portal in 30 seconds · MP4 with English narration</strong></a>
-</p>
+https://github.com/user-attachments/assets/48e9806b-b26e-4c0e-9b9a-f4eacba5a521
 
 <details>
 <summary>Preview without sound</summary>
 
 <p align="center">
-  <a href="docs/portal-intro.mp4?raw=true"><img src="docs/portal-intro.webp" width="720" alt="A phone and laptop exchange files, then an AI agent sends a report and requests a photo."></a>
+  <img src="docs/portal-intro.webp" width="720" alt="A phone and laptop exchange files, then an AI agent sends a report and requests a photo.">
 </p>
 
 </details>
