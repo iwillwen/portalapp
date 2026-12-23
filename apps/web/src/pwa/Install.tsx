@@ -42,7 +42,7 @@ export function Install() {
         void prompt.prompt()
       }}
     >
-      {tr('安装 Portal')}
+      {tr('安装 Portal PWA')}
     </button>
   )
 }
