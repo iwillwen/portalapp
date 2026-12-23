@@ -7,7 +7,7 @@
 <h1 align="center">Portal · Share files over Wi-Fi</h1>
 
 <p align="center">
-  Open Portal on two devices. Scan once and send files both ways.<br>
+  Open Portal on one device. Scan the code with any QR scanner on the other to send files both ways.<br>
   <strong>No installation. No account. Files move directly between devices.</strong>
 </p>
 
@@ -40,7 +40,7 @@ https://github.com/user-attachments/assets/48e9806b-b26e-4c0e-9b9a-f4eacba5a521
 
 Say you have photos on your phone and a PDF on your laptop. You can move both in one session.
 
-1. **Connect.** Put both devices on the same local network. Open [Portal](https://portalapp.link/) on your laptop and scan the QR code with your phone. No camera? Open Portal on both devices and enter the **8-character ID** under **Join with an ID**. The invitation expires in five minutes.
+1. **Connect.** Put both devices on the same local network. Open [Portal](https://portalapp.link/) on one device. On the other, use the camera or any QR scanner to scan the code and open the link. No camera? Open Portal on both devices and enter the **8-character ID** under **Join with an ID**. The invitation expires in five minutes.
 2. **Verify.** Compare the **four digits** on both screens. If they match, select **Allow** on the device that created the invitation.
 3. **Share.** Add the photos on your phone and drag the PDF into the browser on your laptop. Each device can **Download** the files it wants. If **Save** appears, use it before closing the session.
 
