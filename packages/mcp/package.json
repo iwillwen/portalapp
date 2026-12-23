@@ -1,0 +1,29 @@
+{
+  "name": "@getportalapp/mcp",
+  "version": "0.1.0",
+  "description": "Portal file transfers for local MCP clients over stdio",
+  "type": "module",
+  "license": "SEE LICENSE IN LICENSE",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "bin": {
+    "portal-mcp": "server.mjs"
+  },
+  "files": [
+    "server.mjs",
+    "dist",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "node build.mjs",
+    "prepack": "node build.mjs",
+    "test": "node build.mjs && node test.mjs"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.3",
+    "@roamhq/wrtc": "0.10.0",
+    "qrcode": "1.5.4",
+    "zod": "^4.1.0"
+  }
+}

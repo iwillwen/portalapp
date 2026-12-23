@@ -5,7 +5,7 @@ import { peerTransport, stripedSend, blockWindow, type Transport } from './trans
 import { payloadSize } from './ranges'
 
 export type Invitation = Awaited<ReturnType<typeof register>>['invitation']
-export type SharedFile = { id: string; name: string; size: number; source: 'local' | 'peer' }
+export type SharedFile = { id: string; name: string; size: number; text?: string; source: 'local' | 'peer' }
 export type Source = Pick<File, 'name' | 'size' | 'slice'>
 export type Progress = {
   fileId: string
@@ -331,12 +331,23 @@ export class Session {
     if (this.phase !== 'ready') throw Error('NOT_READY')
     this.link!.send(JSON.stringify({ op, ...fields }))
   }
+  shareText(text: string) {
+    const bytes = new TextEncoder()
+    if (this.native) throw Error('UNSUPPORTED_PROTOCOL')
+    if (!text.trim() || bytes.encode(text).length > 4096 ||
+        bytes.encode(JSON.stringify(JSON.stringify(text))).length > 14000)
+      throw Error('INVALID_TEXT')
+    return this.publish([new File([text], 'Portal-' + Date.now() + '.txt', { type: 'text/plain' })], text)
+  }
   share(files: Source[]) {
+    return this.publish(files)
+  }
+  private publish(files: Source[], text?: string) {
     if (this.local.size + files.length > 1000 || !files.every(valid)) throw Error('INVALID_FILE')
     if (this.native) return this.native.upload(files)
     const ids = files.map((file) => {
       const id = crypto.randomUUID()
-      const info = { id, name: file.name, size: file.size }
+      const info = { id, name: file.name, size: file.size, ...(text !== undefined ? { text } : {}) }
       this.send('add', info)
       this.link!.prepare(file.size)
       this.local.set(id, file)
@@ -370,7 +381,10 @@ export class Session {
           this.items.size - this.local.size >= 1000
         )
           throw Error('INVALID_FILE')
-        this.items.set(m.id, { id: m.id, name: m.name, size: m.size, source: 'peer' })
+        const inline = typeof m.text === 'string' && m.size <= 4096 &&
+          new TextEncoder().encode(m.text).length === m.size
+        this.items.set(m.id, { id: m.id, name: m.name, size: m.size, source: 'peer',
+          ...(inline ? { text: m.text } : {}) })
         this.link!.prepare(m.size)
         this.emit('files', this.files())
         break
