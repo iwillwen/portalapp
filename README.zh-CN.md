@@ -41,8 +41,12 @@ https://github.com/user-attachments/assets/48e9806b-b26e-4c0e-9b9a-f4eacba5a521
 
 **发送文本。** 点击「添加文件」旁的 **T**，输入或粘贴最多 4 KiB 的 UTF-8 文本，核对后点击「发送文本」。对方可以在浏览器中查看并复制。旧版客户端可按 `.txt` 文件接收。
 
-> [!TIP]
-> 安卓 Chrome 一直连不上时，打开系统「设置 → 应用 → Chrome → 权限」。如果有「附近的设备」或「本地网络」，请允许访问。重新打开 Portal，若浏览器另行询问网站权限，也请允许访问本地网络。
+<details>
+<summary>安卓 Chrome 一直连不上怎么办？</summary>
+
+打开系统「设置 → 应用 → Chrome → 权限」。如果有「附近的设备」或「本地网络」，请允许访问。重新打开 Portal，若浏览器另行询问网站权限，也请允许访问本地网络。
+
+</details>
 
 ## Portal、AirDrop、LocalSend 和 PairDrop 怎么选？
 

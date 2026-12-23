@@ -41,8 +41,12 @@ The shared folder is temporary. Adding a file in a browser shares its name and s
 
 **Send text.** Select the **T** button next to **Add files**. Type or paste up to 4 KiB of UTF-8 text, review it, and choose **Send text**. The other browser can open the message and copy it. Older clients can receive it as a `.txt` file.
 
-> [!TIP]
-> If Android Chrome gets stuck connecting, open **Settings → Apps → Chrome → Permissions**. Allow **Nearby devices** or **Local network** if listed. Reopen Portal and allow local network access in the browser if prompted.
+<details>
+<summary>What if Chrome on Android gets stuck connecting?</summary>
+
+Open **Settings → Apps → Chrome → Permissions**. Allow **Nearby devices** or **Local network** if listed. Reopen Portal and allow local network access in the browser if prompted.
+
+</details>
 
 ## Which tool fits your devices?
 
