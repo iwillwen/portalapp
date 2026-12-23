@@ -2,7 +2,7 @@
   <a href="https://portalapp.link/"><img src="docs/portal.svg" alt="Portal — 一张照片从手机穿过传送门到达电脑" width="100%"></a>
 </p>
 
-<p align="center"><a href="README.md">English</a> · <strong>简体中文</strong></p>
+<p align="center"><a href="README.md">English</a> · <strong>简体中文</strong> &nbsp; <a href="https://ko-fi.com/iwillwen"><img src="docs/milk-tea.zh-CN.svg" height="30" align="absmiddle" alt="请我喝杯奶茶 · Ko-fi"></a></p>
 
 <h1 align="center">Portal · 手机和电脑在局域网内互传文件</h1>
 
@@ -169,8 +169,6 @@ npx wrangler pages dev --port 8788
 传输卡住了？欢迎[提交 Issue](https://github.com/iwillwen/portalapp/issues/new)，注明两端设备、系统和浏览器版本、复现步骤，以及两端分别出现的现象。请勿附上邀请链接、二维码或配对码。安全问题请[私密报告](SECURITY.md)。
 
 欢迎改进代码、翻译和文档。Fork 仓库后，按[开发指南](docs/development.zh-CN.md)在本地运行 Portal，向 `main` 提交 Pull Request，说明改动和测试方法。修改网页后，请运行 `npm run build:web`，再用两个浏览器互相传一次文件。
-
-[![请我喝杯奶茶 · Ko-fi](docs/milk-tea.zh-CN.svg)](https://ko-fi.com/iwillwen)
 
 ## 许可证
 
