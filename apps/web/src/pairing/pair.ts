@@ -13,7 +13,7 @@ function reportPaths(side: string, token: string) {
   const fields = token.split('~')
   const paths = fields[0] === '1' && fields.length === 8 ? [fields[1] + ':' + fields[2]] : fields.at(-1)!.split(',')
   const mdns = paths.filter((p) => /\.local:/i.test(p)).length
-  connectionLog.note(side + ' ICE endpoints=' + paths.length + ' mdns=' + mdns + ' srflx=' + paths.filter(p => p.startsWith('s@')).length + ' addresses=' + paths.join(','))
+  connectionLog.note(side + ' ICE endpoints=' + paths.length + ' mdns=' + mdns + ' srflx=' + paths.filter(p => p.startsWith('s@')).length)
 }
 
 export function appliedRemote(token: string) {

@@ -20,7 +20,9 @@ Browser peers can also connect across networks when both browsers expose reachab
 
 For browser pairing, the official site queries Cloudflare STUN to discover public UDP mappings. Cloudflare sees the source IP and port. Files travel directly between peers. There is no TURN relay.
 
-Invitations and copied connection logs may contain IP addresses. Share them only with people you trust.
+Invitations may contain IP addresses. Share them only with people you trust.
+
+**Portal never uploads connection logs.** The web app keeps recent diagnostics in memory. Copying a log puts it on your clipboard or displays it for manual copying. Review it before sharing. It can include browser details, timing and transfer sizes.
 
 ## Who runs signaling?
 

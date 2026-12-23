@@ -78,7 +78,7 @@ export function watchIce(pc: RTCPeerConnection, sdp: string, live: () => boolean
         sdpMid: '0',
       }).catch(() => connectionLog.note('ICE manual candidate rejected'))
     }
-    connectionLog.note('ICE manual peer address=' + ip)
+    connectionLog.note('ICE manual candidate submitted')
   }
   if (hasMdns) {
     input.oninput = () => {

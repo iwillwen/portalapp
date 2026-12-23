@@ -71,6 +71,7 @@ export function Folder() {
       <div id="logPanel" role="dialog" aria-labelledby="logTitle" hidden>
         <div>
           <strong id="logTitle">{tr('连接日志')}</strong>
+          <p>{tr('Portal 不会上传连接日志。')}</p>
           <p>{tr('浏览器未允许自动复制，请长按下方文字全选复制。')}</p>
           <textarea id="logText" readOnly aria-label={tr('连接日志')} spellCheck="false"></textarea>
           <button type="button" id="closeLog">

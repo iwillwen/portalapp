@@ -72,6 +72,8 @@ Portal's public site serves the web app and exchanges short-lived, encrypted pai
 - **Desktop and phone** — The [desktop app](https://portalapp.link/download) can save incoming files to a folder you choose. Downloads from the desktop use temporary local HTTP links.
 - **Without internet** — Turn on **LAN only** in the desktop app and scan the new QR code. The computer serves the page and handles transfers over HTTP. Use a trusted network for HTTP transfers because they are unencrypted.
 
+**Portal never uploads connection logs.** The web app keeps recent diagnostics in memory. Copying a log puts it on your clipboard or displays it for manual copying. Review it before sharing. It can include browser details, timing and transfer sizes.
+
 [See the pairing diagram, transfer paths, and troubleshooting guide →](docs/how-it-works.md)
 
 ## For developers
@@ -163,5 +165,7 @@ npx wrangler pages dev --port 8788
 Open [localhost:8788](http://localhost:8788/) in two browsers. For desktop builds, testing, and self-hosting, see the [development guide in Chinese](docs/development.zh-CN.md).
 
 ## License
+
+This is a custom license with restrictions on who may use the work. Read [Section 2](LICENSE) before using or redistributing Portal.
 
 [MIT + NO CLAUDE (MITNC-1.0)](LICENSE) · [License source](https://github.com/the-shop/mitnc). Third-party components retain their own licenses.

@@ -78,11 +78,11 @@ const url=process.argv[2]||'http://127.0.0.1:18381/'
     await a.evaluate(()=>Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:s=>window.iceLog=s}}))
     await a.locator('#hostname').click({clickCount:5})
     const log=await a.evaluate(()=>window.iceLog)
-    assert.match(log,/local ICE endpoints=.* addresses=.+/)
-    assert.match(log,/remote ICE endpoints=.* addresses=.+/)
-    assert.match(log,/ICE selected local=.+ remote=.+/)
-    assert.doesNotMatch(log,/ice-ufrag|ice-pwd|fingerprint:|web~|reply~/)
-    console.log('PASS ICE addresses and selected pair without credentials')
+    assert.match(log,/local ICE endpoints=\d+ mdns=\d+ srflx=\d+/)
+    assert.match(log,/remote ICE endpoints=\d+ mdns=\d+ srflx=\d+/)
+    assert.match(log,/ICE selected local=(host|srflx|prflx|relay|unknown) remote=(host|srflx|prflx|relay|unknown)/)
+    assert.doesNotMatch(log,/addresses?=|gathered=|(?:\d+\.){3}\d+|\.local\b|ice-ufrag|ice-pwd|fingerprint:|web~|reply~/)
+    console.log('PASS ICE counts and types without addresses or credentials')
   }
   const f={name:'file.bin',mimeType:'application/octet-stream',buffer:Buffer.alloc(4194307,42)}
   for(const page of [a,c]){
