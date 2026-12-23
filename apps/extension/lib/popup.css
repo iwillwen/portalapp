@@ -20,7 +20,12 @@ footer{margin-top:auto;justify-content:space-between;color:var(--muted)}
 footer small{font-size:12px}
 body{width:392px;padding-bottom:4px}
 header{height:60px}
-#detach{color:var(--muted);margin-right:-5px}
+header .icon{display:grid;place-items:center;width:34px;height:34px;flex:none;padding:0;color:var(--muted)}
+header .icon:is(:hover,:focus-visible){background:var(--pale);color:var(--primary)}
+#support{margin-right:-5px}
+#detach{margin-right:-6px}
+header .brand{min-width:0}
+header .logo{max-width:100%}
 #detach svg{width:18px;height:18px}
 #pair,#room{padding:0 0 16px}
 .sky{background:linear-gradient(145deg,#ecfaff44,#ccebfacc),radial-gradient(#a3cede 1px,transparent 1px) 0 0/17px 17px,#e8f7ff;padding:18px 16px;border-bottom:1px solid var(--line)}

@@ -1,7 +1,7 @@
 {
   "name": "portal-extension",
   "private": true,
-  "version": "0.1.3",
+  "version": "0.1.4",
   "description": "Transfer files and text between devices. Stage links and selections from the context menu.",
   "scripts": {
     "dev": "wxt",

@@ -1,6 +1,9 @@
 import '../../web/src/styles/base.css'
 import '../../web/src/styles/dark.css'
+import '../../web/src/styles/support.css'
 import './popup.css'
+import kofiIcon from '../../web/assets/kofi.png'
+import { bindTooltips } from '../../web/src/shared/tooltip'
 const $=id=>document.getElementById(id)
 const t=(cn,en)=>navigator.language.startsWith('zh')?cn:en
 const bus=new BroadcastChannel('portal')
@@ -13,7 +16,11 @@ const labels={
 const detached=location.search==='?window=1'
 document.body.classList.toggle('detached',detached)
 $('detach').hidden=detached
-$('detach').title=$('detach').ariaLabel=t('在独立窗口打开','Open in separate window')
+$('support').querySelector('img').src=kofiIcon
+$('support').ariaLabel=t('请我喝杯奶茶','Buy me a milk tea')
+bindTooltips(document.querySelector('.portal-tooltip'))
+$('detach').dataset.tooltip=''
+$('detach').ariaLabel=t('在独立窗口打开','Open in separate window')
 $('detach').onclick=async()=>{
   await worker({detach:true})
   window.close()

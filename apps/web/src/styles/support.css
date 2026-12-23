@@ -1,0 +1,9 @@
+/* Follow the white rim of the official cup at its 24px display size. */
+header .support-link img{
+  clip-path:path("M2.65 10 C2.65 6.6 4.7 4.7 7.4 4.55 Q12 4.2 16.9 4.55 C20.6 4.8 22.5 7.1 22.5 10 C22.5 12.8 21 14.9 18.4 15.45 C16.95 18.75 14.45 20.25 11 20.25 C5 20.25 2.65 16.6 2.65 10Z");
+}
+.portal-tooltip{
+  position:fixed;pointer-events:none;z-index:101;width:max-content;max-width:calc(100vw - 32px);
+  background:var(--ink);color:var(--surface,white);border-radius:8px;padding:7px 10px;
+  font-size:13px;font-weight:500;line-height:1.4;box-shadow:0 3px 12px #10202d24;
+}

@@ -24,7 +24,18 @@ const path=require('node:path').resolve('apps/extension/.output/chrome-mv3')
       await page.goto(url)
       return page
     }
+    async function checkSupport(page){
+      const link=page.locator('header #support')
+      assert.equal(await link.getAttribute('href'),'https://ko-fi.com/iwillwen')
+      assert.equal(await link.getAttribute('target'),'_blank')
+      await link.locator('img').evaluate(img=>img.decode())
+      await link.hover()
+      assert.match(await page.getByRole('tooltip').innerText(),/^(Buy me a milk tea|请我喝杯奶茶)$/)
+      await page.keyboard.press('Escape')
+      await page.getByRole('tooltip').waitFor({state:'hidden'})
+    }
     let p=await open()
+    await checkSupport(p)
     await p.waitForFunction(()=>document.querySelector('#code').textContent||document.querySelector('#err').textContent)
     const id=await p.textContent('#code')
     assert.ok(id,await p.textContent('#err'))
@@ -34,6 +45,7 @@ const path=require('node:path').resolve('apps/extension/.output/chrome-mv3')
     p=await detached
     await p.waitForFunction(id=>document.querySelector('#code').textContent===id,id,{timeout:5000})
     assert.equal(await p.locator('#detach').isVisible(),false)
+    await checkSupport(p)
     const second=await open()
     await second.waitForFunction(id=>document.querySelector('#code').textContent===id,id)
     await second.close()
