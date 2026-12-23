@@ -170,7 +170,7 @@ Found a transfer that stalls? [Open an issue](https://github.com/iwillwen/portal
 
 Code, translations and documentation are welcome. Fork the repository, follow the [local setup instructions](#self-hosted-portal), and open a pull request against `main`. Describe what changed and how you tested it. For web changes, run `npm run build:web` and try a transfer in both directions with two browsers.
 
-If Portal made a transfer easier, you can [buy me a milk tea on Ko-fi](https://ko-fi.com/iwillwen) to support development.
+[![Buy me a milk tea · Ko-fi](docs/milk-tea.svg)](https://ko-fi.com/iwillwen)
 
 ## License
 
