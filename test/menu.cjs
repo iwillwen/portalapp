@@ -20,8 +20,16 @@ const base=process.argv[2] || 'http://127.0.0.1:8788/'
 
       const support=p.locator('header').getByRole('link',{name:'Buy me a milk tea',exact:true})
       if(!mobile){
-        const tip=support.getByRole('tooltip')
+        const tip=p.getByRole('tooltip')
+        await p.addStyleTag({content:"*{transition:none!important}"})
+        const bg=el=>getComputedStyle(el).backgroundColor
+        const idle=await support.evaluate(bg)
+        await trigger.hover()
+        assert.equal(await tip.innerText(),'Language')
+        const hover=await trigger.evaluate(bg)
         await support.hover()
+        assert.notEqual(await support.evaluate(bg),idle)
+        assert.equal(await support.evaluate(bg),hover)
         assert.equal(await tip.innerText(),'Buy me a milk tea')
         await p.keyboard.press('Escape')
         await tip.waitFor({state:'hidden'})
@@ -30,7 +38,7 @@ const base=process.argv[2] || 'http://127.0.0.1:8788/'
         await p.keyboard.press('Tab')
         await tip.waitFor()
         await p.keyboard.press('Shift+Tab')
-        await tip.waitFor({state:'hidden'})
+        assert.equal(await tip.innerText(),'Language')
       }
       if(mobile)await trigger.tap()
       else await trigger.press('Enter')
@@ -76,6 +84,10 @@ const base=process.argv[2] || 'http://127.0.0.1:8788/'
       const more=p.locator('.footer-menu > button')
       const links=p.locator('.footer-menu nav')
       assert.equal(await links.isVisible(),false)
+      if(!mobile){
+        await more.hover()
+        assert.equal(await p.getByRole('tooltip').innerText(),'菜单')
+      }
       await more.click()
       await links.getByText('Portal CLI').waitFor()
       await p.keyboard.press('Escape')
@@ -83,6 +95,11 @@ const base=process.argv[2] || 'http://127.0.0.1:8788/'
       await more.click()
       await p.locator('header').click()
       assert.equal(await links.isVisible(),false)
+      if(!mobile){
+        await p.goto(new URL('cli',base).href)
+        await p.locator('.command button[aria-label="npm install"]').hover()
+        assert.equal(await p.getByRole('tooltip').innerText(),'复制命令')
+      }
       assert.deepEqual(errors,[])
       console.log('PASS',mobile?'touch':'keyboard',lang)
       await p.close()

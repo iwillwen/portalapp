@@ -29,7 +29,7 @@ export function FooterMenu({ children }: { children: ReactNode }) {
   return (
     <div className="footer-menu" ref={root}>
       <button type="button" ref={trigger} className="icon" aria-label={tr('菜单')}
-        title={tr('菜单')} aria-controls={id} aria-expanded={open} onClick={() => setOpen(!open)}>
+        data-tooltip="" aria-controls={id} aria-expanded={open} onClick={() => setOpen(!open)}>
         <Menu aria-hidden />
       </button>
       <nav id={id} hidden={!open} aria-label={tr('菜单')} onClick={event => {

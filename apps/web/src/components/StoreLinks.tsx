@@ -30,7 +30,7 @@ export function StoreLinks({ compact = false }: { compact?: boolean }) {
   return (
     <nav className={compact ? 'homeStores' : 'storeLinks'} aria-label={tr('浏览器扩展')}>
       {stores.map(([name, url, icon]) => (
-        <a key={url} aria-label={name} title={name} className={compact ? undefined : 'release'} href={url} target="_blank" rel="noopener noreferrer">
+        <a key={url} aria-label={name} data-tooltip="" className={compact ? undefined : 'release'} href={url} target="_blank" rel="noopener noreferrer">
           <img src={icon} alt="" width={compact ? 18 : 24} height={compact ? 18 : 24} />
           <span>{name}</span> <ArrowUpRight aria-hidden="true" />
         </a>

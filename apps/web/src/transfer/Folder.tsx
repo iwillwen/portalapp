@@ -25,14 +25,14 @@ export function Folder() {
           </button>
           <button
             type="button"
-            id="takePhoto"
+            id="takePhoto" data-tooltip=""
             className="primary"
             data-icon="camera"
             aria-label={tr('拍照发送')}
           >
             <Camera aria-hidden="true" />
           </button>
-          <button type="button" id="sendText" className="primary" title={tr('发送文本')} aria-label={tr('发送文本')}>
+          <button type="button" id="sendText" className="primary" data-tooltip="" aria-label={tr('发送文本')}>
             <Type aria-hidden />
           </button>
         </div>

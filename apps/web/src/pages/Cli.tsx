@@ -93,7 +93,7 @@ export function Cli() {
           <p>{tr('把配置加入本机 MCP 客户端并重启。首次启动时，npx 会自动下载服务端。')}</p>
           <div className="command">
             <code>{mcpConfig}</code>
-            <button type="button" aria-label={tr('复制 MCP 配置')}
+            <button type="button" data-tooltip="" aria-label={tr('复制 MCP 配置')}
               onClick={(e) => copy(e.currentTarget.previousElementSibling as HTMLElement)}>
               <Copy aria-hidden="true" size={18} />
             </button>
@@ -105,7 +105,7 @@ export function Cli() {
           <small>macOS Apple Silicon · Windows x64 · Node.js 22.12+</small>
           <div className="command">
             <code>{installCli}</code>
-            <button
+            <button data-tooltip={tr('复制命令')}
               onClick={(e) => copy(e.currentTarget.previousElementSibling as HTMLElement)}
               aria-label="npm install"
               type="button"
@@ -115,7 +115,7 @@ export function Cli() {
           </div>
           <div className="command">
             <code>portal-cli send --qr -- "report.pdf"</code>
-            <button
+            <button data-tooltip={tr('复制命令')}
               onClick={(e) => copy(e.currentTarget.previousElementSibling as HTMLElement)}
               aria-label="portal-cli send"
               type="button"
@@ -142,7 +142,7 @@ export function Cli() {
               <code>{command}</code>
               <button
                 onClick={(e) => copy(e.currentTarget.previousElementSibling as HTMLElement)}
-                aria-label={command}
+                data-tooltip={tr('复制命令')} aria-label={command}
               >
                 <Copy aria-hidden="true" size={18} />
               </button>

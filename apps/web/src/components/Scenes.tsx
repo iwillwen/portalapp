@@ -206,7 +206,7 @@ export function Scenes() {
           <button
             key={title}
             type="button"
-            aria-label={tr(title)}
+            data-tooltip="" aria-label={tr(title)}
             aria-pressed={i === current}
             onClick={() => {
               setManual(true)

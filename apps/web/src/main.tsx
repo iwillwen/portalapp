@@ -1,5 +1,6 @@
 import { invitation } from './pairing/invitation'
 import './styles/index.css'
+import { Tooltip } from './components/Tooltip'
 import { ModalHost } from './components/Modal'
 import { createRoot } from 'react-dom/client'
 import { createRootRoute, createRoute, createRouter, RouterProvider } from '@tanstack/react-router'
@@ -88,4 +89,5 @@ declare module '@tanstack/react-router' {
 createRoot(document.getElementById('root')!).render(<>
   <RouterProvider router={router} />
   <ModalHost />
+  <Tooltip />
 </>)

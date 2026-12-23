@@ -52,7 +52,7 @@ export function Home() {
                 {tr('正在生成连接 ID…')}
               </small>
               <IceAddress />
-              <button id="code" type="button" aria-label={tr('复制本机连接 ID')} hidden></button>
+              <button id="code" data-tooltip="" type="button" aria-label={tr('复制本机连接 ID')} hidden></button>
               <button id="copyInvite" type="button" className="text" hidden>
                 <Copy aria-hidden="true" /> {tr('复制邀请链接')}
               </button>
