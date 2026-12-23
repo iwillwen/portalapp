@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import kofiIcon from '../../assets/kofi.png'
 import { Languages, ArrowLeft } from 'lucide-react'
 import {
@@ -25,6 +25,16 @@ export function Back() {
 }
 export function Language() {
   const [open, setOpen] = useState(false)
+  const tooltipId = useId()
+  const [showTip, setShowTip] = useState(false)
+  useEffect(() => {
+    if (!showTip) return
+    const dismiss = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setShowTip(false)
+    }
+    document.addEventListener('keydown', dismiss)
+    return () => document.removeEventListener('keydown', dismiss)
+  }, [showTip])
   const label = tr('语言')
   const name = names[codes.indexOf(code)]
   return (
@@ -60,8 +70,14 @@ export function Language() {
         </DropdownMenuContent>
       </DropdownMenu>
       <a className="support-link icon" href="https://ko-fi.com/iwillwen" target="_blank" rel="noopener noreferrer"
-        title={tr('请我喝杯奶茶')} aria-label={tr('请我喝杯奶茶')}>
-        <img src={kofiIcon} alt="" width="22" height="22" />
+        aria-labelledby={tooltipId}
+        onPointerEnter={e => { if (e.pointerType !== 'touch') setShowTip(true) }}
+        onPointerLeave={() => setShowTip(false)}
+        onFocus={e => setShowTip(e.currentTarget.matches(':focus-visible'))}
+        onBlur={() => setShowTip(false)}
+        onClick={() => setShowTip(false)}>
+        <img src={kofiIcon} alt="" width="24" height="24" />
+        <span role="tooltip" id={tooltipId} hidden={!showTip || open}>{tr('请我喝杯奶茶')}</span>
       </a>
     </span>
   )
