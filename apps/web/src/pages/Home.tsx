@@ -1,3 +1,4 @@
+import { FooterMenu } from '../components/FooterMenu'
 import { IceAddress } from '../components/IceAddress'
 import { Install } from '../pwa/Install'
 import { tr } from '../i18n'
@@ -14,6 +15,7 @@ export function Home() {
           <span className="logo"></span>
         </a>
         <span id="hostname">{tr('端到端直连')}</span>
+        <Language />
       </header>
       <main>
         <section id="home">
@@ -121,12 +123,13 @@ export function Home() {
       </dialog>
       <footer>
         <span>{tr('文件仅在端到端传输')}</span>
-        <a href="./cli">Portal CLI</a>
-        <a href="./download" target="_blank" rel="noopener">
-          {tr('下载桌面版')}
-        </a>
-        <Install />
-        <Language />
+        <FooterMenu>
+          <a href="./cli">Portal CLI &amp; MCP</a>
+          <a href="./download" target="_blank" rel="noopener">
+            {tr('下载桌面版')}
+          </a>
+          <Install />
+        </FooterMenu>
       </footer>
       <div id="toast" role="status" hidden></div>
     </>

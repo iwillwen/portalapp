@@ -14,6 +14,7 @@
 <p align="center">
   <a href="https://portalapp.link/"><strong>立即使用</strong></a> &nbsp; · &nbsp;
   <a href="https://portalapp.link/download">下载桌面版</a> &nbsp; · &nbsp;
+  <a href="https://portalapp.link/cli#mcp">MCP 配置</a> &nbsp; · &nbsp;
   <a href="https://portalapp.link/cli">CLI 与 AI Agent</a> &nbsp; · &nbsp;
   <a href="docs/how-it-works.zh-CN.md">工作原理</a>
 </p>
@@ -84,14 +85,14 @@ Portal 官网提供网页，并交换短期有效的加密配对消息。**文�
 }
 ```
 
-把文件放到 `~/Portal/outbox`，让助手创建 Portal 二维码。用手机扫码，向助手提供四位配对码，确认连接后再让助手分享文件。接收的文件保存在 `~/Portal/inbox`。[工具与配置说明](packages/mcp/README.md)
+把文件放到 `~/Portal/outbox`，让助手创建 Portal 二维码。用手机扫码，向助手提供四位配对码，确认连接后再让助手分享文件。接收的文件保存在 `~/Portal/inbox`。[工具与配置说明](packages/mcp/README.md) · [npm](https://www.npmjs.com/package/@getportalapp/mcp)
 
 ### CLI · 在终端或 AI Agent 中收发文件
 
 在 **Apple Silicon Mac** 或 **Windows x64** 电脑上安装 **Node.js 22.12+**，然后运行以下命令，开启双向会话。
 
 ```sh
-npm install -g https://portalapp.link/getportalapp-cli-0.6.2.tgz
+npm install -g @getportalapp/cli
 portal-cli start --qr --receive-dir ./inbox
 ```
 
@@ -113,7 +114,7 @@ portal-cli start --qr --receive-dir ./inbox
 用 SDK 可以自定义配对界面和文件列表。SDK 需要[自托管信令服务](services/signaling/rust/README.zh-CN.md)。将 `baseURL` 设为你的应用 HTTPS 根地址，并把 `/pair` 转发到信令服务。
 
 ```sh
-npm install https://portalapp.link/getportalapp-sdk-0.2.0.tgz
+npm install @getportalapp/sdk
 ```
 
 ```ts

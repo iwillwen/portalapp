@@ -15,6 +15,7 @@ export function Join({ hostname }: { hostname: string }) {
         <button type="button" id="hostname">
           {hostname === 'Browser' ? tr('端到端直连') : hostname}
         </button>
+        <Language />
       </header>
       <main>
         <p className="lan-note">{tr('推荐使用同一 Wi-Fi，跨网直连可能消耗移动流量。')}</p>
@@ -52,7 +53,6 @@ export function Join({ hostname }: { hostname: string }) {
       </main>
       <footer>
         {tr('文件仅在端到端传输')}
-        <Language />
       </footer>
       <div id="toast" role="status" hidden></div>
     </>

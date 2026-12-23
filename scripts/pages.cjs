@@ -32,7 +32,12 @@ const guides=['en','zh-CN','zh-TW','ja','ko','de','fr','ru'].map((code,i)=>{
   }
   return page
 })
-const templates={assets,home,entry,guides}
+assets.push('extension.css')
+fs.copyFileSync('apps/web/templates/extension.css',dir+'extension.css')
+const extensionPages = Object.fromEntries(['help','privacy'].map(name => [
+  '/extension/'+name, fs.readFileSync('apps/web/templates/extension-'+name+'.html','utf8')
+]))
+const templates={assets,home,entry,guides,extensionPages}
 fs.writeFileSync(dir+'_worker.js/templates.mjs', Object.entries(templates)
   .map(([k,v])=>'export const '+k+' = '+JSON.stringify(v)).join('\n'))
 fs.copyFileSync('services/signaling/worker.mjs',dir+'_worker.js/index.js')

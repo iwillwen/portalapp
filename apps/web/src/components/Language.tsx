@@ -1,4 +1,5 @@
-import { Languages, ChevronDown, ArrowLeft } from 'lucide-react'
+import { useState } from 'react'
+import { Languages, ArrowLeft } from 'lucide-react'
 import {
   Button,
   DropdownMenu,
@@ -22,6 +23,7 @@ export function Back() {
   )
 }
 export function Language() {
+  const [open, setOpen] = useState(false)
   const label = tr('语言')
   function change(next: string) {
     if (next === code) return
@@ -35,19 +37,25 @@ export function Language() {
   const name = names[codes.indexOf(code)]
   return (
     <span className="language-host">
-      <DropdownMenu modal={false}>
-        <DropdownMenuTrigger asChild>
-          <Button type="button" className="language" aria-label={label + ' · ' + name}>
-            <Languages aria-hidden="true" size={16} />
-            {name}
-            <ChevronDown aria-hidden="true" size={14} />
+      <DropdownMenu modal={false} open={open} onOpenChange={setOpen}>
+        {/* Use click for touch and assistive activation. Suppress Radix's earlier pointer toggle. */}
+        <DropdownMenuTrigger
+          asChild
+          onPointerDown={event => event.preventDefault()}
+          onClick={() => setOpen(value => !value)}
+        >
+          <Button type="button" className="language icon" title={label} aria-label={label + ' · ' + name}>
+            <Languages aria-hidden="true" size={20} />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent
           className="language-menu"
           aria-label={label}
-          side="top"
+          side="bottom"
           align="end"
+          onInteractOutside={event => {
+            if ((event.target as Element).closest?.('.language-host')) event.preventDefault()
+          }}
           collisionPadding={10}
         >
           <DropdownMenuRadioGroup value={code} onValueChange={change}>

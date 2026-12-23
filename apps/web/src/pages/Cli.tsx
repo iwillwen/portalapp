@@ -1,3 +1,4 @@
+import { FooterMenu } from '../components/FooterMenu'
 import { tr } from '../i18n'
 import { Language, Back } from '../components/Language'
 import { Diagram } from '../components/Scenes'
@@ -7,14 +8,22 @@ import { Copy } from 'lucide-react'
 
 import { useState, useRef, useEffect } from 'react'
 import { Link } from '@tanstack/react-router'
-const installCli = 'npm install -g ' + new URL(release.cli, publicBase.trim()).href
-const installSdk = 'npm install ' + new URL(release.sdk, publicBase.trim()).href
+const mcpConfig = `{
+  "mcpServers": {
+    "portal": {
+      "command": "npx",
+      "args": ["-y", "@getportalapp/mcp"]
+    }
+  }
+}`
+const installCli = 'npm install -g @getportalapp/cli'
+const installSdk = 'npm install @getportalapp/sdk'
 const instructions =
   document.documentElement.lang === 'zh-CN'
     ? `请帮我在本机安装并了解 Portal CLI，用它把我指定的文件发送到同一局域网的手机。使用说明 https://portalapp.link/cli
 
 1. 确认你运行在我的本机（Apple Silicon Mac 或 Windows x64），有对应架构的 Node.js 22.12+ 和 npm。如果在云端沙箱，请说明需要在本机执行。
-2. 先运行 portal-cli --version。如需双向会话，请安装预览版，执行 ${installCli}。只需单向发送且未安装时，执行 ${installCli}。然后运行 portal-cli --help，简要告诉我如何使用。没有指定文件时到这里停止。
+2. 先运行 portal-cli --version。如需双向会话，执行 ${installCli}。只需单向发送且未安装时，执行 ${installCli}。然后运行 portal-cli --help，简要告诉我如何使用。没有指定文件时到这里停止。
 3. 如需双向互传，运行 portal-cli start --qr --json --receive-dir ./inbox，或用 portal-cli join 对方ID --json 加入。保持标准输入打开，要求我核对四位码后才允许连接。只下载我指定的文件。双向模式到此停止。
 4. 只发送我明确指定的普通文件。默认在可交互的持久终端中执行 portal-cli send --json --qr -- "文件路径"。将路径作为独立参数传入。可用 --svg 指定一个新的临时文件来显示二维码。
 5. 读取 stdout 首行 JSON，把 url 原样私下给我，保留 # 之后的内容。二维码在 stderr。邀请默认等待 300 秒。保持进程运行，等我扫码并提供手机上的四位码后写入 stdin。不要将邀请写入公开日志、仓库或第三方二维码服务。
@@ -52,6 +61,7 @@ export function Cli() {
           <span className="logo"></span>
         </a>
         <Back />
+        <Language />
       </header>
       <main>
         <div className="agentHero">
@@ -77,6 +87,19 @@ export function Cli() {
           </div>
           <Diagram index={3} />
         </div>
+        <section className="terminalGuide" id="mcp">
+          <h2>Portal MCP</h2>
+          <small>Node.js 22.12+ · <a href="https://www.npmjs.com/package/@getportalapp/mcp">@getportalapp/mcp ↗</a></small>
+          <p>{tr('把配置加入本机 MCP 客户端并重启。首次启动时，npx 会自动下载服务端。')}</p>
+          <div className="command">
+            <code>{mcpConfig}</code>
+            <button type="button" aria-label={tr('复制 MCP 配置')}
+              onClick={(e) => copy(e.currentTarget.previousElementSibling as HTMLElement)}>
+              <Copy aria-hidden="true" size={18} />
+            </button>
+          </div>
+          <p>{tr('把文件放进 ~/Portal/outbox，让助手生成二维码。用手机扫码，向助手提供四位配对码，再让它分享文件。接收的文件保存在 ~/Portal/inbox。')}</p>
+        </section>
         <section className="terminalGuide">
           <h2>{tr('在终端中使用')}</h2>
           <small>macOS Apple Silicon · Windows x64 · Node.js 22.12+</small>
@@ -107,7 +130,7 @@ export function Cli() {
           </p>
         </section>
         <section className="terminalGuide">
-          <h2>{tr('双向会话与 SDK 预览版')}</h2>
+          <h2>Portal CLI &amp; SDK</h2>
           <small>{tr('推荐使用同一 Wi-Fi，跨网直连可能消耗移动流量。')} · Node.js 22.12+</small>
           {[
             installCli,
@@ -128,15 +151,22 @@ export function Cli() {
           <p>{tr('SDK 需要自托管信令服务。')}</p>
           <p>{tr('将 ABCD2345 换成对方的连接 ID。核对四位码后，创建端输入 allow 和四位码。')}</p>
           <p>
-            <a href="https://github.com/iwillwen/portalapp/blob/main/CLI.md">Portal CLI ↗</a> ·{' '}
-            <a href="https://github.com/iwillwen/portalapp/tree/main/packages/sdk">JavaScript SDK ↗</a>
+            <a href="https://www.npmjs.com/package/@getportalapp/cli">Portal CLI ↗</a> ·{' '}
+            <a href="https://www.npmjs.com/package/@getportalapp/sdk">JavaScript SDK ↗</a>
           </p>
+          <p><a href={new URL(release.cli,publicBase.trim()).href}>{release.cli}</a> · <a href={new URL(release.sdk,publicBase.trim()).href}>{release.sdk}</a></p>
+        </section>
+        <section className="terminalGuide" id="signaling">
+          <h2>Portal Signaling · Docker</h2>
+          <div className="command"><code>docker run -d --restart unless-stopped -p 127.0.0.1:8080:8080 ghcr.io/iwillwen/portal-signaling:0.2.0</code></div>
+          <p>{document.documentElement.lang.startsWith('zh') ? '将应用的 HTTPS /pair 反向代理到 http://127.0.0.1:8080/pair。SDK 的 baseURL 填写应用根地址。' : 'Proxy /pair on your HTTPS app to http://127.0.0.1:8080/pair. Set the SDK baseURL to your app root.'}</p>
         </section>
       </main>
       <footer>
-        <a href="https://www.npmjs.com/package/@getportalapp/cli">@getportalapp/cli ↗</a>
-        <Link to="/download">{tr('下载桌面版')}</Link>
-        <Language />
+        <FooterMenu>
+          <a href="https://www.npmjs.com/package/@getportalapp/cli">@getportalapp/cli ↗</a>
+          <Link to="/download">{tr('下载桌面版')}</Link>
+        </FooterMenu>
       </footer>
       <div id="toast" role="status" hidden={!status}>
         {status}

@@ -22,3 +22,8 @@
  .agentHero svg.diagram{grid-row:1;max-width:255px;justify-self:center}
  .command code{font-size:12px}
 }
+#mcp{scroll-margin-top:20px}
+#mcp .command{margin-top:14px;align-items:flex-start;padding-block:14px}
+#mcp code{white-space:pre-wrap}
+#mcp code:before{content:none}
+#mcp p{overflow-wrap:anywhere}

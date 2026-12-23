@@ -14,6 +14,7 @@
 <p align="center">
   <a href="https://portalapp.link/"><strong>Open Portal</strong></a> &nbsp; · &nbsp;
   <a href="https://portalapp.link/download">Download for desktop</a> &nbsp; · &nbsp;
+  <a href="https://portalapp.link/cli#mcp">MCP setup</a> &nbsp; · &nbsp;
   <a href="https://portalapp.link/cli">CLI &amp; AI agents</a> &nbsp; · &nbsp;
   <a href="docs/how-it-works.md">How it works</a>
 </p>
@@ -84,14 +85,14 @@ With Node.js 22.12+ installed, add this entry to your MCP client’s configurati
 }
 ```
 
-Put a file in `~/Portal/outbox` and ask your assistant to create a Portal QR code. Scan it, confirm the four digits, then ask the assistant to share the file. Downloads go to `~/Portal/inbox`. [Tools and configuration](packages/mcp/README.md)
+Put a file in `~/Portal/outbox` and ask your assistant to create a Portal QR code. Scan it, confirm the four digits, then ask the assistant to share the file. Downloads go to `~/Portal/inbox`. [Tools and configuration](packages/mcp/README.md) · [npm](https://www.npmjs.com/package/@getportalapp/mcp)
 
 ### CLI for terminals and AI agents
 
 Start a two-way session on **macOS Apple Silicon** or **Windows x64** with **Node.js 22.12+**.
 
 ```sh
-npm install -g https://portalapp.link/getportalapp-cli-0.6.2.tgz
+npm install -g @getportalapp/cli
 portal-cli start --qr --receive-dir ./inbox
 ```
 
@@ -113,7 +114,7 @@ For a local agent, add `--json` to `start` or `join` and keep stdin open. Send o
 Use the SDK to build your own pairing screen and file list. The SDK requires your own [signaling service](services/signaling/rust). Set `baseURL` to the HTTPS root of your app and route `/pair` to the service.
 
 ```sh
-npm install https://portalapp.link/getportalapp-sdk-0.2.0.tgz
+npm install @getportalapp/sdk
 ```
 
 ```ts

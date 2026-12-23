@@ -23,7 +23,7 @@ const catalog=require('../apps/web/src/i18n/locales.json')
       assert.equal(await back.getAttribute('href'),'./')
       assert.equal(await back.locator('svg').count(),1)
       assert.equal(await back.innerText(),i!==1?catalog['返回网页版'][i===0?0:i-1]:'返回网页版')
-      assert.equal(await p.locator('[download] svg.lucide-arrow-down').count(),2)
+      assert.equal(await p.locator('[download] svg.lucide-arrow-down').count(),3)
       if(process.env.SCREENSHOTS)await p.screenshot({path:'build/release/'+locale+'.png',fullPage:true})
     }
    }

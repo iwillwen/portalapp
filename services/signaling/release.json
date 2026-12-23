@@ -36,8 +36,13 @@
     "Portal-0.6.11-mac-arm64.dmg": "dab288271f331f931bac512d29d7175cf1234d4a6c1e64202c2350fa1c44b97d",
     "Portal-0.6.11-win-x64-setup.exe": "734518d43fc6377d2085b3726597e8932516a7b393937f73d616987710c55d3f",
     "Portal-0.6.12-mac-arm64.dmg": "b5870f1c34b3e05bd998928eba7d0351ca30b34fe59d4a5f3e90877f7aa407e9",
-    "Portal-0.6.12-win-x64-setup.exe": "b011dcab27bed3d599227349d21475fbf5443a0b4e3b79e887a36c5b69c34e7b"
+    "Portal-0.6.12-win-x64-setup.exe": "b011dcab27bed3d599227349d21475fbf5443a0b4e3b79e887a36c5b69c34e7b",
+    "getportalapp-cli-0.6.3.tgz": "1907fe19cdbe708da9090ae688c526a974560ac75fcfb7ed046d938f6cde4b44",
+    "getportalapp-sdk-0.2.1.tgz": "29233bb34a403c0949418dc746d5beb07e015145f9f4ab571a72eb7eb15d3135",
+    "Portal-extension-0.1.0.zip": "d14ef33aa8226cba313fa54197a1e5e3e17fb71359ecdeb859db140292ddb360",
+    "Portal-extension-0.1.1.zip": "c3c4c3404202f1206e8203d48c4d8454c205c843f40f16980ca8eebc13a53a09",
+    "Portal-extension-0.1.2.zip": "ae891c45dd7324f657487f254ad90e998f35c41e68c34c8a28fc2d140cf17d54"
   },
-  "cli": "getportalapp-cli-0.6.2.tgz",
-  "sdk": "getportalapp-sdk-0.2.0.tgz"
+  "cli": "getportalapp-cli-0.6.3.tgz",
+  "sdk": "getportalapp-sdk-0.2.1.tgz"
 }

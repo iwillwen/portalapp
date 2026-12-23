@@ -1,4 +1,4 @@
-import {home, entry, guides, assets} from './templates.mjs'
+import {home, entry, guides, assets, extensionPages} from './templates.mjs'
 
 function respond(status, body = '', type = 'text/plain') {
   return new Response(new TextEncoder().encode(body), {
@@ -28,7 +28,12 @@ async function pair(request, db, scope) {
   if (request.method !== 'POST') return respond(405)
   // Browser pairing is same-origin. Native desktop and CLI clients omit Origin.
   const origin = request.headers.get('Origin')
-  if (origin !== null && origin !== new URL(request.url).origin) return respond(403)
+  if (origin !== null && origin !== new URL(request.url).origin &&
+      origin !== 'chrome-extension://fcnggpaiafhiomllibggmpjlccoldmkk' &&
+      !(!scope && (
+        origin === 'chrome-extension://jflpafagmhodoilpfkhaoiciadmilfhd' ||
+        origin === 'chrome-extension://afoblbnllkfcbkgglelikkhckkbehlnh'
+      ))) return respond(403)
   if (!/^application\/json(?:;|$)/i.test(request.headers.get('content-type'))) return respond(415)
   let input
   try {
@@ -96,6 +101,7 @@ async function route(request, env) {
   const path = url.pathname.slice(scope.length)
   if (path === '/pair') return pair(request, env.PAIR_DB, scope)
   if (!['GET','HEAD'].includes(request.method)) return respond(405)
+  if (!scope && Object.hasOwn(extensionPages, path)) return respond(200, extensionPages[path], 'text/html')
   if(path === '/cli'||path === '/download') return respond(200,home,'text/html')
   if (path === '/health') return respond(200, 'ok')
   if (path === '/' || /^\/s\/[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i.test(path)) {
@@ -127,7 +133,7 @@ export default {
     response.headers.set('X-Content-Type-Options','nosniff')
     response.headers.set('Content-Security-Policy',"default-src 'self'; connect-src 'self' blob:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'")
     const filename = new URL(request.url).pathname.split('/').pop()
-    if(result.ok && assets.includes(filename) && /\.(dmg|exe|tgz)$/.test(filename)){
+    if(result.ok && assets.includes(filename) && /\.(dmg|exe|tgz|zip)$/.test(filename)){
       response.headers.set('Content-Disposition','attachment; filename="'+filename+'"')
       response.headers.set('Content-Type','application/octet-stream')
     }

@@ -4,7 +4,7 @@
     --surface:#151e25;background:#10171d
   }
   .logo{color:#fff}
-  section,.mobile .center,dialog,#logPanel>div,.language-menu,.language,.back,.platforms article,.more-dots{background:var(--surface)}
+  section,.mobile .center,dialog,#logPanel>div,.language-menu,.back,.platforms article,.more-dots{background:var(--surface)}
   button:not(.primary):not(.text):not(.steps button){background:var(--surface);border-color:var(--line);color:var(--ink)}
   .primary{background:#0075bb}
   .primary:hover{background:#0088ce}
@@ -20,6 +20,6 @@
   .online{color:#59ddbb}
   .danger,#error:not(:empty){color:#ff8995}
   .danger:hover{background:#45232b}
-  .language:hover,.back:hover,.language[data-state=open],.retryActions .homeLink:hover{background:var(--pale)}
+  .back:hover,.retryActions .homeLink:hover{background:var(--pale)}
   article+article .release{color:#10202d}
 }

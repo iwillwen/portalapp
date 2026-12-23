@@ -1,3 +1,4 @@
+import { FooterMenu } from '../components/FooterMenu'
 import { Link } from '@tanstack/react-router'
 import { tr } from '../i18n'
 import { Language, Back } from '../components/Language'
@@ -17,6 +18,7 @@ export function Download() {
           <span className="logo"></span>
         </a>
         <Back />
+        <Language />
       </header>
       <main>
         <div className="cover">
@@ -60,14 +62,21 @@ export function Download() {
               <span>{tr('下载')}</span> Windows <ArrowDown size={18} aria-hidden="true" />
             </a>
           </article>
+          <article style={{gridColumn:'1 / -1'}}>
+            <h2>Chrome &amp; Edge</h2>
+            <small>Portal · v0.1.2 · ZIP</small>
+            <p>{document.documentElement.lang.startsWith('zh') ? '解压后，打开浏览器扩展管理页，开启开发者模式，选择「加载已解压的扩展程序」。点击工具栏图标打开弹窗，右上角箭头可展开为独立窗口。关窗后仍可传输，请保持浏览器运行。' : 'Unzip the download. In your browser’s Extensions page, enable Developer mode and choose Load unpacked. Click the toolbar icon for the popup or its top-right arrow for a separate window. Transfers continue after you close the panel while the browser stays open.'}</p>
+            <a className="release" href={binaries + 'Portal-extension-0.1.2.zip'} download>{tr('下载')} · Chrome / Edge <ArrowDown size={18}/></a>
+          </article>
         </div>
       </main>
       <footer>
-        <Link to="/cli">Portal CLI</Link>
-        <a href={binaries + 'SHA256SUMS.txt'}>
-          <span>{tr('校验文件')}</span> · SHA-256
-        </a>
-        <Language />
+        <FooterMenu>
+          <Link to="/cli">Portal CLI &amp; MCP</Link>
+          <a href={binaries + 'SHA256SUMS.txt'}>
+            <span>{tr('校验文件')}</span> · SHA-256
+          </a>
+        </FooterMenu>
       </footer>
     </>
   )
