@@ -23,7 +23,13 @@ const catalog=require('../apps/web/src/i18n/locales.json')
       assert.equal(await back.getAttribute('href'),'./')
       assert.equal(await back.locator('svg').count(),1)
       assert.equal(await back.innerText(),i!==1?catalog['返回网页版'][i===0?0:i-1]:'返回网页版')
-      assert.equal(await p.locator('[download] svg.lucide-arrow-down').count(),3)
+      assert.equal(await p.locator('[download] svg.lucide-arrow-down').count(),2)
+      const stores = await p.locator('.storeLinks a[target="_blank"]:not([download])').evaluateAll(links => links.map(a => a.href))
+      assert.deepEqual(stores, ['https://chromewebstore.google.com/detail/jflpafagmhodoilpfkhaoiciadmilfhd','https://microsoftedge.microsoft.com/addons/detail/afoblbnllkfcbkgglelikkhckkbehlnh'])
+      for(const file of ['README.md','README.zh-CN.md']){
+        const readme = require('node:fs').readFileSync(file,'utf8')
+        for(const url of stores) assert.ok(readme.includes(url))
+      }
       if(process.env.SCREENSHOTS)await p.screenshot({path:'build/release/'+locale+'.png',fullPage:true})
     }
    }

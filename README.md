@@ -19,6 +19,12 @@
   <a href="docs/how-it-works.md">How it works</a>
 </p>
 
+<p align="center">
+  Browser extensions &nbsp; · &nbsp;
+  <a href="https://chromewebstore.google.com/detail/jflpafagmhodoilpfkhaoiciadmilfhd">Chrome Web Store</a> &nbsp; · &nbsp;
+  <a href="https://microsoftedge.microsoft.com/addons/detail/afoblbnllkfcbkgglelikkhckkbehlnh">Microsoft Edge Add-ons</a>
+</p>
+
 https://github.com/user-attachments/assets/48e9806b-b26e-4c0e-9b9a-f4eacba5a521
 
 <details>

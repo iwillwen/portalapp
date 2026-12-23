@@ -4,7 +4,7 @@ import { tr } from '../i18n'
 import { Language, Back } from '../components/Language'
 import release from '@release'
 declare const __SIZES__: Record<string, string>
-import { ArrowDown } from 'lucide-react'
+import { ArrowDown, ArrowUpRight } from 'lucide-react'
 import publicBase from '../../config/public-base.txt?raw'
 
 // Rust serves the UI but does not embed the two desktop installers.
@@ -62,11 +62,17 @@ export function Download() {
               <span>{tr('下载')}</span> Windows <ArrowDown size={18} aria-hidden="true" />
             </a>
           </article>
-          <article style={{gridColumn:'1 / -1'}}>
-            <h2>Chrome &amp; Edge</h2>
-            <small>Portal · v0.1.2 · ZIP</small>
-            <p>{document.documentElement.lang.startsWith('zh') ? '解压后，打开浏览器扩展管理页，开启开发者模式，选择「加载已解压的扩展程序」。点击工具栏图标打开弹窗，右上角箭头可展开为独立窗口。关窗后仍可传输，请保持浏览器运行。' : 'Unzip the download. In your browser’s Extensions page, enable Developer mode and choose Load unpacked. Click the toolbar icon for the popup or its top-right arrow for a separate window. Transfers continue after you close the panel while the browser stays open.'}</p>
-            <a className="release" href={binaries + 'Portal-extension-0.1.2.zip'} download>{tr('下载')} · Chrome / Edge <ArrowDown size={18}/></a>
+          <article className="extensions">
+            <h2>{tr('浏览器扩展')}</h2>
+            <p>{tr('从浏览器商店安装后，点击工具栏中的 Portal 图标即可显示配对二维码。')}</p>
+            <div className="storeLinks">
+              <a className="release" href="https://chromewebstore.google.com/detail/jflpafagmhodoilpfkhaoiciadmilfhd" target="_blank" rel="noopener noreferrer">
+                Chrome Web Store <ArrowUpRight aria-hidden="true" />
+              </a>
+              <a className="release" href="https://microsoftedge.microsoft.com/addons/detail/afoblbnllkfcbkgglelikkhckkbehlnh" target="_blank" rel="noopener noreferrer">
+                Microsoft Edge Add-ons <ArrowUpRight aria-hidden="true" />
+              </a>
+            </div>
           </article>
         </div>
       </main>

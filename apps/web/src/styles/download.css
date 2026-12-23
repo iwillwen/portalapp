@@ -26,3 +26,7 @@ article+article .release{background:#ffab32;color:var(--ink)}
  .cover h1{max-width:65%;line-height:1.1}
  .portal footer,.mobile footer{gap:10px}
 }
+.platforms .extensions{grid-column:1/-1}
+.storeLinks{width:100%;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,238px),1fr));gap:12px}
+.storeLinks .release:first-child{background:#0075bb;color:white}
+.storeLinks .release svg{width:18px;height:18px}
