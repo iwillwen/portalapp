@@ -64,8 +64,9 @@ export function lanDownload(event: { request?: string; url: string; id: string }
     const link = document.createElement('a')
     link.href = url
     link.download = name
-    link.rel = 'noreferrer'
-    // Track the attachment in this page without opening a placeholder tab.
+    // Cross-origin downloads may ignore download and navigate the current tab.
+    link.target = '_blank'
+    link.rel = 'noopener noreferrer'
     if (job.request && event.request === job.request) {
       job.navigating = true
       clearTimeout(job.timer)

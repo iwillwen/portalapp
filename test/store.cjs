@@ -40,6 +40,7 @@ const size=Number(process.env.QD_RTC_MIB||2)*1024*1024+17
   await wx.goto(second)
   assert.equal(await wx.locator('script,button,input').count(),0)
   await wx.close()
+  p.on('request',r=>{if(r.isNavigationRequest()&&new URL(r.url()).pathname.includes('/portal/answer/'))errors.push('pairing navigation')})
   await p.goto(second,{waitUntil:'commit'})
   await p.waitForSelector('#pending:visible')
   assert.equal(await p.locator('.digits span').count(),4)
@@ -54,7 +55,7 @@ const size=Number(process.env.QD_RTC_MIB||2)*1024*1024+17
   if (process.env.QD_PREVIEW) await p.screenshot({path:'dist/界面预览/共享文件夹.png',fullPage:true})
   assert.equal(uploads,local?2:0)
   console.log('PASS uploads',local?'HTTP':'RTC')
-  p.on('popup',()=>errors.push('unexpected download tab'))
+  p.on('request',r=>{if(r.isNavigationRequest()&&new URL(r.url()).pathname.startsWith('/f/')&&r.frame()===p.mainFrame())errors.push('download navigated main frame')})
   const download=async name=>{
     const button=name==='zip'?p.locator('#zip'):p.locator('.file').filter({hasText:name}).first().locator('button')
     const original=p.url()
@@ -74,7 +75,7 @@ const size=Number(process.env.QD_RTC_MIB||2)*1024*1024+17
       if(name==='empty.txt')assert.equal(fs.statSync(path).size,0)
     }
     assert.equal(p.url(),original)
-    assert.equal(p.context().pages().length,1)
+    assert.ok(p.context().pages().every(tab=>tab===p||!tab.url()||tab.url()==='about:blank'))
     assert.equal(await p.locator('#linkHelp,#direct,#copyDirect').count(),0)
     console.log('PASS HTTP',name)
   }
@@ -86,7 +87,8 @@ const size=Number(process.env.QD_RTC_MIB||2)*1024*1024+17
   await p.evaluate(()=>{window.open=()=>{throw Error('unexpected popup')}})
   const [fallback]=await Promise.all([p.waitForEvent('download'),p.locator('.file').filter({hasText:'报告.txt'}).first().locator('button').click()])
   assert.equal(fs.readFileSync(await fallback.path(),'utf8'),'hello world')
-  assert.equal(p.context().pages().length,1)
+  assert.ok(p.context().pages().every(tab=>tab===p||!tab.url()||tab.url()==='about:blank'))
+  assert.deepEqual(errors,[])
   console.log('PASS download without window.open')
   for(let i=0;i<5;i++) await p.tap('#hostname')
   await p.waitForFunction(()=>!!window.qaLog)

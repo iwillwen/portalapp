@@ -526,6 +526,8 @@ export async function shareSaved(id: string, folder = false) {
       }
       const link = document.createElement('a')
       link.download = result.name
+      link.target = '_blank'
+      link.rel = 'noopener noreferrer'
       const objectURL = URL.createObjectURL(file)
       link.href = objectURL
       link.hidden = true

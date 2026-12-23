@@ -216,25 +216,10 @@ function guide() {
       if (link !== current) return
       const reply = Pair.pack(pc.localDescription!.sdp, !offer.native)
       connectionLog.note('LAN answer')
-      if (
-        offer.native &&
-        /AppleWebKit/.test(navigator.userAgent) &&
-        !/Chrome\//.test(navigator.userAgent)
-      ) {
+      if (offer.native) {
+        // A top-level HTTP answer can replace Portal before pairing completes.
         const send = await Exchange.open(offerText.split('~')[7], true)
-        await send('reply', reply)
-      } else if (offer.native) {
-        if (document.readyState !== 'complete')
-          await new Promise((resolve) => window.addEventListener('load', resolve, { once: true }))
-        await new Promise((resolve) => setTimeout(resolve, 300))
-        if (link === current) {
-          const a = document.createElement('a')
-          a.href = offer.endpoint + encodeURIComponent(reply)
-          a.rel = 'noreferrer'
-          document.body.append(a)
-          a.click()
-          a.remove()
-        }
+        if (link === current) await send('reply', reply)
       } else {
         const id = offerText.split('!')[1]
         const send = await Exchange.open(id)
