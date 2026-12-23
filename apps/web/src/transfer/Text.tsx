@@ -3,7 +3,7 @@ import { ClipboardPaste, Copy, Type } from 'lucide-react'
 import { useRef, useState, useSyncExternalStore } from 'react'
 import { tr } from '../i18n'
 
-type Panel = { send: (text: string) => boolean } | { value: string }
+type Panel = { initial?: string, send: (text: string) => boolean } | { value: string }
 let current: Panel | null = null
 const listeners = new Set<() => void>()
 function subscribe(fn: () => void) {
@@ -20,7 +20,7 @@ export function TextPanel() {
   return panel && <Editor panel={panel} />
 }
 function Editor({ panel }: { panel: Panel }) {
-  const [value, setValue] = useState('value' in panel ? panel.value : '')
+  const [value, setValue] = useState('value' in panel ? panel.value : panel.initial ?? '')
   const [hint, setHint] = useState('')
   const input = useRef<HTMLTextAreaElement>(null)
   const editing = 'send' in panel

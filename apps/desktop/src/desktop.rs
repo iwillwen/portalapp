@@ -44,6 +44,8 @@ impl AssetSource for PortalAssets {
 }
 
 struct Desk {
+    _paste: Subscription,
+    images: Vec<tempfile::NamedTempFile>,
     draft: Option<Entity<TextareaState>>,
     settings: bool,
     update: settings::Update,
@@ -211,6 +213,7 @@ impl Desk {
                                 this.settings = false;
                             }
                             if this.snapshot["id"] != next["id"] || next["phase"] != "ready" {
+                                this.images.clear();
                                 this.draft = None;
                             }
                             this.snapshot = next;
@@ -226,6 +229,36 @@ impl Desk {
         })
         .detach();
         Self {
+            images: Vec::new(),
+            _paste: {
+                let view = cx.weak_entity();
+                let wid = window.window_handle().window_id();
+                cx.intercept_keystrokes(move |event, w, cx| {
+                    let k = &event.keystroke;
+                    let m = k.modifiers;
+                    if w.window_handle().window_id() != wid
+                        || k.key != "v"
+                        || m.alt
+                        || m.shift
+                        || !(m.platform || m.control)
+                    {
+                        return;
+                    }
+                    let _ = view.update(cx, |this, cx| {
+                        if this.settings
+                            || this.snapshot["phase"] != "ready"
+                            || this.draft.is_some()
+                        {
+                            return;
+                        }
+                        cx.stop_propagation();
+                        if let Err(e) = this.paste(w, cx) {
+                            this.note = e.to_string();
+                            cx.notify();
+                        }
+                    });
+                })
+            },
             draft: None,
             settings: false,
             update: settings::Update::Idle,
@@ -548,6 +581,48 @@ impl Desk {
                 tr("{} 秒后失效").replace("{}", &self.snapshot["seconds"].to_string()),
             ))
             .into_any_element()
+    }
+    fn paste(&mut self, w: &mut Window, cx: &mut Context<Self>) -> Result<()> {
+        let id = self.snapshot["id"].as_str().unwrap_or_default().to_owned();
+        let mut clip = arboard::Clipboard::new()?;
+        if let Ok(paths) = clip.get().file_list()
+            && !paths.is_empty()
+        {
+            self.selected(&id, paths, cx);
+        } else if let Ok(image) = clip.get_image() {
+            let mut file = tempfile::Builder::new()
+                .prefix("Portal-")
+                .suffix(".png")
+                .tempfile()?;
+            let mut enc = png::Encoder::new(
+                file.as_file_mut(),
+                image.width.try_into()?,
+                image.height.try_into()?,
+            );
+            enc.set_color(png::ColorType::Rgba);
+            enc.set_depth(png::BitDepth::Eight);
+            let mut writer = enc.write_header()?;
+            writer.write_image_data(&image.bytes)?;
+            writer.finish()?;
+            self.station.share(&id, vec![file.path().to_owned()])?;
+            self.images.push(file);
+            self.note = tr("已添加到共享文件夹").into();
+        } else if let Ok(text) = clip.get_text()
+            && !text.trim().is_empty()
+        {
+            let draft = cx.new(|cx| {
+                TextareaState::new(w, cx)
+                    .rows(3)
+                    .placeholder(tr("输入或粘贴纯文本"))
+            });
+            draft.update(cx, |v, cx| {
+                v.insert(text, w, cx);
+                v.focus(w, cx)
+            });
+            self.draft = Some(draft);
+        }
+        cx.notify();
+        Ok(())
     }
     fn selected(&mut self, id: &str, paths: Vec<PathBuf>, cx: &mut Context<Self>) {
         self.note = match self.station.share(id, paths) {

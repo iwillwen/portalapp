@@ -410,10 +410,29 @@ function upload(file: File, position: string) {
     command('upload', { name: file.name, size: file.size, snippet: textUploads.has(file) || undefined })
   })
 }
-$('sendText').onclick = () => {
+window.addEventListener('paste', event => {
+  const data = event.clipboardData
+  if (!data || event.defaultPrevented || !canDrop() || document.querySelector('[role="dialog"]:not([hidden])')) return
+  const target = event.target
+  if (target instanceof HTMLElement && (target.isContentEditable || target.closest('input, textarea, select'))) return
+  if (data.files.length) {
+    event.preventDefault()
+    if (Array.from(data.items).some(item => item.webkitGetAsEntry?.()?.isDirectory)) {
+      return toast(tr('请拖入文件，暂不支持文件夹'))
+    }
+    void sendFiles(Array.from(data.files))
+  } else {
+    const text = data.getData('text/plain')
+    if (!text.trim()) return
+    event.preventDefault()
+    composeText(text)
+  }
+})
+$('sendText').onclick = () => composeText()
+function composeText(initial = '') {
   if (!canDrop()) return
   const owner = channel
-  textPanel({ send(text) {
+  textPanel({ initial, send(text) {
     if (!canDrop() || channel !== owner || uploadJob) return false
     const file = new File([text], 'Portal-' + Date.now() + '.txt', { type: 'text/plain' })
     if (peerFolder) {

@@ -169,6 +169,22 @@ bus.onmessage=({data:s})=>{
   compose()
 }
 document.addEventListener('dragover',e=>e.preventDefault())
+document.addEventListener('paste',e=>{
+  const data=e.clipboardData
+  if(!data||e.defaultPrevented||state.phase!=='ready')return
+  const field=$('text')
+  if(data.files.length){
+    e.preventDefault()
+    post('share',{files:[...data.files]})
+  }else if(!e.target.isContentEditable&&!e.target.closest?.('input, textarea, select')){
+    const text=data.getData('text/plain')
+    if(!text.trim())return
+    e.preventDefault()
+    field.focus()
+    field.setRangeText(text,field.value.length,field.value.length,'end')
+    field.dispatchEvent(new Event('input'))
+  }
+})
 document.addEventListener('drop',e=>{
   e.preventDefault()
   if(state.phase==='ready'&&e.dataTransfer.files.length)post('share',{files:[...e.dataTransfer.files]})

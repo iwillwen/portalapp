@@ -185,6 +185,16 @@ const url=process.argv[2]||'http://127.0.0.1:18381/'
   assert.equal(await a.locator('#folder .file').count(),before+1)
   assert.equal(await c.inputValue('#photo'),'')
   console.log('PASS mobile camera, cancellation, automatic sharing')
+  await a.evaluate(()=>{
+    const data=new DataTransfer()
+    data.setData('text/plain','fallback')
+    data.items.add(new File(['abc'],'paste.bin'))
+    data.items.add(new File(['png'],'paste.png',{type:'image/png'}))
+    document.body.dispatchEvent(new ClipboardEvent('paste',{clipboardData:data,bubbles:true}))
+  })
+  for(const name of ['paste.bin','paste.png'])await c.waitForSelector('#folder .file:has-text("'+name+'")')
+  assert.equal(await a.locator('.portal-modal').count(),0)
+  console.log('PASS paste images and files')
   const sample='你好 🌏\n  <b>Portal</b> & "copy"'
   for (const p of [a,c]) await p.evaluate(value=>{
     Object.defineProperty(navigator,'clipboard',{configurable:true,value:{
@@ -192,7 +202,12 @@ const url=process.argv[2]||'http://127.0.0.1:18381/'
     }})
   },sample)
   for(const [sender,receiver] of [[a,c],[c,a]]){
-    await sender.click('#sendText')
+    await sender.evaluate(text=>{
+      const data=new DataTransfer()
+      data.setData('text/plain',text)
+      document.body.dispatchEvent(new ClipboardEvent('paste',{clipboardData:data,bubbles:true}))
+    },sample)
+    assert.equal(await sender.inputValue('.portal-modal textarea'),sample)
     const field=sender.locator('.portal-modal textarea')
     await field.fill('中'.repeat(1366))
     assert.ok(await sender.isDisabled('.portal-modal .primary'))

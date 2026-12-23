@@ -17,12 +17,13 @@ required-features = ["cli"]
 cli = ["agent","dep:qrcode","dep:gethostname"]
 default = ["desktop"]
 agent = ["dep:sha2","dep:hex","dep:aes-gcm","dep:tower-http","dep:async-stream","dep:futures-util","dep:webrtc","dep:reqwest","dep:local-ip-address","dep:async_zip","dep:fs2","dep:tempfile","dep:dirs"]
-desktop = ["dep:semver","dep:sys-locale","dep:mdns-sd","dep:gethostname","dep:tray-icon","dep:png","dep:qrcode","agent","dep:gpui-kit","dep:embed-resource"]
+desktop = ["dep:arboard","dep:semver","dep:sys-locale","dep:mdns-sd","dep:gethostname","dep:tray-icon","dep:png","dep:qrcode","agent","dep:gpui-kit","dep:embed-resource"]
 
 [build-dependencies]
 embed-resource = {version="3.0.12", optional=true}
 
 [dependencies]
+arboard = { version = "3.7", optional = true }
 portal-signaling = { path = "../../services/signaling/rust", default-features = false }
 semver={version="1",optional=true}
 sys-locale={version="0.3",optional=true}
