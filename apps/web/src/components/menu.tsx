@@ -13,7 +13,6 @@ export function Button({
   return <Comp data-slot="button" data-variant={variant} {...props} />
 }
 
-export const DropdownMenuItem = Menu.Item
 export const DropdownMenu = Menu.Root
 export const DropdownMenuTrigger = Menu.Trigger
 export const DropdownMenuRadioGroup = Menu.RadioGroup

@@ -3,7 +3,6 @@ import { Languages, ArrowLeft, CupSoda } from 'lucide-react'
 import {
   Button,
   DropdownMenu,
-  DropdownMenuItem,
   DropdownMenuTrigger,
   DropdownMenuContent,
   DropdownMenuRadioGroup,
@@ -46,7 +45,7 @@ export function Language() {
           side="bottom"
           align="end"
           onInteractOutside={event => {
-            if ((event.target as Element).closest?.('.language-host')) event.preventDefault()
+            if ((event.target as Element).closest?.('button.language')) event.preventDefault()
           }}
           collisionPadding={10}
         >
@@ -57,16 +56,12 @@ export function Language() {
               </DropdownMenuRadioItem>
             ))}
           </DropdownMenuRadioGroup>
-          <div className="support-link">
-            <DropdownMenuItem asChild>
-              <a href="https://ko-fi.com/iwillwen" target="_blank" rel="noopener noreferrer">
-                {tr('请我喝杯奶茶')}
-                <CupSoda aria-hidden="true" />
-              </a>
-            </DropdownMenuItem>
-          </div>
         </DropdownMenuContent>
       </DropdownMenu>
+      <a className="support-link icon" href="https://ko-fi.com/iwillwen" target="_blank" rel="noopener noreferrer"
+        title={tr('请我喝杯奶茶')} aria-label={tr('请我喝杯奶茶')}>
+        <CupSoda aria-hidden="true" size={20} />
+      </a>
     </span>
   )
 }

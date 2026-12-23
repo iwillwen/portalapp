@@ -6,23 +6,21 @@ footer a:hover{text-decoration:underline}
 .back:focus-visible{outline:3px solid #80d0ff}
 .back svg{width:16px;height:16px}
 .back{display:inline-flex;gap:8px;align-items:center;height:36px;padding:0 11px;line-height:1.25;font-family:inherit;font-size:13px;font-weight:500;color:var(--ink);border:1px solid var(--line);border-radius:9px;background:white;box-shadow:0 1px 2px #10202d0a;white-space:nowrap}
-.language-host{flex:none}
-header .language.icon{width:38px;height:38px;color:var(--muted);background:transparent;border:0;border-radius:10px}
-header .language.icon:is(:hover,[data-state=open]){background:var(--pale);color:var(--primary)}
+.language-host{flex:none;gap:2px}
+header .support-link{display:grid;place-items:center}
+header :is(.language,.support-link).icon{width:38px;height:38px;color:var(--muted);background:transparent;border:0;border-radius:10px}
+header :is(.language,.support-link).icon:is(:hover,[data-state=open]){background:var(--pale);color:var(--primary)}
 header .brand{min-width:0}
 header .logo{max-width:100%}
-@media(pointer:coarse){header .language.icon{width:44px;height:44px}}
+@media(pointer:coarse){header :is(.language,.support-link).icon{width:44px;height:44px}}
 .back:hover{border-color:#aecfe4;background:#f7fcff}
 .language-menu{z-index:100;min-width:170px;max-height:var(--radix-dropdown-menu-content-available-height);overflow:auto;padding:4px;border:1px solid var(--line);border-radius:12px;background:white;box-shadow:0 8px 26px #10202d1c,0 2px 5px #10202d08}
-.language-menu :is([role=menuitemradio],[role=menuitem]){display:flex;align-items:center;justify-content:space-between;min-height:36px;padding:6px 10px;border-radius:7px;cursor:pointer;font-size:14px;outline:none;user-select:none}
-.language-menu .support-link{border-top:1px solid var(--line);margin-top:4px;padding-top:4px}
-.language-menu .support-link a{gap:12px;color:var(--ink);text-decoration:none}
-.language-menu .support-link svg{flex:none;color:var(--primary)}
+.language-menu [role=menuitemradio]{display:flex;align-items:center;justify-content:space-between;min-height:36px;padding:6px 10px;border-radius:7px;cursor:pointer;font-size:14px;outline:none;user-select:none}
 .language-menu [data-state=checked]{color:var(--primary);font-weight:600}
 .language-menu [data-highlighted]{background:var(--pale)}
 .language-menu svg{width:16px;height:16px}
 @media(max-width:365px){.downloads header .logo{width:110px}.back{padding:0 8px;gap:4px;font-size:12px}}
-@media(pointer:coarse){.back,.language,.language-menu :is([role=menuitemradio],[role=menuitem]){min-height:44px}}
+@media(pointer:coarse){.back,.language,.language-menu [role=menuitemradio]{min-height:44px}}
 body:has(#ready:not([hidden]),#pending:not([hidden]),#confirm:not([hidden])) .language-host{display:none}
 
 .footer-menu{position:relative;margin-left:auto}
