@@ -28,6 +28,12 @@ const catalog=require('../apps/web/src/i18n/locales.json')
     if(path==='download'||!path){
       const selector = path ? '.storeLinks' : '#home .homeStores'
       await p.locator(selector).waitFor()
+      const icons = p.locator(selector+' a img')
+      assert.equal(await icons.count(),2)
+      assert.deepEqual(await icons.evaluateAll(async images => Promise.all(images.map(async img => {
+        await img.decode()
+        return new URL(img.src).pathname.split('/').pop()
+      }))),['chrome.svg','edge.svg'])
       const stores = await p.locator(selector+' a[target="_blank"]:not([download])').evaluateAll(links => links.map(a => a.href))
       assert.deepEqual(stores, ['https://chromewebstore.google.com/detail/jflpafagmhodoilpfkhaoiciadmilfhd','https://microsoftedge.microsoft.com/addons/detail/afoblbnllkfcbkgglelikkhckkbehlnh'])
       for(const file of ['README.md','README.zh-CN.md']){

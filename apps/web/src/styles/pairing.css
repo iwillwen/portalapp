@@ -65,5 +65,6 @@ main:has(#ready:not([hidden]))>.lan-note{display:none}
 #icePermission{max-width:320px;margin:8px auto;color:var(--ink);font-size:14px;line-height:1.6;text-align:left;overflow-wrap:anywhere}
 .homeStores{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:0 22px;border-top:1px solid var(--line);padding:5px 12px}
 .homeStores a{display:inline-flex;align-items:center;gap:4px;min-height:40px;color:var(--primary);font-size:13px;font-weight:600}
+.homeStores img{flex:none;margin-right:2px}
 .homeStores svg{width:14px;height:14px}
-@media(max-width:380px){.homeStores{column-gap:10px;padding-inline:4px}.homeStores a{font-size:12px;gap:2px}}
+@media(max-width:450px){.homeStores{column-gap:10px;padding-inline:4px}.homeStores a{font-size:12px;gap:2px}}
