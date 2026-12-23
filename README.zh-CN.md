@@ -170,6 +170,8 @@ npx wrangler pages dev --port 8788
 
 欢迎改进代码、翻译和文档。Fork 仓库后，按[开发指南](docs/development.zh-CN.md)在本地运行 Portal，向 `main` 提交 Pull Request，说明改动和测试方法。修改网页后，请运行 `npm run build:web`，再用两个浏览器互相传一次文件。
 
+如果 Portal 帮你省了事，欢迎[在 Ko-fi 请我喝杯奶茶](https://ko-fi.com/iwillwen)，支持后续开发。
+
 ## 许可证
 
 本项目使用自定义许可证，对使用者有限制。使用或再分发 Portal 前，请阅读[许可证第 2 条](LICENSE)。
