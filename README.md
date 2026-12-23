@@ -21,8 +21,8 @@
 
 <p align="center">
   Browser extensions &nbsp; · &nbsp;
-  <a href="https://chromewebstore.google.com/detail/jflpafagmhodoilpfkhaoiciadmilfhd">Chrome Web Store</a> &nbsp; · &nbsp;
-  <a href="https://microsoftedge.microsoft.com/addons/detail/afoblbnllkfcbkgglelikkhckkbehlnh">Microsoft Edge Add-ons</a>
+  <a href="https://chromewebstore.google.com/detail/jflpafagmhodoilpfkhaoiciadmilfhd"><img src="apps/web/assets/chrome.svg" width="18" height="18" align="absmiddle" alt=""> Chrome Web Store</a> &nbsp; · &nbsp;
+  <a href="https://microsoftedge.microsoft.com/addons/detail/afoblbnllkfcbkgglelikkhckkbehlnh"><img src="apps/web/assets/edge.svg" width="18" height="18" align="absmiddle" alt=""> Microsoft Edge Add-ons</a>
 </p>
 
 https://github.com/user-attachments/assets/48e9806b-b26e-4c0e-9b9a-f4eacba5a521

@@ -5,18 +5,34 @@ import { tr } from '../i18n'
 import chromeIcon from '../../assets/chrome.svg'
 import edgeIcon from '../../assets/edge.svg'
 
-const stores = [
+const [chrome, edge] = [
   ['Chrome Web Store', 'https://chromewebstore.google.com/detail/jflpafagmhodoilpfkhaoiciadmilfhd', chromeIcon],
   ['Microsoft Edge Add-ons', 'https://microsoftedge.microsoft.com/addons/detail/afoblbnllkfcbkgglelikkhckkbehlnh', edgeIcon],
 ]
 
+function currentStore() {
+  const ua = navigator.userAgent
+  const hints = (navigator as Navigator & {
+    userAgentData?: { mobile: boolean; brands: { brand: string }[] }
+  }).userAgentData
+  if (hints?.mobile || /Android|iPhone|iPad|iPod|Mobile|Electron|OPR\/|Vivaldi\/|YaBrowser\//i.test(ua)) return
+  // Edge also advertises Chrome in its legacy UA.
+  if (/Edg\//.test(ua)) return edge
+  if (!/Chrome\//.test(ua)) return
+  if (hints?.brands.length && !hints.brands.some(({ brand }) => brand === 'Google Chrome')) return
+  return chrome
+}
+
 export function StoreLinks({ compact = false }: { compact?: boolean }) {
+  const store = compact ? currentStore() : undefined
+  if (compact && !store) return null
+  const stores = store ? [store] : [chrome, edge]
   return (
     <nav className={compact ? 'homeStores' : 'storeLinks'} aria-label={tr('浏览器扩展')}>
       {stores.map(([name, url, icon]) => (
-        <a key={url} className={compact ? undefined : 'release'} href={url} target="_blank" rel="noopener noreferrer">
+        <a key={url} aria-label={name} title={name} className={compact ? undefined : 'release'} href={url} target="_blank" rel="noopener noreferrer">
           <img src={icon} alt="" width={compact ? 18 : 24} height={compact ? 18 : 24} />
-          {name} <ArrowUpRight aria-hidden="true" />
+          <span>{name}</span> <ArrowUpRight aria-hidden="true" />
         </a>
       ))}
     </nav>

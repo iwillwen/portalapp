@@ -16,6 +16,7 @@ export function Home() {
           <span className="logo"></span>
         </a>
         <span id="hostname">{tr('端到端直连')}</span>
+        <StoreLinks compact />
         <Language />
       </header>
       <main>
@@ -84,7 +85,6 @@ export function Home() {
             <Copy aria-hidden="true" />
             {tr('复制连接日志')}
           </button>
-          <StoreLinks compact />
         </section>
         <section id="confirm" className="center" hidden>
           <div className="badge" data-icon="monitor">
