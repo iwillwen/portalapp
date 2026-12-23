@@ -1,3 +1,4 @@
+import { StoreLinks } from '../components/StoreLinks'
 import { FooterMenu } from '../components/FooterMenu'
 import { IceAddress } from '../components/IceAddress'
 import { Install } from '../pwa/Install'
@@ -83,6 +84,7 @@ export function Home() {
             <Copy aria-hidden="true" />
             {tr('复制连接日志')}
           </button>
+          <StoreLinks compact />
         </section>
         <section id="confirm" className="center" hidden>
           <div className="badge" data-icon="monitor">

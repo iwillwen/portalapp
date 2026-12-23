@@ -63,3 +63,7 @@ main:has(#ready:not([hidden]))>.lan-note{display:none}
 #peerIP{flex:1;min-width:0;border:1px solid #bbccda;border-radius:10px;padding:10px;font-size:16px}
 #peerIP[aria-invalid=true]{border-color:#ac3900}
 #icePermission{max-width:320px;margin:8px auto;color:var(--ink);font-size:14px;line-height:1.6;text-align:left;overflow-wrap:anywhere}
+.homeStores{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:0 22px;border-top:1px solid var(--line);padding:5px 12px}
+.homeStores a{display:inline-flex;align-items:center;gap:4px;min-height:40px;color:var(--primary);font-size:13px;font-weight:600}
+.homeStores svg{width:14px;height:14px}
+@media(max-width:380px){.homeStores{column-gap:10px;padding-inline:4px}.homeStores a{font-size:12px;gap:2px}}

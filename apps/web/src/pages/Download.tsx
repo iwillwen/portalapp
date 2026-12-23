@@ -1,10 +1,11 @@
+import { StoreLinks } from '../components/StoreLinks'
 import { FooterMenu } from '../components/FooterMenu'
 import { Link } from '@tanstack/react-router'
 import { tr } from '../i18n'
 import { Language, Back } from '../components/Language'
 import release from '@release'
 declare const __SIZES__: Record<string, string>
-import { ArrowDown, ArrowUpRight } from 'lucide-react'
+import { ArrowDown } from 'lucide-react'
 import publicBase from '../../config/public-base.txt?raw'
 
 // Rust serves the UI but does not embed the two desktop installers.
@@ -65,14 +66,7 @@ export function Download() {
           <article className="extensions">
             <h2>{tr('浏览器扩展')}</h2>
             <p>{tr('从浏览器商店安装后，点击工具栏中的 Portal 图标即可显示配对二维码。')}</p>
-            <div className="storeLinks">
-              <a className="release" href="https://chromewebstore.google.com/detail/jflpafagmhodoilpfkhaoiciadmilfhd" target="_blank" rel="noopener noreferrer">
-                Chrome Web Store <ArrowUpRight aria-hidden="true" />
-              </a>
-              <a className="release" href="https://microsoftedge.microsoft.com/addons/detail/afoblbnllkfcbkgglelikkhckkbehlnh" target="_blank" rel="noopener noreferrer">
-                Microsoft Edge Add-ons <ArrowUpRight aria-hidden="true" />
-              </a>
-            </div>
+            <StoreLinks />
           </article>
         </div>
       </main>
