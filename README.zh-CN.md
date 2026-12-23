@@ -69,6 +69,23 @@ Portal 官网提供网页，并交换短期有效的加密配对消息。**文�
 
 ## 开发者指南
 
+### MCP 服务端 · 让 AI 助手收发文件
+
+安装 Node.js 22.12 或更高版本后，把以下配置加入 MCP 客户端。首次启动时，npx 会从 npm 下载服务端。
+
+```json
+{
+  "mcpServers": {
+    "portal": {
+      "command": "npx",
+      "args": ["-y", "@getportalapp/mcp@0.1.0"]
+    }
+  }
+}
+```
+
+把文件放到 `~/Portal/outbox`，让助手创建 Portal 二维码。用手机扫码，向助手提供四位配对码，确认连接后再让助手分享文件。接收的文件保存在 `~/Portal/inbox`。[工具与配置说明](packages/mcp/README.md)
+
 ### CLI · 在终端或 AI Agent 中收发文件
 
 在 **Apple Silicon Mac** 或 **Windows x64** 电脑上安装 **Node.js 22.12+**，然后运行以下命令，开启双向会话。

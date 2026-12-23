@@ -2,6 +2,23 @@
 
 Local stdio server for sharing files between an MCP client and Portal on another device. Use Node.js 22.12+ on a platform supported by @roamhq/wrtc. No listening MCP port or browser automation is required.
 
+## Quick start with npx
+
+With Node.js 22.12+ installed, add this entry to your MCP client’s configuration. The first run downloads the server from npm.
+
+```json
+{
+  "mcpServers": {
+    "portal": {
+      "command": "npx",
+      "args": ["-y", "@getportalapp/mcp@0.1.0"]
+    }
+  }
+}
+```
+
+If you already have an `mcpServers` section, add only the `portal` entry. Restart the client and call `portal_status` to verify the connection. To change the transfer directory, add `"env": { "PORTAL_DIR": "/absolute/path/to/PortalFiles" }` alongside `args`.
+
 ## Run from the Portal repository
 
 Run `npm ci` at the repository root, then `npm run build -w @getportalapp/mcp`. Add the following entry to your MCP client, replacing both absolute paths. The client starts one process per connection.
@@ -46,7 +63,7 @@ One session per process. The client can access any eligible file in outbox. Use 
 
 ## 中文快速使用
 
-客户端配置见上方。默认发送目录是 `~/Portal/outbox`，接收目录是 `~/Portal/inbox`。首次启动自动创建这两个目录。可以直接对助手说：
+推荐使用上方的 npx 配置，无需全局安装。默认发送目录是 `~/Portal/outbox`，接收目录是 `~/Portal/inbox`。首次启动自动创建这两个目录。可以直接对助手说：
 
 - “创建 Portal 邀请，把二维码给我，等我提供手机上的四位码再允许连接。”
 - “把 outbox 里的 报告.pdf 分享给已配对的手机。”

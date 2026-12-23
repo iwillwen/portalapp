@@ -69,6 +69,23 @@ Portal's public site serves the web app and exchanges short-lived, encrypted pai
 
 ## For developers
 
+### MCP server for AI assistants
+
+With Node.js 22.12+ installed, add this entry to your MCP client’s configuration. The first run downloads the server from npm.
+
+```json
+{
+  "mcpServers": {
+    "portal": {
+      "command": "npx",
+      "args": ["-y", "@getportalapp/mcp@0.1.0"]
+    }
+  }
+}
+```
+
+Put a file in `~/Portal/outbox` and ask your assistant to create a Portal QR code. Scan it, confirm the four digits, then ask the assistant to share the file. Downloads go to `~/Portal/inbox`. [Tools and configuration](packages/mcp/README.md)
+
 ### CLI for terminals and AI agents
 
 Start a two-way session on **macOS Apple Silicon** or **Windows x64** with **Node.js 22.12+**.
