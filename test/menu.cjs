@@ -25,6 +25,9 @@ const base=process.argv[2] || 'http://127.0.0.1:8788/'
           await Promise.all(el.getAnimations().map(animation=>animation.finished))
           return getComputedStyle(el).backgroundColor
         }
+        await p.locator('.footer-menu > button').hover()
+        assert.equal(await tip.innerText(),'More')
+        await trigger.scrollIntoViewIfNeeded()
         const idle=await support.evaluate(bg)
         await trigger.hover()
         assert.equal(await tip.innerText(),'Language')
@@ -88,7 +91,7 @@ const base=process.argv[2] || 'http://127.0.0.1:8788/'
       assert.equal(await links.isVisible(),false)
       if(!mobile){
         await more.hover()
-        assert.equal(await p.getByRole('tooltip').innerText(),'菜单')
+        assert.equal(await p.getByRole('tooltip').innerText(),'更多')
       }
       await more.click()
       await links.getByText('Portal CLI').waitFor()
