@@ -52,20 +52,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let bind = env::var("PORTAL_BIND").unwrap_or_else(|_| "127.0.0.1:8080".into());
     let listener = tokio::net::TcpListener::bind(bind).await?;
     eprintln!("Portal signaling listening on {}", listener.local_addr()?);
-    if let Some(bind) = env::var_os("PORTAL_STUN_BIND") {
-        let addr: std::net::SocketAddrV4 = bind.to_str().ok_or("invalid STUN address")?.parse()?;
-        if !portal_signaling::stun::tail_address(*addr.ip()) || addr.port() == 0 {
-            return Err("PORTAL_STUN_BIND requires a specific tailnet IPv4 and port".into());
-        }
-        let udp = tokio::net::UdpSocket::bind(addr).await?;
-        eprintln!("Tailnet STUN enabled on UDP {}", addr.port());
-        tokio::select! {
-            result = portal_signaling::stun::serve(udp) => result?,
-            result = axum::serve(listener, app).into_future() => result?,
-        }
-    } else {
-        axum::serve(listener, app).await?;
-    }
+    axum::serve(listener, app).await?;
     Ok(())
 }
 

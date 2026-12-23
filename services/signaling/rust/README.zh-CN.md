@@ -40,15 +40,3 @@ const portal = new Portal({ baseURL: 'https://app.example.com/' })
 ## 运行限制
 
 使用单实例部署。服务重启会清空尚未完成的邀请，成功领取应答后邀请即失效。JSON POST 请求体上限为 4,096 字节，最多同时保存 1,024 个房间，满额时返回 HTTP 429。请在反向代理上配置限流和必要的访问控制。CORS 只约束浏览器访问。请勿把邀请链接写入日志。
-
-## 可选的 Tailnet STUN
-
-Linux 宿主机需已连接 Tailscale。以下命令替代桥接模式示例，使用宿主机网络保留 UDP 来源地址。HTTP 沿用本机反向代理。
-
-```sh
-docker run -d --name portal-signaling --network host --restart unless-stopped \
-  -e PORTAL_BIND=127.0.0.1:8080 -e PORTAL_STUN_BIND="$(tailscale ip -4):3478" \
-  ghcr.io/iwillwen/portal-signaling:0.2.0
-```
-
-默认关闭 STUN。仅绑定宿主机实际的 Tailscale IPv4，在 Tailnet 访问策略中允许可信设备访问 UDP 3478。客户端可填完整 MagicDNS 名称或 100.x 地址。STUN 仅用于发现地址，不中转文件，与 HTTP 信令独立工作。

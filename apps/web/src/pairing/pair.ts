@@ -1,14 +1,11 @@
-import { tailnetServer } from './tailnet'
 import { tr } from '../i18n'
 import { connectionLog } from '../shared/ui'
 import { Exchange as Mail, Pair as Core } from '@sdk/pair'
 // Keep native and self-hosted sessions independent of public STUN.
 export function webPeer(native = false) {
   const stun = !native && ['portalapp.link', 'www.portalapp.link', 'portalapp.pages.dev'].includes(location.hostname)
-  const tail = native ? '' : tailnetServer()
   const iceServers = stun ? [{ urls: 'stun:stun.cloudflare.com:3478' }] : []
-  if (tail) iceServers.unshift({ urls: 'stun:' + tail })
-  connectionLog.note('ICE stun=' + (stun ? 'cloudflare' : 'off') + ' tailnet=' + !!tail)
+  connectionLog.note('ICE stun=' + (stun ? 'cloudflare' : 'off'))
   return new RTCPeerConnection({ iceServers })
 }
 

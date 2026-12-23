@@ -3,7 +3,6 @@ use language::tr;
 extern crate gpui_kit as gpui;
 mod identity;
 mod settings;
-mod tailnet;
 mod tray;
 use anyhow::Result;
 use gpui_kit::assets::IconName as AssetIcon;
@@ -1081,7 +1080,6 @@ pub fn run() -> Result<()> {
     d.set_lan_only(settings::load_mode()?);
     d.set_download_dir(settings::load()?);
     rt.spawn(d.clone().run());
-    rt.spawn(tailnet::run());
     let background = env::args().any(|arg| arg == "--background" || arg == "--direct")
         && !env::args().any(|arg| arg == "--show");
     let view = d.clone();

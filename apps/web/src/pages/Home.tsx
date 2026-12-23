@@ -1,4 +1,3 @@
-import { Tailnet } from '../components/Tailnet'
 import { IceAddress } from '../components/IceAddress'
 import { Install } from '../pwa/Install'
 import { tr } from '../i18n'
@@ -126,7 +125,6 @@ export function Home() {
         <a href="./download" target="_blank" rel="noopener">
           {tr('下载桌面版')}
         </a>
-        <Tailnet />
         <Install />
         <Language />
       </footer>

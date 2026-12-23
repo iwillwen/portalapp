@@ -32,18 +32,6 @@ const guides=['en','zh-CN','zh-TW','ja','ko','de','fr','ru'].map((code,i)=>{
   }
   return page
 })
-// Keep the optional client out of desktop bundles and offline shell caches.
-const tsRoot = require('node:path').dirname(require.resolve('@tailscale/connect'))
-const tsAssets = {
-  'tsconnect.js': fs.readFileSync('apps/web/templates/tsconnect.js'),
-  'tsconnect-sdk.js': fs.readFileSync(tsRoot+'/pkg.js'),
-  'tsconnect.bin': require('node:zlib').gzipSync(fs.readFileSync(tsRoot+'/main.wasm')),
-}
-for(const [name,body] of Object.entries(tsAssets)){
-  assets.push(name)
-  fs.writeFileSync(dir+name,body)
-}
-fs.appendFileSync(dir+'licenses.txt', '\n@tailscale/connect\n'+fs.readFileSync('apps/web/templates/tsconnect-license.txt','utf8'))
 const templates={assets,home,entry,guides}
 fs.writeFileSync(dir+'_worker.js/templates.mjs', Object.entries(templates)
   .map(([k,v])=>'export const '+k+' = '+JSON.stringify(v)).join('\n'))

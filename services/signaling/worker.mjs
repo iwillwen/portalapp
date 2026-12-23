@@ -97,7 +97,6 @@ async function route(request, env) {
   if (path === '/pair') return pair(request, env.PAIR_DB, scope)
   if (!['GET','HEAD'].includes(request.method)) return respond(405)
   if(path === '/cli'||path === '/download') return respond(200,home,'text/html')
-  if (path === '/tsconnect.html') return respond(200, '<!doctype html><meta charset="utf-8"><script type="module" src="./tsconnect.js"></script>', 'text/html')
   if (path === '/health') return respond(200, 'ok')
   if (path === '/' || /^\/s\/[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i.test(path)) {
     const lang = (request.headers.get('Accept-Language') || 'en').split(/[,;]/)[0].toLowerCase()
@@ -128,10 +127,6 @@ export default {
     response.headers.set('X-Content-Type-Options','nosniff')
     response.headers.set('Content-Security-Policy',"default-src 'self'; connect-src 'self' blob:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'")
     const filename = new URL(request.url).pathname.split('/').pop()
-    if (result.ok && filename === 'tsconnect.html') {
-      response.headers.set('Referrer-Policy','no-referrer')
-      response.headers.set('Content-Security-Policy', "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self' blob: https://*.tailscale.com wss://*.tailscale.com; frame-ancestors 'self'; base-uri 'none'; form-action 'none'")
-    }
     if(result.ok && assets.includes(filename) && /\.(dmg|exe|tgz)$/.test(filename)){
       response.headers.set('Content-Disposition','attachment; filename="'+filename+'"')
       response.headers.set('Content-Type','application/octet-stream')

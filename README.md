@@ -59,19 +59,13 @@ Open **Settings → Apps → Chrome → Permissions**. Allow **Nearby devices** 
 
 ## Where do the files go?
 
-Portal's public site serves the web app and exchanges short-lived, encrypted pairing messages. **It doesn't relay file contents.** Both devices need a direct network path. Browser peers can also use Tailscale or reachable public IPv6 addresses. Mobile data charges may apply. Guest Wi-Fi can block this even when the network names match.
+Portal's public site serves the web app and exchanges short-lived, encrypted pairing messages. **It doesn't relay file contents.** Both devices need a direct network path. Browser peers can also use reachable public IPv6 addresses. Mobile data charges may apply. Guest Wi-Fi can block this even when the network names match.
 
 - **Browser to browser** — Files move over encrypted WebRTC data channels. Keep both tabs open until the transfer finishes.
 - **Desktop and phone** — The [desktop app](https://portalapp.link/download) can save incoming files to a folder you choose. Downloads from the desktop use temporary local HTTP links.
 - **Without internet** — Turn on **LAN only** in the desktop app and scan the new QR code. The computer serves the page and handles transfers over HTTP. Use a trusted network for HTTP transfers because they are unencrypted.
 
 [See the pairing diagram, transfer paths, and troubleshooting guide →](docs/how-it-works.md)
-
-### Pair over Tailscale
-
-The [official site](https://portalapp.link/) offers **Sign in to Tailscale** in the footer. This opens Tailscale in a new tab and enrolls a separate browser node for this session. Choose a visible computer running Portal STUN. Saving keeps its address in this browser and ends the temporary session. Tailscale may retain a device entry. You can also skip sign-in and use the settings icon to enter the address manually. Keep the system Tailscale app connected on both phones for WebRTC.
-
-Keep Portal Desktop 0.6.12 or later running on a computer connected to your tailnet. In Settings, look for **Tailscale STUN**. On both phones, open the settings icon next to **Tailscale** in the Portal homepage footer and enter that same address or its full MagicDNS name, such as `mac.example.ts.net`. Save before pairing. Clear the field to disable it.
 
 ## For developers
 

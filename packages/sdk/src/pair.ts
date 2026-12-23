@@ -1,4 +1,4 @@
-// Shared address space includes Tailscale IPv4. It does not prove tailnet membership.
+// Shared IPv4 space is also used by private networks.
 export function privateIPv4(ip: string) {
   return /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.)/.test(ip) &&
     ip.split('.').length === 4 &&
@@ -70,7 +70,7 @@ export const Pair = (() => {
       const paths: string[] = []
       let length = 0
       // Reserve room for each network class before repeated interfaces.
-      const kind = (path: string) => path.startsWith('s@100.') && privateIPv4(path.slice(2).split(':')[0]) ? 'tailnet'
+      const kind = (path: string) => path.startsWith('s@100.') && privateIPv4(path.slice(2).split(':')[0]) ? 'shared4'
         : path.startsWith('s@') ? (path.startsWith('s@[') ? 'mapped6' : 'mapped4')
         : path.startsWith('[') ? (/^\[f[cd]/.test(path) ? 'ula' : 'v6')
         : path.startsWith('100.') && !path.includes('.local:') ? 'shared' : 'lan'

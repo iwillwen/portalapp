@@ -16,19 +16,11 @@ Why open a website to move a file across the room? [Portal](https://portalapp.li
 
 The public pairing service handles encrypted connection messages and an identifier used to look them up. It can see request metadata such as IP addresses and uses hashed network information for rate limiting. The shared file list and contents travel over the direct channel. Portal has no cloud relay to fall back on if the devices cannot reach each other.
 
-Browser peers can also connect across networks when both browsers expose reachable UDP candidates. Portal includes Tailscale IPv4 addresses (100.64.0.0/10), IPv6 unique local addresses and global unicast IPv6. Two phones on mobile data may connect directly and use billable data. A carrier firewall or a browser that hides addresses behind mDNS can prevent this. The desktop listener still uses one IPv4 interface. Select its Tailscale address in Settings when several interfaces are available.
+Browser peers can also connect across networks when both browsers expose reachable UDP candidates. Portal includes IPv6 unique local addresses and global unicast IPv6. Two phones on mobile data may connect directly and use billable data. A carrier firewall or a browser that hides addresses behind mDNS can prevent this. The desktop listener still uses one IPv4 interface. Select the interface in Settings when several interfaces are available.
 
 For browser pairing, the official site queries Cloudflare STUN to discover public UDP mappings. Cloudflare sees the source IP and port. Files travel directly between peers. There is no TURN relay.
 
 Invitations and copied connection logs may contain IP addresses. Share them only with people you trust.
-
-## Pair over Tailscale
-
-The [official site](https://portalapp.link/) offers **Sign in to Tailscale** in the footer. This opens Tailscale in a new tab and enrolls a separate browser node for this session. Choose a visible computer running Portal STUN. Saving keeps its address in this browser and ends the temporary session. Tailscale may retain a device entry. You can also skip sign-in and use the settings icon to enter the address manually. Keep the system Tailscale app connected on both phones for WebRTC.
-
-Keep Portal Desktop 0.6.12 or later running on a computer connected to your tailnet. In Settings, look for **Tailscale STUN**. On both phones, open the settings icon next to **Tailscale** in the Portal homepage footer and enter that same address or its full MagicDNS name, such as `mac.example.ts.net`. Save before pairing. Clear the field to disable it.
-
-The desktop app starts a UDP 3478 binding service when a single adapter has both a Tailscale IPv4 and the Tailscale IPv6 prefix. You can also [run this service yourself](../services/signaling/rust/README.md#optional-tailnet-stun). Allow UDP 3478 to the server and traffic between the two peers in your tailnet policy. The web setting is local to each browser. It adds a discovery path alongside public STUN and does not force a route. Look for `s@100.` among the candidates and check `ICE selected` for the actual path. Tailscale itself may use DERP.
 
 ## Who runs signaling?
 

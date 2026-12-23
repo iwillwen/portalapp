@@ -40,15 +40,3 @@ For a separate signaling domain, proxy the same path at `https://signal.example.
 ## Operating limits
 
 Use one replica. Restarting it clears active invitations. A successful answer pickup consumes the invitation. The service accepts JSON POSTs of up to 4,096 bytes and holds up to 1,024 rooms. It responds with HTTP 429 at capacity. Apply rate limits and any required access controls at the reverse proxy. CORS only controls browser access. Keep invitation links out of logs.
-
-## Optional Tailnet STUN
-
-On Linux with Tailscale on the host, use host networking to preserve the UDP source address. Replace the bridge-mode example with this command. Keep HTTP behind the same reverse proxy.
-
-```sh
-docker run -d --name portal-signaling --network host --restart unless-stopped \
-  -e PORTAL_BIND=127.0.0.1:8080 -e PORTAL_STUN_BIND="$(tailscale ip -4):3478" \
-  ghcr.io/iwillwen/portal-signaling:0.2.0
-```
-
-STUN is off unless configured. Use only the host's actual Tailscale IPv4. Allow UDP 3478 from trusted peers in your tailnet policy. Clients can use the full MagicDNS name or the 100.x address. Binding requests discover endpoints, without relaying files. The HTTP signaling API and STUN work independently.
