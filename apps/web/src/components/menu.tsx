@@ -1,5 +1,5 @@
 // Adapted from shadcn/ui new-york-v4 Button and Dropdown Menu.
-// Only the outline button and radio items are needed. Styles live in ../styles/navigation.css.
+// Styles live in ../styles/navigation.css.
 import * as Menu from '@radix-ui/react-dropdown-menu'
 import { Slot } from '@radix-ui/react-slot'
 import { Check } from 'lucide-react'
@@ -13,6 +13,7 @@ export function Button({
   return <Comp data-slot="button" data-variant={variant} {...props} />
 }
 
+export const DropdownMenuItem = Menu.Item
 export const DropdownMenu = Menu.Root
 export const DropdownMenuTrigger = Menu.Trigger
 export const DropdownMenuRadioGroup = Menu.RadioGroup

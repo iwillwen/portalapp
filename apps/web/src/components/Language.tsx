@@ -1,8 +1,9 @@
 import { useState } from 'react'
-import { Languages, ArrowLeft } from 'lucide-react'
+import { Languages, ArrowLeft, CupSoda } from 'lucide-react'
 import {
   Button,
   DropdownMenu,
+  DropdownMenuItem,
   DropdownMenuTrigger,
   DropdownMenuContent,
   DropdownMenuRadioGroup,
@@ -56,6 +57,14 @@ export function Language() {
               </DropdownMenuRadioItem>
             ))}
           </DropdownMenuRadioGroup>
+          <div className="support-link">
+            <DropdownMenuItem asChild>
+              <a href="https://ko-fi.com/iwillwen" target="_blank" rel="noopener noreferrer">
+                {tr('请我喝杯奶茶')}
+                <CupSoda aria-hidden="true" />
+              </a>
+            </DropdownMenuItem>
+          </div>
         </DropdownMenuContent>
       </DropdownMenu>
     </span>

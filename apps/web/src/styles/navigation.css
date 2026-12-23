@@ -14,12 +14,15 @@ header .logo{max-width:100%}
 @media(pointer:coarse){header .language.icon{width:44px;height:44px}}
 .back:hover{border-color:#aecfe4;background:#f7fcff}
 .language-menu{z-index:100;min-width:170px;max-height:var(--radix-dropdown-menu-content-available-height);overflow:auto;padding:4px;border:1px solid var(--line);border-radius:12px;background:white;box-shadow:0 8px 26px #10202d1c,0 2px 5px #10202d08}
-.language-menu [role=menuitemradio]{display:flex;align-items:center;justify-content:space-between;min-height:36px;padding:6px 10px;border-radius:7px;cursor:pointer;font-size:14px;outline:none;user-select:none}
+.language-menu :is([role=menuitemradio],[role=menuitem]){display:flex;align-items:center;justify-content:space-between;min-height:36px;padding:6px 10px;border-radius:7px;cursor:pointer;font-size:14px;outline:none;user-select:none}
+.language-menu .support-link{border-top:1px solid var(--line);margin-top:4px;padding-top:4px}
+.language-menu .support-link a{gap:12px;color:var(--ink);text-decoration:none}
+.language-menu .support-link svg{flex:none;color:var(--primary)}
 .language-menu [data-state=checked]{color:var(--primary);font-weight:600}
 .language-menu [data-highlighted]{background:var(--pale)}
 .language-menu svg{width:16px;height:16px}
 @media(max-width:365px){.downloads header .logo{width:110px}.back{padding:0 8px;gap:4px;font-size:12px}}
-@media(pointer:coarse){.back,.language,.language-menu [role=menuitemradio]{min-height:44px}}
+@media(pointer:coarse){.back,.language,.language-menu :is([role=menuitemradio],[role=menuitem]){min-height:44px}}
 body:has(#ready:not([hidden]),#pending:not([hidden]),#confirm:not([hidden])) .language-host{display:none}
 
 .footer-menu{position:relative;margin-left:auto}
