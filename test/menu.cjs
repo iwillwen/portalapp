@@ -86,10 +86,17 @@ const base=process.argv[2] || 'http://127.0.0.1:8788/'
       await menu.waitFor()
       await p.keyboard.press('Escape')
       await menu.waitFor({state:'hidden'})
+      const github=p.getByRole('link',{name:'GitHub',exact:true})
+      assert.equal(await github.getAttribute('href'),'https://github.com/iwillwen/portalapp')
+      assert.equal(await github.getAttribute('target'),'_blank')
       const more=p.locator('.footer-menu > button')
+      const repoBox=await github.boundingBox()
+      assert.ok(repoBox.x>p.viewportSize().width/2 && repoBox.x+repoBox.width<=(await more.boundingBox()).x)
       const links=p.locator('.footer-menu nav')
       assert.equal(await links.isVisible(),false)
       if(!mobile){
+        await github.hover()
+        assert.equal(await p.getByRole('tooltip').innerText(),'GitHub')
         await more.hover()
         assert.equal(await p.getByRole('tooltip').innerText(),'更多')
       }

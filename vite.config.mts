@@ -51,6 +51,7 @@ export default defineConfig({
       generateBundle() {
         const licenses = [
           'apps/web/src/components/LICENSE-shadcn',
+          'apps/web/src/components/LICENSE-octicons',
           'node_modules/qrcode/license',
           'node_modules/dijkstrajs/LICENSE.md',
           ...[

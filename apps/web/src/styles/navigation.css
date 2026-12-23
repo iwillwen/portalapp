@@ -24,9 +24,12 @@ header .logo{max-width:100%}
 @media(pointer:coarse){.back,.language,.language-menu [role=menuitemradio]{min-height:44px}}
 body:has(#ready:not([hidden]),#pending:not([hidden]),#confirm:not([hidden])) .language-host{display:none}
 
-.footer-menu{position:relative;margin-left:auto}
-.footer-menu>button.icon{width:44px;height:44px;background:transparent;color:var(--muted)}
-.footer-menu>button.icon:is(:hover,[aria-expanded=true]){color:var(--primary);background:var(--pale)}
+.footer-actions{display:flex;margin-left:auto;gap:2px}
+.footer-actions>a.icon{display:grid;place-items:center}
+.footer-actions>a.icon svg{width:21px;height:21px}
+.footer-menu{position:relative}
+.footer-actions>a.icon,.footer-menu>button.icon{width:44px;height:44px;background:transparent;color:var(--muted)}
+.footer-actions>a.icon:is(:hover,:focus-visible),.footer-menu>button.icon:is(:hover,[aria-expanded=true]){color:var(--primary);background:var(--pale)}
 .footer-menu nav{position:absolute;right:0;bottom:calc(100% + 6px);z-index:100;padding:5px;min-width:210px;width:max-content;max-width:calc(100vw - 32px);max-height:70vh;overflow:auto;border:1px solid var(--line);border-radius:14px;background:var(--surface,white);box-shadow:0 8px 26px #10202d1c}
 .footer-menu nav a,.footer-menu nav button.text{display:flex;align-items:center;justify-content:flex-start;gap:8px;width:100%;border-radius:9px;padding:9px 12px;min-height:42px;line-height:1.4;font-family:inherit;font-size:14px;font-weight:500;color:var(--ink);white-space:normal;text-align:left}
 .footer-menu nav :is(a,button.text):hover{background:var(--pale);color:var(--primary);text-decoration:none}
