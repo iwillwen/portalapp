@@ -11,7 +11,7 @@ With Node.js 22.12+ installed, add this entry to your MCP client’s configurati
   "mcpServers": {
     "portal": {
       "command": "npx",
-      "args": ["-y", "@getportalapp/mcp@0.1.0"]
+      "args": ["-y", "@getportalapp/mcp"]
     }
   }
 }

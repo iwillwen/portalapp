@@ -78,7 +78,7 @@ Portal 官网提供网页，并交换短期有效的加密配对消息。**文�
   "mcpServers": {
     "portal": {
       "command": "npx",
-      "args": ["-y", "@getportalapp/mcp@0.1.0"]
+      "args": ["-y", "@getportalapp/mcp"]
     }
   }
 }
