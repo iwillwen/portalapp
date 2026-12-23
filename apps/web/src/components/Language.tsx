@@ -9,7 +9,7 @@ import {
   DropdownMenuRadioItem,
 } from './menu'
 
-import { tr, code, codes, names } from '../i18n'
+import { tr, code, codes, names, changeLanguage } from '../i18n'
 export function Back() {
   return (
     <span id="back">
@@ -25,15 +25,6 @@ export function Back() {
 export function Language() {
   const [open, setOpen] = useState(false)
   const label = tr('语言')
-  function change(next: string) {
-    if (next === code) return
-    try {
-      localStorage.setItem('portal.language', next)
-    } catch {
-      return
-    }
-    location.reload()
-  }
   const name = names[codes.indexOf(code)]
   return (
     <span className="language-host">
@@ -58,7 +49,7 @@ export function Language() {
           }}
           collisionPadding={10}
         >
-          <DropdownMenuRadioGroup value={code} onValueChange={change}>
+          <DropdownMenuRadioGroup value={code} onValueChange={changeLanguage}>
             {codes.map((value, i) => (
               <DropdownMenuRadioItem key={value} value={value} lang={value}>
                 {names[i]}

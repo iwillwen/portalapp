@@ -58,6 +58,15 @@ const url=process.argv[2]||'http://127.0.0.1:18381/'
   assert.match(code,/^[A-Z2-9]{4} [A-Z2-9]{4}$/)
   await c.waitForSelector('#code:visible')
   await c.fill('#target',code)
+  // The original invite and typed ID must still work after a locale change.
+  for(const lang of ['en','zh-CN']){
+    await Promise.all([a,c].map(async page=>{
+      await page.click('button.language')
+      await page.click('[role=menuitemradio][lang="'+lang+'"]')
+      await page.waitForFunction(l=>document.documentElement.lang===l,lang)
+    }))
+  }
+  assert.ok(await a.textContent('#code')===code && await c.inputValue('#target')===code)
   await c.click('#submit')
   await a.waitForSelector('#confirm:visible')
   await c.waitForSelector('#pending:visible')

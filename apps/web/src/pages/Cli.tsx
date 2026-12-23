@@ -18,7 +18,7 @@ const mcpConfig = `{
 }`
 const installCli = 'npm install -g @getportalapp/cli'
 const installSdk = 'npm install @getportalapp/sdk'
-const instructions =
+const instructions = () =>
   document.documentElement.lang === 'zh-CN'
     ? `请帮我在本机安装并了解 Portal CLI，用它把我指定的文件发送到同一局域网的手机。使用说明 https://portalapp.link/cli
 
@@ -44,12 +44,12 @@ export function Cli() {
   async function copy(source: HTMLElement) {
     try {
       await navigator.clipboard.writeText(source.textContent)
-      setStatus(tr('已复制'))
+      setStatus('已复制')
     } catch {
       const details = source.closest('details')
       if (details) details.open = true
       window.getSelection()?.selectAllChildren(source)
-      setStatus(tr('已选中，请手动复制'))
+      setStatus('已选中，请手动复制')
     }
     clearTimeout(timer.current)
     timer.current = window.setTimeout(() => setStatus(''), 2300)
@@ -81,7 +81,7 @@ export function Cli() {
             <details>
               <summary>{tr('查看指令')}</summary>
               <pre id="instructions" tabIndex={0}>
-                {instructions}
+                {instructions()}
               </pre>
             </details>
           </div>
@@ -169,7 +169,7 @@ export function Cli() {
         </FooterMenu>
       </footer>
       <div id="toast" role="status" hidden={!status}>
-        {status}
+        {tr(status)}
       </div>
     </>
   )

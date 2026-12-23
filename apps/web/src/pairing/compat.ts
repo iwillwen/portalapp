@@ -1,6 +1,6 @@
 import { privateIPv4, iceIPv6 } from '@sdk/pair'
 import { connectionLog } from '../shared/ui'
-import { tr } from '../i18n'
+import { tr, setLabel } from '../i18n'
 
 // Both browsers know the encrypted invitation and reply. Scope a single
 // fallback rendezvous to this exact exchange, without changing the wire format.
@@ -16,9 +16,9 @@ export async function fallbackKey(invite: string, answer: string) {
 async function checkPermission(pending: () => boolean) {
   const hint = document.getElementById('icePermission')!
   const android = /Android/i.test(navigator.userAgent)
-  const system = tr('请在安卓设置中打开当前浏览器的应用权限，允许“附近的设备”或“本地网络”，再重新连接。')
+  const system = () => tr('请在安卓设置中打开当前浏览器的应用权限，允许“附近的设备”或“本地网络”，再重新连接。')
   if (android) {
-    hint.textContent = system
+    setLabel(hint, system)
     hint.hidden = false
   }
   if (!navigator.permissions?.query) return
@@ -28,8 +28,8 @@ async function checkPermission(pending: () => boolean) {
       if (!pending()) return
       connectionLog.note('site local-network=' + state)
       if (state === 'denied') {
-        hint.textContent = (android ? system + ' ' : '') +
-          tr('浏览器已禁止本站访问本地网络。请在网站设置中允许后重试。')
+        setLabel(hint, () => (android ? system() + ' ' : '') +
+          tr('浏览器已禁止本站访问本地网络。请在网站设置中允许后重试。'))
         hint.hidden = false
       }
       return

@@ -1,5 +1,5 @@
 import { confirmDisconnect } from '../components/Modal'
-import { tr } from '../i18n'
+import { tr, setLabel } from '../i18n'
 import { $, connectionLog, phase } from '../shared/ui'
 import { textUploads, receiveControl, stopTransfers, type LocalChannel } from '../transfer/session'
 import { progress } from '../transfer/Files'
@@ -19,8 +19,8 @@ export function connectLocal(key = invitation.slice(4), manual = false) {
   go.hidden = true
   go.onclick = null
   if (manual) {
-    $('title').textContent = tr('正在连接')
-    $('message').textContent = tr('正在建立端到端连接…')
+    setLabel($('title'), '正在连接')
+    setLabel($('message'), '正在建立端到端连接…')
   }
   let paired = false
   let timer: number | undefined
@@ -45,14 +45,14 @@ export function connectLocal(key = invitation.slice(4), manual = false) {
     previous = ''
     lastPhase = ''
     phase({ phase: 'idle' })
-    $('title').textContent = tr('连接已结束')
-    $('message').textContent = tr(retry ? '连接已结束，请重新配对。' : '请扫描对方最新的 Portal 二维码。')
+    setLabel($('title'), '连接已结束')
+    setLabel($('message'), () => tr(retry ? '连接已结束，请重新配对。' : '请扫描对方最新的 Portal 二维码。'))
     $('copyLog').hidden = false
     go.hidden = go.disabled = !retry
-    go.textContent = tr('重新连接')
+    setLabel(go, '重新连接')
     go.onclick = retry ? () => {
       go.disabled = true
-      $('title').textContent = tr('正在连接')
+      setLabel($('title'), '正在连接')
       retry()
     } : null
   }

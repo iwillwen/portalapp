@@ -1,6 +1,6 @@
 import { applyPeer, clearAddress, fallbackKey, watchIce } from './compat'
 import { showInvite, closeModal } from '../components/Modal'
-import { tr } from '../i18n'
+import { tr, setLabel } from '../i18n'
 import { $, connectionLog, toast, element } from '../shared/ui'
 import { openPeerFolder, peerFolder, stopTransfers } from '../transfer/session'
 import { Pair, Exchange, appliedRemote, webPeer } from './pair'
@@ -49,7 +49,7 @@ function reset(message: string, failure = false) {
   stop()
   show('home')
   $('invite').hidden = $('code').hidden = true
-  $('time').textContent = message
+  setLabel($('time'), message)
   $('renew').hidden = false
 }
 async function invite(event?: Event, retryKey?: string, refreshed = false) {
@@ -57,9 +57,9 @@ async function invite(event?: Event, retryKey?: string, refreshed = false) {
   if (retryKey) deferredRetry = { key: retryKey, until: Date.now() + 300000 }
   if (deferredRetry && Date.now() >= deferredRetry.until) deferredRetry = undefined
   const retry = deferredRetry
-  if (!navigator.onLine) return reset(tr('当前离线，联网后可创建新连接。'))
+  if (!navigator.onLine) return reset('当前离线，联网后可创建新连接。')
   if (refreshed && retryKey) deferredRetry = undefined
-  reset(tr('正在生成连接 ID…'))
+  reset('正在生成连接 ID…')
   $('renew').hidden = true
   connectionLog.begin(event?.type === 'click')
   const s: Session = (session = {})
@@ -88,7 +88,7 @@ async function invite(event?: Event, retryKey?: string, refreshed = false) {
       if (pc.connectionState === 'failed' && peerFolder?.primary === dc)
         return peerFolder.primaryFailed()
       if (session === s && pc.connectionState === 'failed')
-        failed(tr('无法直连，请检查网络权限或改用同一 Wi-Fi。'))
+        failed('无法直连，请检查网络权限或改用同一 Wi-Fi。')
     })
     dc.binaryType = 'arraybuffer'
     await pc.setLocalDescription(await pc.createOffer())
@@ -134,13 +134,13 @@ async function invite(event?: Event, retryKey?: string, refreshed = false) {
     const end = invitation.expiresAt
     function tick() {
       const left = Math.ceil((end - Date.now()) / 1000)
-      if (left <= 0) return reset(tr('连接 ID 已过期'))
-      $('time').textContent =
+      if (left <= 0) return reset('连接 ID 已过期')
+      setLabel($('time'), () =>
         tr('本机连接 ID  ·  ') +
         Math.floor(left / 60) +
         ':' +
         String(left % 60).padStart(2, '0') +
-        tr(' 后失效')
+        tr(' 后失效'))
     }
     tick()
     s.tick = window.setInterval(tick, 1000)
@@ -149,8 +149,8 @@ async function invite(event?: Event, retryKey?: string, refreshed = false) {
     }
     dc.onclose = () => {
       if (session !== s) return
-      if (!s.connected) failed(tr('连接已结束'))
-      else reset(tr('连接已结束'))
+      if (!s.connected) failed('连接已结束')
+      else reset('连接已结束')
     }
     async function poll() {
       try {
@@ -165,7 +165,7 @@ async function invite(event?: Event, retryKey?: string, refreshed = false) {
         s.retryMail?.('cancel').catch(() => {})
         s.retryMail = undefined
         clearInterval(s.tick)
-        $('time').textContent = tr('正在建立端到端连接…')
+        setLabel($('time'), '正在建立端到端连接…')
         $('code').hidden = $('invite').hidden = $('copyInvite').hidden = true
         connectionLog.note('answer received')
         const remote = Pair.unpack(answer, 'answer').description
@@ -175,7 +175,7 @@ async function invite(event?: Event, retryKey?: string, refreshed = false) {
           connectionLog.note(
             'connection timeout ice=' + pc.iceConnectionState + ' state=' + pc.connectionState,
           )
-          failed(tr('无法直连，请检查网络权限或改用同一 Wi-Fi。'))
+          failed('无法直连，请检查网络权限或改用同一 Wi-Fi。')
         }, initialKey ? 12000 : 20000)
         await applyPeer(pc, remote, refreshed)
         if (session !== s) return
@@ -184,19 +184,18 @@ async function invite(event?: Event, retryKey?: string, refreshed = false) {
       } catch (e) {
         if (session !== s) return
         connectionLog.error(s.mail ? 'take' : 'remote answer', e)
-        failed(tr('连接 ID 已失效，请重新生成。'))
+        failed('连接 ID 已失效，请重新生成。')
       }
     }
     poll()
   } catch (e) {
     if (s !== session) return
     connectionLog.error('invite', e)
+    const noLan = '没有可用的局域网地址，请检查网络权限。'
     reset(
-      e instanceof Error &&
-        (('status' in e && e.status === 429) ||
-          e.message === tr('没有可用的局域网地址，请检查网络权限。'))
-        ? e.message
-        : tr('无法生成连接 ID，请检查网络与浏览器权限。'),
+      e instanceof Error && 'status' in e && e.status === 429
+        ? '配对请求过多，请稍后重试。'
+        : e instanceof Error && e.message === tr(noLan) ? noLan : '无法生成连接 ID，请检查网络与浏览器权限。',
       true,
     )
   }
@@ -207,7 +206,7 @@ $('join').onsubmit = async (e) => {
   $('copyJoinLog').hidden = true
   connectionLog.note('join by ID')
   $('submit').disabled = true
-  $('error').textContent = ''
+  setLabel($('error'), '')
   try {
     const id = normalize($('target').value)
     if ($('code').textContent.replaceAll(' ', '') === id) throw Error()
@@ -221,7 +220,7 @@ $('join').onsubmit = async (e) => {
   } catch (e) {
     connectionLog.error('join', e)
     $('copyJoinLog').hidden = false
-    $('error').textContent = tr('请检查对方的 8 位连接 ID，或请对方重新生成。')
+    setLabel($('error'), '请检查对方的 8 位连接 ID，或请对方重新生成。')
     $('submit').disabled = false
   }
 }
@@ -239,17 +238,17 @@ function pair(s: Session) {
   const expires = Date.now() + 60000
   function pending() {
     const seconds = Math.ceil((expires - Date.now()) / 1000)
-    if (seconds <= 0) return reset(tr('配对请求已超时'))
+    if (seconds <= 0) return reset('配对请求已超时')
     send('state', { phase: 'pending', code, seconds })
   }
   pending()
   s.tick = window.setInterval(pending, 1000)
-  $('reject').onclick = () => reset(tr('连接已结束'))
+  $('reject').onclick = () => reset('连接已结束')
   dc.onmessage = ({ data }) => {
-    if (data !== '{"op":"ping"}') reset(tr('连接已取消'))
+    if (data !== '{"op":"ping"}') reset('连接已取消')
   }
   $('accept').onclick = () => {
-    if (Date.now() >= expires) return reset(tr('配对请求已超时'))
+    if (Date.now() >= expires) return reset('配对请求已超时')
     clearInterval(s.tick)
     const reconnect = crypto.randomUUID().replaceAll('-', '')
     send('state', { phase: 'ready', reconnect })

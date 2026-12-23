@@ -1,6 +1,6 @@
 import { applyPeer, clearAddress, fallbackKey, watchIce } from './compat'
 import { confirmDisconnect } from '../components/Modal'
-import { tr } from '../i18n'
+import { tr, setLabel } from '../i18n'
 import { $, connectionLog, phase } from '../shared/ui'
 import { openPeerFolder, peerFolder, stopTransfers, receiveControl } from '../transfer/session'
 import { Pair, Exchange, appliedRemote, webPeer } from './pair'
@@ -53,13 +53,13 @@ function guide() {
     retryOnReturn = retry
     if (old?.phase === 'ready' && (retryKey || offerText)) {
       expires = Date.now() + 300000
-      message = tr('已结束连接，可重新发起配对。')
+      message = '已结束连接，可重新发起配对。'
     }
     go.hidden = !offerText && !retryKey
     go.disabled = false
-    go.textContent = tr('重新连接')
-    el('title').textContent = tr('连接 ') + el('hostname').textContent
-    el('message').textContent = message
+    setLabel(go, '重新连接')
+    setLabel(el('title'), () => tr('连接 ') + el('hostname').textContent)
+    setLabel(el('message'), message)
   }
 
   async function connect(manual = false, fallback = false) {
@@ -67,12 +67,12 @@ function guide() {
     if (manual) clearAddress()
     if (expires && Date.now() >= expires) {
       retryKey = offerText = ''
-      return idle(tr('请扫描对方最新的 Portal 二维码。'))
+      return idle('请扫描对方最新的 Portal 二维码。')
     }
     if (retryKey) {
       resolving = true
       go.disabled = true
-      go.textContent = tr('正在连接…')
+      setLabel(go, '正在连接…')
       try {
         const mail = await Exchange.open(retryKey, true)
         for (let i = 0; ; i++) {
@@ -93,7 +93,7 @@ function guide() {
           }
         }
       } catch {
-        return idle(tr('无法连接，请重试'))
+        return idle('无法连接，请重试')
       } finally {
         resolving = false
       }
@@ -101,7 +101,7 @@ function guide() {
     el('copyLog').hidden = true
     connectionLog.begin(manual)
     if (!window.isSecureContext || !window.RTCPeerConnection) {
-      return idle(tr('当前浏览器无法使用端到端传输，请用支持 WebRTC的系统浏览器打开。'))
+      return idle('当前浏览器无法使用端到端传输，请用支持 WebRTC的系统浏览器打开。')
     }
     let pc: RTCPeerConnection, offer: ReturnType<typeof Pair.unpack>
     try {
@@ -109,20 +109,20 @@ function guide() {
     } catch {
       offerText = ''
       connectionLog.note('invalid invitation')
-      return idle(tr('请扫描对方最新的 Portal 二维码。'), true)
+      return idle('请扫描对方最新的 Portal 二维码。', true)
     }
     try {
       pc = webPeer(offer.native)
     } catch (e) {
       connectionLog.error('peer creation', e)
-      return idle(tr('无法建立连接，请检查本地网络访问权限后重试。'))
+      return idle('无法建立连接，请检查本地网络访问权限后重试。')
     }
     const current: Link = (link = { pc, hosts: offer.native ? [offer.host] : null })
     connectionLog.monitor(pc, () => link === current)
     go.disabled = true
-    go.textContent = tr('正在连接…')
-    el('title').textContent = tr('正在连接 ') + el('hostname').textContent
-    el('message').textContent = tr('正在建立端到端连接…')
+    setLabel(go, '正在连接…')
+    setLabel(el('title'), () => tr('正在连接 ') + el('hostname').textContent)
+    setLabel(el('message'), '正在建立端到端连接…')
     let initialKey = ''
     const fail = (message: string, retry = true) => {
       if (link !== current) return
@@ -133,7 +133,7 @@ function guide() {
         retryKey = initialKey
         expires = Date.now() + 300000
         connectionLog.note('ICE compatibility retry')
-        idle(tr('正在连接…'), true, false)
+        idle('正在连接…', true, false)
         void connect(false, true)
         return
       }
@@ -143,7 +143,7 @@ function guide() {
     current.timeout = window.setTimeout(
       () => {
         connectionLog.note('connection timeout')
-        fail(tr('连接超时，请检查网络并重新扫码。'))
+        fail('连接超时，请检查网络并重新扫码。')
       },
       offer.native ? 20000 : 180000,
     )
@@ -154,7 +154,7 @@ function guide() {
         ['failed', 'closed'].includes(pc.connectionState)
       )
         return peerFolder.primaryFailed()
-      if (['failed', 'closed'].includes(pc.connectionState)) fail(tr('连接已结束，请重新扫码。'), false)
+      if (['failed', 'closed'].includes(pc.connectionState)) fail('连接已结束，请重新扫码。', false)
     }
     pc.ondatachannel = ({ channel: dc }) => {
       if (
@@ -168,13 +168,13 @@ function guide() {
       dc.binaryType = 'arraybuffer'
       connectionLog.channel(dc, () => link === current)
       if (dc.readyState === 'open') connectionLog.note('channel open')
-      dc.onclose = () => fail(tr('连接已结束，请重新扫码。'), false)
+      dc.onclose = () => fail('连接已结束，请重新扫码。', false)
       dc.onmessage = ({ data }) => {
         if (link !== current) return
         try {
           if (typeof data !== 'string') throw Error()
           const event = JSON.parse(data)
-          if (event.op === 'ended') return fail(tr('连接已结束，请重新扫码。'), false)
+          if (event.op === 'ended') return fail('连接已结束，请重新扫码。', false)
           if (event.op === 'state') {
             if (!['pending', 'ready'].includes(event.phase)) throw Error()
             event.http = offer.native
@@ -194,7 +194,7 @@ function guide() {
             clearTimeout(current.timeout)
             if (!offer.native && event.phase === 'ready') {
               clearInterval(current.ping)
-              return openPeerFolder(dc, pc, () => fail(tr('连接已结束，请重新配对。'), false))
+              return openPeerFolder(dc, pc, () => fail('连接已结束，请重新配对。', false))
             }
             if (!current.ping)
               current.ping = window.setInterval(() => {
@@ -204,7 +204,7 @@ function guide() {
           receiveControl(dc, event, current.hosts)
         } catch (e) {
           connectionLog.error('control', e)
-          fail(tr('传输出现错误，请重新扫码。'), false)
+          fail('传输出现错误，请重新扫码。', false)
         }
       }
     }
@@ -234,7 +234,7 @@ function guide() {
         watchIce(pc, offer.description.sdp, () => link === current && !current.phase)
         if (initialKey || fallback) {
           clearTimeout(current.timeout)
-          current.timeout = window.setTimeout(() => fail(tr('连接超时，请检查网络并重新扫码。'), false),
+          current.timeout = window.setTimeout(() => fail('连接超时，请检查网络并重新扫码。', false),
             initialKey ? 15000 : 23000)
         }
       }
@@ -242,8 +242,8 @@ function guide() {
       if (link === current) connectionLog.error('answer', e)
       fail(
         e instanceof Error && 'status' in e && e.status === 429
-          ? e.message
-          : tr('无法建立连接，请检查本地网络访问权限后重试。'),
+          ? '配对请求过多，请稍后重试。'
+          : '无法建立连接，请检查本地网络访问权限后重试。',
       )
     }
   }
@@ -252,7 +252,7 @@ function guide() {
     clearAddress()
     if (link) connectionLog.note('local disconnect')
     if (link?.dc?.readyState === 'open') link.dc.send('{"op":"end"}')
-    idle(tr('已结束连接，可重新发起配对。'), false, false)
+    idle('已结束连接，可重新发起配对。', false, false)
   }
   el('cancel').onclick = disconnect
   el('end').onclick = () => {
@@ -280,6 +280,6 @@ if (
   void import('./local')
     .then(({ connectLocal }) => connectLocal())
     .catch(() => {
-      el('message').textContent = tr('请扫描对方最新的 Portal 二维码。')
+      setLabel(el('message'), '请扫描对方最新的 Portal 二维码。')
     })
 } else guide()

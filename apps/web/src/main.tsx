@@ -3,12 +3,12 @@ import './styles/index.css'
 import { ModalHost } from './components/Modal'
 import { createRoot } from 'react-dom/client'
 import { createRootRoute, createRoute, createRouter, RouterProvider } from '@tanstack/react-router'
-import { useLayoutEffect, useState } from 'react'
+import { useLayoutEffect, useState, useSyncExternalStore } from 'react'
 import { Home } from './pages/Home'
 import { Join } from './pages/Join'
 import { Download } from './pages/Download'
 import { Cli } from './pages/Cli'
-import { tr } from './i18n'
+import { tr, subscribeLanguage, currentLanguage, refreshLabels } from './i18n'
 import { baseURL } from './shared/base'
 
 // A pairing session owns its document and all of its RTC connections.
@@ -16,8 +16,12 @@ import { baseURL } from './shared/base'
 function usePage(name: string, title: string) {
   useLayoutEffect(() => {
     document.body.className = name
+  }, [name])
+  const language = useSyncExternalStore(subscribeLanguage, currentLanguage)
+  useLayoutEffect(() => {
     document.title = tr(title)
-  }, [name, title])
+    refreshLabels()
+  }, [language, title])
 }
 // WebKit cancels pending imports on navigation. Keep a visible retry
 // action for network failures while the page is still mounted.
