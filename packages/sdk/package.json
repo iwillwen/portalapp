@@ -1,11 +1,10 @@
 {
   "name": "@getportalapp/sdk",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "type": "module",
   "description": "Headless LAN file sharing for Portal using WebRTC",
   "license": "SEE LICENSE IN LICENSE",
   "homepage": "https://portalapp.link/cli",
-  "repository": "github:iwillwen/portalapp",
   "files": [
     "dist",
     "LICENSE",

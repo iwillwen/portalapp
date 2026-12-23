@@ -1,0 +1,11 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Portal</title>
+</head><body>
+<header><span class="brand"><span class="logo" aria-label="Portal"></span></span><small class="status" id="state"></small>
+<button class="icon" id="detach"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3h7v7m0-7L10 14M9 5H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg></button></header>
+<section id="pair">
+<div class="sky"><h1 id="title">Portal</h1><p id="hint"></p><div id="qr"></div></div>
+<div class="ticket"><div><small id="idLabel"></small><strong id="code"></strong></div><small id="time"></small></div><button class="primary" id="copy"></button><button class="primary" id="allow"></button></section>
+<section id="room" hidden><div class="sky"><h1 id="folder"></h1><p id="summary"></p><input hidden type="file" multiple id="picker"><button class="primary" id="pick"></button></div><p id="progress" role="status"></p><div id="files"></div></section>
+<section id="compose" hidden><textarea rows="2" id="text"></textarea><div class="row"><button class="text" id="clear"></button><small id="limit"></small><button class="primary" id="send"></button></div></section>
+<p id="err" role="alert"></p><footer><small id="note"></small><button class="text" id="stop"></button></footer>
+<script type="module" src="../lib/panel.js"></script></body></html>

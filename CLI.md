@@ -7,7 +7,7 @@
 Apple Silicon Mac 和 Windows x64 可使用对应架构的 Node.js 18+ 安装。
 
 ```sh
-npm install -g https://portalapp.link/getportalapp-cli-0.6.2.tgz
+npm install -g @getportalapp/cli
 portal-cli --version
 portal-cli send --qr -- "报告.pdf"
 ```

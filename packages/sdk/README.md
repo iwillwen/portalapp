@@ -4,7 +4,7 @@ Headless TypeScript sessions for Portal. Two devices on the same LAN can share f
 
 ## Integration
 
-Install the SDK tarball or build the workspace with `npm run build:sdk`. Supply your own HTTPS app root as `baseURL`. The SDK uses your deployment’s `/pair` endpoint. [Deploy the Rust signaling service](https://github.com/iwillwen/portalapp/tree/main/services/signaling/rust).
+Install with `npm install @getportalapp/sdk`. Supply your own HTTPS app root as `baseURL`. The SDK uses your deployment’s `/pair` endpoint. [Deploy the Rust signaling service](https://portalapp.link/cli#signaling).
 
 ```ts
 import { Portal, type Session } from '@getportalapp/sdk'

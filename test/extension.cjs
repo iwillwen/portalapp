@@ -1,0 +1,73 @@
+const {chromium}=require('playwright')
+const assert=require('node:assert/strict')
+const path=require('node:path').resolve('apps/extension/.output/chrome-mv3')
+;(async()=>{
+  const fs=require('node:fs')
+  const dir=fs.mkdtempSync(require('node:path').join(require('node:os').tmpdir(),'portal-save-'))
+  fs.mkdirSync(dir+'/profile/Default',{recursive:true})
+  fs.writeFileSync(dir+'/profile/Default/Preferences',JSON.stringify({download:{default_directory:dir,prompt_for_download:false}}))
+  const ctx=await chromium.launchPersistentContext(dir+'/profile',{
+    executablePath:process.env.QD_BROWSER,channel:'chromium',
+    args:['--disable-extensions-except='+path,'--load-extension='+path]
+  })
+  try {
+    const cdp=await ctx.newCDPSession(ctx.pages()[0])
+    await cdp.send('Browser.setDownloadBehavior',{behavior:'default'})
+    const worker=ctx.serviceWorkers()[0]||await ctx.waitForEvent('serviceworker')
+    const popup=await worker.evaluate(()=>chrome.runtime.getManifest().action.default_popup)
+    assert.equal(popup,'popup.html')
+    const url=new URL(popup,worker.url()).href
+    async function open(){
+      const page=await ctx.newPage()
+      page.on('pageerror',e=>console.error(e.message))
+      page.setDefaultTimeout(16000)
+      await page.goto(url)
+      return page
+    }
+    let p=await open()
+    await p.waitForFunction(()=>document.querySelector('#code').textContent||document.querySelector('#err').textContent)
+    const id=await p.textContent('#code')
+    assert.ok(id,await p.textContent('#err'))
+    if(process.env.SHOTS)await p.locator('body').screenshot({path:'build/qr-shot.png'})
+    const detached=ctx.waitForEvent('page',{timeout:5000})
+    await p.click('#detach')
+    p=await detached
+    await p.waitForFunction(id=>document.querySelector('#code').textContent===id,id,{timeout:5000})
+    assert.equal(await p.locator('#detach').isVisible(),false)
+    const second=await open()
+    await second.waitForFunction(id=>document.querySelector('#code').textContent===id,id)
+    await second.close()
+    const {Portal}=await import(process.env.PORTAL_EXTENSION_BASE==='https://portalapp.link/'?'../packages/cli/session-sdk.mjs':'../packages/sdk/dist/index.js')
+    const wrtc=require('@roamhq/wrtc')
+    const portal=new Portal({baseURL:process.env.PORTAL_EXTENSION_BASE||'http://127.0.0.1:18961/',createPeer:()=>new wrtc.RTCPeerConnection()})
+    const peer=await portal.join(id)
+    await p.click('#allow')
+    await peer.ready()
+    const buffer=Buffer.alloc(512000,42)
+    await p.setInputFiles('#picker',{name:'hello.bin',mimeType:'application/octet-stream',buffer})
+    await p.waitForSelector('.row span')
+    await p.close()
+    const chunks=[]
+    await peer.download(peer.files()[0].id,{writable:{async write(c){chunks.push(Buffer.from(c))},async close(){},async abort(){}}})
+    assert.deepEqual(Buffer.concat(chunks),buffer)
+    peer.share([new File(['world'],'传送门 测试.txt')])
+    p=await open()
+    await p.getByText(/传送门 测试.txt/).waitFor()
+    await p.locator('.row').filter({hasText:'传送门 测试.txt'}).locator('button').click()
+    await p.close()
+    p=await open()
+    await p.waitForFunction(()=>document.querySelector('#err').textContent || /Saved|已保存/.test(document.querySelector('#files').textContent))
+    assert.equal(await p.textContent('#err'),'')
+    const item=await worker.evaluate(async()=> (await chrome.downloads.search({limit:1,orderBy:['-startTime']}))[0])
+    assert.equal(item.state,'complete')
+    assert.equal(item.fileSize,5)
+    console.log('download',item.filename.split('/').pop())
+    assert.equal(require('node:fs').readFileSync(item.filename,'utf8'),'world')
+    assert.equal(item.filename,require('node:path').join(dir,'传送门 测试.txt'))
+
+    if(process.env.SHOTS)await p.locator('body').screenshot({path:'build/files-shot.png'})
+    await p.click('#stop')
+    peer.close()
+    console.log('PASS background download and reopen')
+  } finally {await ctx.close();fs.rmSync(dir,{recursive:true,force:true})}
+})().then(()=>process.exit(0),e=>{console.error(e);process.exit(1)})

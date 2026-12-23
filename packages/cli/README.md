@@ -1,8 +1,9 @@
 # @getportalapp/cli
 
-Share files on the same LAN with Portal from a terminal or local agent. Supports Apple Silicon macOS and x64 Windows. Use Node 22.12+ for sessions. The legacy read-only send command retains Node 18 support.
+Share files on the same LAN with [Portal](https://portalapp.link/) from a terminal or local agent. Supports Apple Silicon macOS and x64 Windows. Use Node 22.12+ for sessions. The legacy read-only send command retains Node 18 support.
 
 ```sh
+npm install -g @getportalapp/cli
 portal-cli start --qr --receive-dir ./inbox -- report.pdf
 portal-cli join ABCD2345 --receive-dir ./inbox
 portal-cli join --qr-image invite.png
@@ -30,7 +31,7 @@ Output events include invite, pending, ready, files, progress, saved, sent, erro
 portal-cli send --qr -- report.pdf
 ```
 
-For read-only send, enter just the four digits shown on the phone. The --background and --auto-approve options remain specific to send. See [the CLI guide](https://github.com/iwillwen/portalapp/blob/main/CLI.md).
+For read-only send, enter just the four digits shown on the phone. The --background and --auto-approve options remain specific to send. See [the CLI guide](https://portalapp.link/cli).
 
 ## Pair with a self-hosted SDK app
 
