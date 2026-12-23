@@ -9,9 +9,10 @@ const home = fs.readFileSync(web+'index.html','utf8')
 const entry = home.replaceAll('="./','="../')
 const catalog = require('../apps/web/src/i18n/locales.json')
 const release = require('../services/signaling/release.json')
-const version = release.mac.split('-')[1]
-if (!/^\d+\.\d+\.\d+$/.test(version) || version !== release.win.split('-')[1])
-  throw Error('Desktop release versions must match')
+// Older clients share one update feed. Announce only versions available on both platforms.
+const versions = [release.mac, release.win].map(name => name.split('-')[1])
+if (!versions.every(v => /^\d+\.\d+\.\d+$/.test(v))) throw Error('Invalid desktop version')
+const version = versions.sort((a,b) => a.localeCompare(b,'en',{numeric:true}))[0]
 assets.push('desktop-version.txt')
 fs.writeFileSync(dir+'desktop-version.txt',version+'\n')
 const checksums = []
