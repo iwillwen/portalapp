@@ -21,8 +21,10 @@ const base=process.argv[2] || 'http://127.0.0.1:8788/'
       const support=p.locator('header').getByRole('link',{name:'Buy me a milk tea',exact:true})
       if(!mobile){
         const tip=p.getByRole('tooltip')
-        await p.addStyleTag({content:"*{transition:none!important}"})
-        const bg=el=>getComputedStyle(el).backgroundColor
+        const bg=async el=>{
+          await Promise.all(el.getAnimations().map(animation=>animation.finished))
+          return getComputedStyle(el).backgroundColor
+        }
         const idle=await support.evaluate(bg)
         await trigger.hover()
         assert.equal(await tip.innerText(),'Language')
