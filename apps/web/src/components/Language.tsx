@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { Languages, ArrowLeft, CupSoda } from 'lucide-react'
+import kofiIcon from '../../assets/kofi.png'
+import { Languages, ArrowLeft } from 'lucide-react'
 import {
   Button,
   DropdownMenu,
@@ -60,7 +61,7 @@ export function Language() {
       </DropdownMenu>
       <a className="support-link icon" href="https://ko-fi.com/iwillwen" target="_blank" rel="noopener noreferrer"
         title={tr('请我喝杯奶茶')} aria-label={tr('请我喝杯奶茶')}>
-        <CupSoda aria-hidden="true" size={20} />
+        <img src={kofiIcon} alt="" width="22" height="22" />
       </a>
     </span>
   )

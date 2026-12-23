@@ -27,6 +27,7 @@ const base=process.argv[2] || 'http://127.0.0.1:8788/'
       assert.equal(await support.getAttribute('href'),'https://ko-fi.com/iwillwen')
       assert.equal(await support.getAttribute('target'),'_blank')
       assert.equal(await menu.locator('a').count(),0)
+      await support.locator('img').evaluate(img=>img.decode())
       const tea=await support.boundingBox()
       assert.ok(tea.x>=anchor.x+anchor.width && tea.x+tea.width<=p.viewportSize().width)
       const box=await menu.boundingBox()
