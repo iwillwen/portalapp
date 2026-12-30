@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Send with Portal
+Name[zh_CN]=通过 Portal 发送
+TryExec=Portal
+Exec=Portal --share %F
+Icon=portal
+Terminal=false
+Categories=Network;FileTransfer;
+MimeType=application/octet-stream;text/plain;image/jpeg;image/png;image/webp;application/pdf;video/mp4;

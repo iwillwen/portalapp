@@ -11,9 +11,9 @@ use std::{
     },
     time::{Duration, Instant, SystemTime},
 };
-#[cfg(feature = "desktop")]
+#[cfg(feature = "nearby")]
 mod direct;
-#[cfg(feature = "desktop")]
+#[cfg(feature = "nearby")]
 mod discovery;
 mod downloads;
 mod files;
@@ -51,11 +51,13 @@ struct Inner {
     local_origin: Mutex<Option<String>>,
     invite: Mutex<Option<String>>,
     nearby: Mutex<Vec<Nearby>>,
-    #[cfg(feature = "desktop")]
+    #[cfg(feature = "mobile")]
+    bonjour: std::sync::OnceLock<Mutex<Option<(String, u16)>>>,
+    #[cfg(feature = "nearby")]
     dial: Mutex<Option<tokio::sync::mpsc::Sender<Nearby>>>,
-    #[cfg(feature = "desktop")]
+    #[cfg(feature = "nearby")]
     dialing: Mutex<Option<String>>,
-    #[cfg(feature = "desktop")]
+    #[cfg(feature = "nearby")]
     dial_error: Mutex<Option<String>>,
     wake: tokio::sync::Notify,
 }
@@ -96,7 +98,7 @@ struct Progress {
     bytes: u64,
 }
 struct Session {
-    #[cfg(feature = "desktop")]
+    #[cfg(feature = "nearby")]
     desktop: Option<direct::Link>,
     id: String,
     code: String,
@@ -175,11 +177,13 @@ impl Station {
             local_origin: Default::default(),
             invite: Default::default(),
             nearby: Default::default(),
-            #[cfg(feature = "desktop")]
+            #[cfg(feature = "mobile")]
+            bonjour: Default::default(),
+            #[cfg(feature = "nearby")]
             dial: Default::default(),
-            #[cfg(feature = "desktop")]
+            #[cfg(feature = "nearby")]
             dialing: Default::default(),
-            #[cfg(feature = "desktop")]
+            #[cfg(feature = "nearby")]
             dial_error: Default::default(),
             wake: Default::default(),
         })))
@@ -212,8 +216,7 @@ impl Station {
     }
     pub fn select_lan_ip(&self, ip: Ipv4Addr) -> Result<()> {
         ensure!(
-            self.view()["phase"] == "idle"
-                && local::addresses(None).contains(&ip),
+            self.view()["phase"] == "idle" && local::addresses(None).contains(&ip),
             "LAN IP unavailable"
         );
         self.set_network(Network {
@@ -247,7 +250,7 @@ impl Station {
     pub fn view(&self) -> Value {
         let lock = self.lock();
         if let Some(session) = lock.session.as_ref() {
-            #[cfg(feature = "desktop")]
+            #[cfg(feature = "nearby")]
             if let Some(link) = &session.desktop {
                 let mut view = session.view();
                 view["peer"] = json!(link.name);
@@ -264,14 +267,14 @@ impl Station {
             }
             return view;
         }
-        #[cfg(feature = "desktop")]
+        #[cfg(feature = "nearby")]
         {
             if let Some(name) = self.0.dialing.lock().unwrap().as_ref() {
                 return json!({"phase":"dialing","peer":name});
             }
             return json!({"phase":"idle","dialError":*self.0.dial_error.lock().unwrap()});
         }
-        #[cfg(not(feature = "desktop"))]
+        #[cfg(not(feature = "nearby"))]
         json!({"phase":"idle"})
     }
     fn begin(&self) -> Result<String> {
@@ -283,7 +286,7 @@ impl Station {
         let now = Instant::now();
         st.last_request = Some(now);
         let session = Session {
-            #[cfg(feature = "desktop")]
+            #[cfg(feature = "nearby")]
             desktop: None,
             id: random_id(),
             code: rand::random_range(1000..=9999).to_string(),
@@ -352,7 +355,7 @@ impl Station {
         }
         self.add_items(id, files)
     }
-    #[cfg(feature = "desktop")]
+    #[cfg(feature = "nearby")]
     pub fn share_text(&self, id: &str, text: String) -> Result<()> {
         use std::io::Write;
         ensure!(!text.trim().is_empty() && text.len() <= 4096, "剪贴板文本");
@@ -422,3 +425,6 @@ impl Station {
         Ok(())
     }
 }
+
+#[cfg(feature = "mobile")]
+mod mobile;

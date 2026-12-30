@@ -135,7 +135,11 @@ impl Station {
             }
             *self.0.invite.lock().unwrap() = None;
             self.0.nearby.lock().unwrap().clear();
-            #[cfg(feature = "desktop")]
+            #[cfg(feature = "mobile")]
+            if let Some(service) = self.0.bonjour.get() {
+                service.lock().unwrap().take();
+            }
+            #[cfg(feature = "nearby")]
             {
                 *self.0.dialing.lock().unwrap() = None;
                 *self.0.dial.lock().unwrap() = None;
@@ -192,13 +196,26 @@ impl Station {
                 ),
             )
             .layer(axum::middleware::from_fn(crate::protect));
-        #[cfg(feature = "desktop")]
+        #[cfg(feature = "nearby")]
         let instance = random_id()[..16].to_owned();
-        #[cfg(feature = "desktop")]
-        let _discovery = discovery::start(&self, ip, addr.port(), instance.clone())
-            .map_err(|e| eprintln!("mDNS: {e}"))
-            .ok();
-        #[cfg(feature = "desktop")]
+        #[cfg(feature = "nearby")]
+        let _discovery = {
+            let start = || {
+                discovery::start(&self, ip, addr.port(), instance.clone())
+                    .map_err(|e| eprintln!("mDNS: {e}"))
+                    .ok()
+            };
+            #[cfg(feature = "mobile")]
+            if let Some(service) = self.0.bonjour.get() {
+                *service.lock().unwrap() = Some((instance.clone(), addr.port()));
+                None
+            } else {
+                start()
+            }
+            #[cfg(not(feature = "mobile"))]
+            start()
+        };
+        #[cfg(feature = "nearby")]
         let app = {
             let station = self.clone();
             app.route(
@@ -225,7 +242,7 @@ impl Station {
             )
         };
         let (_dial_tx, mut dial_rx) = mpsc::channel::<Nearby>(1);
-        #[cfg(feature = "desktop")]
+        #[cfg(feature = "nearby")]
         {
             *self.0.dial.lock().unwrap() = Some(_dial_tx.clone());
         }
@@ -271,7 +288,7 @@ impl Station {
                     };
                     *active.lock().unwrap()=None;
                     *self.0.invite.lock().unwrap()=None;
-                    #[cfg(feature="desktop")]
+                    #[cfg(feature="nearby")]
                     if let Some(target)=target{
                         peer.pc.close().await?;
                         self.0.online.store(0,Ordering::Relaxed);
@@ -286,7 +303,7 @@ impl Station {
                         *self.0.dialing.lock().unwrap()=None;
                         continue;
                     }
-                    #[cfg(not(feature="desktop"))]
+                    #[cfg(not(feature="nearby"))]
                     let _=target;
                     if let Some((remote,sdp))=reply{
                         self.0.online.store(2,Ordering::Relaxed);
@@ -370,7 +387,7 @@ impl Peer {
     async fn run(mut self, desk: Station, port: Option<u16>) -> Option<(Peer, String)> {
         let mut next = None;
         let _result = self.connect(&desk, port, &mut next).await;
-        #[cfg(feature = "desktop")]
+        #[cfg(feature = "nearby")]
         if self.outgoing.is_some() && _result.is_err() {
             *desk.0.dial_error.lock().unwrap() = Some("无法连接，请重试".into());
         }
@@ -399,7 +416,7 @@ impl Peer {
             ensure!(dc.ready_state() == RTCDataChannelState::Open);
         }
         let id = desk.begin()?;
-        #[cfg(feature = "desktop")]
+        #[cfg(feature = "nearby")]
         if self.outgoing.is_some() {
             *desk.0.dialing.lock().unwrap() = None;
         }
@@ -426,9 +443,9 @@ impl Peer {
         let mut last_files = Value::Null;
         let mut upload: Option<Upload> = None;
         let mut blocks = 0usize;
-        #[cfg(feature = "desktop")]
+        #[cfg(feature = "nearby")]
         let mut native = Native::new(d, id, dc, self.outgoing.as_deref()).await?;
-        #[cfg(not(feature = "desktop"))]
+        #[cfg(not(feature = "nearby"))]
         let _ = &self.outgoing;
         loop {
             tokio::select! {
@@ -463,7 +480,7 @@ impl Peer {
                             control(dc,json!({"op":"downloadStarted","request":request})).await?;
                         }
                     }
-                    #[cfg(feature="desktop")]
+                    #[cfg(feature="nearby")]
                     native.tick(dc).await?;
                     state["downloadEvents"]=json!(true);
                     state["http"]=json!(true);
@@ -509,7 +526,7 @@ impl Peer {
                     let cmd:Value=serde_json::from_slice(&msg.data)?;
                     let op=cmd["op"].as_str().unwrap_or("");
                     if matches!(op,"end"|"ended"){return Ok(())}
-                    #[cfg(feature="desktop")]
+                    #[cfg(feature="nearby")]
                     native.receive(d,id,pair.1,&cmd)?;
                     {
                         let mut lock=d.lock();
@@ -556,7 +573,7 @@ impl Peer {
     }
 }
 
-#[cfg(feature = "desktop")]
+#[cfg(feature = "nearby")]
 impl Peer {
     async fn dial(ip: Ipv4Addr, target: Nearby) -> Result<Self> {
         let pc = Self::connection(ip).await?;
@@ -640,7 +657,7 @@ impl Peer {
     }
 }
 
-#[cfg(feature = "desktop")]
+#[cfg(feature = "nearby")]
 struct Native {
     tx: mpsc::Sender<direct::Request>,
     requests: mpsc::Receiver<direct::Request>,
@@ -651,7 +668,7 @@ struct Native {
     ping: Instant,
 }
 
-#[cfg(feature = "desktop")]
+#[cfg(feature = "nearby")]
 impl Native {
     async fn new(d: &Station, id: &str, dc: &RTCDataChannel, target: Option<&str>) -> Result<Self> {
         let (tx, requests) = mpsc::channel(1);

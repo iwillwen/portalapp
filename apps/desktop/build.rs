@@ -1,5 +1,15 @@
 fn main() {
-    build_web();
+    if cfg!(all(
+        feature = "mobile",
+        not(any(feature = "desktop", feature = "cli"))
+    )) {
+        // Native clients never serve the browser shell.
+        let out = std::path::PathBuf::from(std::env::var_os("OUT_DIR").unwrap());
+        std::fs::write(out.join("assets.rs"), "&[]").unwrap();
+        println!("cargo:rerun-if-changed=build.rs");
+    } else {
+        build_web();
+    }
     #[cfg(feature = "desktop")]
     if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("windows") {
         use std::path::PathBuf;

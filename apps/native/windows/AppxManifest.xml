@@ -1,0 +1,20 @@
+<Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10" xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10" xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities" IgnorableNamespaces="uap rescap">
+  <Identity Name="Portal.Share.Dev" Publisher="CN=PortalDev" Version="0.1.0.0" ProcessorArchitecture="x64"/>
+  <Properties><DisplayName>Portal</DisplayName><PublisherDisplayName>Portal</PublisherDisplayName><Logo>Logo.png</Logo></Properties>
+  <Dependencies><TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.19041.0" MaxVersionTested="10.0.26100.0"/></Dependencies>
+  <Resources><Resource Language="en-us"/></Resources>
+  <Applications>
+    <Application Id="Portal" Executable="Portal.exe" EntryPoint="Windows.FullTrustApplication">
+      <uap:VisualElements DisplayName="Portal" Description="Portal" BackgroundColor="transparent" Square150x150Logo="Logo.png" Square44x44Logo="Logo.png"/>
+      <Extensions>
+        <uap:Extension Category="windows.shareTarget" Executable="Share.exe" EntryPoint="Windows.FullTrustApplication">
+          <uap:ShareTarget>
+            <uap:SupportedFileTypes><uap:SupportsAnyFileType/></uap:SupportedFileTypes>
+            <uap:DataFormat>Bitmap</uap:DataFormat><uap:DataFormat>StorageItems</uap:DataFormat><uap:DataFormat>Text</uap:DataFormat><uap:DataFormat>WebLink</uap:DataFormat>
+          </uap:ShareTarget>
+        </uap:Extension>
+      </Extensions>
+    </Application>
+  </Applications>
+  <Capabilities><rescap:Capability Name="runFullTrust"/></Capabilities>
+</Package>

@@ -2,8 +2,26 @@ mod language;
 use language::tr;
 extern crate gpui_kit as gpui;
 mod identity;
+mod inbox;
 mod settings;
+#[cfg(not(target_os = "linux"))]
 mod tray;
+#[cfg(target_os = "linux")]
+mod tray {
+    use super::*;
+    #[allow(dead_code)]
+    pub enum Command {
+        Open,
+        Quit,
+    }
+    pub fn refresh_language(_: &mut App) {}
+    pub fn install(_: &str, _: &mut App) -> Result<tokio::sync::mpsc::UnboundedReceiver<Command>> {
+        anyhow::bail!("Linux uses the desktop launcher")
+    }
+}
+#[derive(Default)]
+struct IncomingFiles(Vec<PathBuf>);
+impl Global for IncomingFiles {}
 use anyhow::Result;
 use gpui_kit::assets::IconName as AssetIcon;
 use gpui_kit::{
@@ -44,6 +62,7 @@ impl AssetSource for PortalAssets {
 }
 
 struct Desk {
+    queued: Vec<PathBuf>,
     _paste: Subscription,
     images: Vec<tempfile::NamedTempFile>,
     draft: Option<Entity<TextareaState>>,
@@ -183,10 +202,18 @@ impl Desk {
                     .await;
                 if view
                     .update_in(cx, |this, window, cx| {
+                        let files = &mut cx.default_global::<IncomingFiles>().0;
+                        if !files.is_empty() {
+                            this.queued.append(files);
+                            cx.notify();
+                        }
                         let next = this.station.view();
                         let status = this.station.status();
                         // Only a pairing popup in silent mode closes itself on disconnect.
-                        if auto_close && next["phase"] == "idle" && this.snapshot["phase"] != "idle"
+                        if auto_close
+                            && this.queued.is_empty()
+                            && next["phase"] == "idle"
+                            && this.snapshot["phase"] != "idle"
                         {
                             window.remove_window();
                             return;
@@ -267,6 +294,7 @@ impl Desk {
             addresses: station.lan_addresses(),
             nearby: station.nearby(),
             station,
+            queued: std::mem::take(&mut cx.default_global::<IncomingFiles>().0),
             snapshot,
             status,
             note: String::new(),
@@ -1006,6 +1034,49 @@ impl Render for Desk {
                     )
                     .children(self.window_controls(cx)),
             )
+            .when(!self.queued.is_empty(), |panel| {
+                let names = self
+                    .queued
+                    .iter()
+                    .filter_map(|p| p.file_name())
+                    .map(|n| n.to_string_lossy())
+                    .collect::<Vec<_>>()
+                    .join("\n");
+                let session = self.snapshot["id"].as_str().unwrap_or_default().to_owned();
+                panel.child(
+                    h_flex()
+                        .px_5()
+                        .gap_2()
+                        .child(
+                            div()
+                                .flex_1()
+                                .id("queued-files")
+                                .max_h(px(72.))
+                                .overflow_y_scroll()
+                                .child(format!("{} · {}", self.queued.len(), names)),
+                        )
+                        .when(self.snapshot["phase"] == "ready", |row| {
+                            row.child(
+                                Button::new("share-queue")
+                                    .primary()
+                                    .label(tr("添加文件"))
+                                    .on_click(cx.listener(move |this, _, _, cx| {
+                                        match this.station.share(&session, this.queued.clone()) {
+                                            Ok(_) => this.queued.clear(),
+                                            Err(e) => this.note = e.to_string(),
+                                        }
+                                        cx.notify();
+                                    })),
+                            )
+                        })
+                        .child(Button::new("discard-queue").label(tr("取消")).on_click(
+                            cx.listener(|this, _, _, cx| {
+                                this.queued.clear();
+                                cx.notify();
+                            }),
+                        )),
+                )
+            })
             .child(v_flex().flex_1().min_h_0().px_5().child(content))
             .child(
                 h_flex()
@@ -1147,11 +1218,28 @@ pub fn run() -> Result<()> {
         .build()?;
     let cache_root = dirs::cache_dir().unwrap_or_else(env::temp_dir);
     let cache = cache_root.join("Portal").join(format!("host-{hostname}"));
-    let d = Station::new(Config {
+    let inbox_path = cache.join("share-inbox");
+    let mut args = env::args_os().skip(1);
+    let sharing = args.next().as_deref() == Some(std::ffi::OsStr::new("--share"));
+    if sharing {
+        inbox::publish(&inbox_path, &args.map(PathBuf::from).collect::<Vec<_>>())?;
+    }
+    let d = match Station::new(Config {
         hostname,
         base,
         cache,
-    })?;
+    }) {
+        Ok(station) => station,
+        Err(e)
+            if sharing
+                && e.downcast_ref::<std::io::Error>().is_some_and(|err| {
+                    err.kind() == std::io::ErrorKind::WouldBlock || err.raw_os_error() == Some(33)
+                }) =>
+        {
+            return Ok(());
+        }
+        Err(e) => return Err(e),
+    };
     d.set_lan_only(settings::load_mode()?);
     d.set_download_dir(settings::load()?);
     rt.spawn(d.clone().run());
@@ -1182,6 +1270,26 @@ pub fn run() -> Result<()> {
             theme.button_primary_active = theme.primary_active;
             theme.button_primary_foreground = theme.primary_foreground;
         });
+        let listener = view.clone();
+        cx.spawn(async move |cx| {
+            loop {
+                let path = inbox_path.clone();
+                let files = cx
+                    .background_executor()
+                    .spawn(async move { inbox::drain(&path) })
+                    .await;
+                if !files.is_empty() {
+                    cx.update(|cx| {
+                        cx.default_global::<IncomingFiles>().0.extend(files);
+                        open(listener.clone(), false, cx);
+                    });
+                }
+                cx.background_executor()
+                    .timer(Duration::from_millis(600))
+                    .await;
+            }
+        })
+        .detach();
         let sleeper = view.clone();
         cx.on_system_sleep(move |_| sleeper.close()).detach();
         let silent = match tray::install(view.hostname(), cx) {

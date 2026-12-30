@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Portal
+TryExec=Portal
+Exec=Portal --share %F
+Icon=portal
+Terminal=false

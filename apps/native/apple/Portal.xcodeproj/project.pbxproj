@@ -1,0 +1,796 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 46;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		078A90E3D6010D640C961CB0 /* Cocoa.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 3A59BBAEEEBFD76716C42855 /* Cocoa.framework */; };
+		4EED33AA1B6EB10426EE17A1 /* Portal.swift in Sources */ = {isa = PBXBuildFile; fileRef = 81E88ACA9750E9CB76D07919 /* Portal.swift */; };
+		50FB4F752F8BDFBA8C734867 /* Portal.swift in Sources */ = {isa = PBXBuildFile; fileRef = 81E88ACA9750E9CB76D07919 /* Portal.swift */; };
+		5D1F5ECB7620EDB3C85C4A80 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = CFF1395D742FB46A6DBFAF38 /* Foundation.framework */; };
+		93691B737C253DC86BB5ED70 /* Portal.swift in Sources */ = {isa = PBXBuildFile; fileRef = 81E88ACA9750E9CB76D07919 /* Portal.swift */; };
+		98537933D3702BD71BA20D28 /* PortalPhoneShare.appex in Embed extensions */ = {isa = PBXBuildFile; fileRef = 480D5362EA342580A63D4999 /* PortalPhoneShare.appex */; };
+		9A84D8D0536EA614BF0D777D /* Cocoa.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 3A59BBAEEEBFD76716C42855 /* Cocoa.framework */; };
+		BBC1296B8465BFE44ACBCA40 /* PortalMacShare.appex in Embed extensions */ = {isa = PBXBuildFile; fileRef = B0E78AA3DB26C5D75AD1C935 /* PortalMacShare.appex */; };
+		C14403E155E6338F3FF7CC5F /* Portal.swift in Sources */ = {isa = PBXBuildFile; fileRef = 81E88ACA9750E9CB76D07919 /* Portal.swift */; };
+		DEE984EECB32342A43ADC509 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = CFF1395D742FB46A6DBFAF38 /* Foundation.framework */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		26D0C3A1BB916DA09ECC3E29 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = B204A2AC1F20B5E82B2E94B1 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = F117ECDB042E025B0C4AF067;
+			remoteInfo = PortalMacShare;
+		};
+		A582F0367CBDA6ACFEED3D43 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = B204A2AC1F20B5E82B2E94B1 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = A7FC27F0CA9844E439D7C45D;
+			remoteInfo = PortalPhoneShare;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		AB282B4D7411D4CF4898CDDE /* Embed extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				98537933D3702BD71BA20D28 /* PortalPhoneShare.appex in Embed extensions */,
+			);
+			name = "Embed extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B02108E796AF191515E45D6D /* Embed extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				BBC1296B8465BFE44ACBCA40 /* PortalMacShare.appex in Embed extensions */,
+			);
+			name = "Embed extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		055C2500410C201A17696637 /* PortalMac.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = PortalMac.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		368552A243F21BBFEF3D36E5 /* PortalPhone.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = PortalPhone.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		3A59BBAEEEBFD76716C42855 /* Cocoa.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Cocoa.framework; path = Platforms/MacOSX.platform/Developer/SDKs/MacOSX15.0.sdk/System/Library/Frameworks/Cocoa.framework; sourceTree = DEVELOPER_DIR; };
+		480D5362EA342580A63D4999 /* PortalPhoneShare.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = PortalPhoneShare.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		81E88ACA9750E9CB76D07919 /* Portal.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Portal.swift; sourceTree = "<group>"; };
+		B0E78AA3DB26C5D75AD1C935 /* PortalMacShare.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = PortalMacShare.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		CFF1395D742FB46A6DBFAF38 /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS18.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		1412F9DFFDFE5BCEBAD9EABE /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				5D1F5ECB7620EDB3C85C4A80 /* Foundation.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		8F6401EE9B6CD4D8C0B2180A /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				DEE984EECB32342A43ADC509 /* Foundation.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A9A7F3297A5D76AFF7DB3D07 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				078A90E3D6010D640C961CB0 /* Cocoa.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		DFEBE342F8F3782DB7F4B77E /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				9A84D8D0536EA614BF0D777D /* Cocoa.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		4C4847ADAD6AA4DA4F551213 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				368552A243F21BBFEF3D36E5 /* PortalPhone.app */,
+				480D5362EA342580A63D4999 /* PortalPhoneShare.appex */,
+				055C2500410C201A17696637 /* PortalMac.app */,
+				B0E78AA3DB26C5D75AD1C935 /* PortalMacShare.appex */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		7786D20BA76C5A13B7D6188D /* OS X */ = {
+			isa = PBXGroup;
+			children = (
+				3A59BBAEEEBFD76716C42855 /* Cocoa.framework */,
+			);
+			name = "OS X";
+			sourceTree = "<group>";
+		};
+		EF40E6771714FBA5DE569ECE /* iOS */ = {
+			isa = PBXGroup;
+			children = (
+				CFF1395D742FB46A6DBFAF38 /* Foundation.framework */,
+			);
+			name = iOS;
+			sourceTree = "<group>";
+		};
+		F1C7D401A74F1363ED55D23F /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+				EF40E6771714FBA5DE569ECE /* iOS */,
+				7786D20BA76C5A13B7D6188D /* OS X */,
+			);
+			name = Frameworks;
+			sourceTree = "<group>";
+		};
+		F688E996E70DEB999163C18C = {
+			isa = PBXGroup;
+			children = (
+				4C4847ADAD6AA4DA4F551213 /* Products */,
+				F1C7D401A74F1363ED55D23F /* Frameworks */,
+				81E88ACA9750E9CB76D07919 /* Portal.swift */,
+			);
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		23F92762D6D415F69C065F90 /* PortalMac */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = BC36A2A88571B57C66C41A46 /* Build configuration list for PBXNativeTarget "PortalMac" */;
+			buildPhases = (
+				2150B06F7E8763FB6AE9BAF2 /* Sources */,
+				DFEBE342F8F3782DB7F4B77E /* Frameworks */,
+				1F357313BA81C45C591274C7 /* Resources */,
+				B02108E796AF191515E45D6D /* Embed extensions */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				18BAA0D59F84C90C4EFF77E8 /* PBXTargetDependency */,
+			);
+			name = PortalMac;
+			productName = PortalMac;
+			productReference = 055C2500410C201A17696637 /* PortalMac.app */;
+			productType = "com.apple.product-type.application";
+		};
+		971A5C353C738CE56C676C0D /* PortalPhone */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = E2CF6626FCFBF83FB4DCCACF /* Build configuration list for PBXNativeTarget "PortalPhone" */;
+			buildPhases = (
+				2D1F0E9AA232C02C86019C88 /* Sources */,
+				1412F9DFFDFE5BCEBAD9EABE /* Frameworks */,
+				F553CD41C883CCBFE1EF1AB8 /* Resources */,
+				AB282B4D7411D4CF4898CDDE /* Embed extensions */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				49AEBC71FD9AFDC7545F8AB8 /* PBXTargetDependency */,
+			);
+			name = PortalPhone;
+			productName = PortalPhone;
+			productReference = 368552A243F21BBFEF3D36E5 /* PortalPhone.app */;
+			productType = "com.apple.product-type.application";
+		};
+		A7FC27F0CA9844E439D7C45D /* PortalPhoneShare */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 8340FD6647D53A7D46C546BD /* Build configuration list for PBXNativeTarget "PortalPhoneShare" */;
+			buildPhases = (
+				F92B85A56C5C67AAF76CB061 /* Sources */,
+				8F6401EE9B6CD4D8C0B2180A /* Frameworks */,
+				B2C2072F348F286F1DA1DC6D /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = PortalPhoneShare;
+			productName = PortalPhoneShare;
+			productReference = 480D5362EA342580A63D4999 /* PortalPhoneShare.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		F117ECDB042E025B0C4AF067 /* PortalMacShare */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 808112213D39C8E733926194 /* Build configuration list for PBXNativeTarget "PortalMacShare" */;
+			buildPhases = (
+				DF11B50D73A32BBF32A22E8B /* Sources */,
+				A9A7F3297A5D76AFF7DB3D07 /* Frameworks */,
+				1BE07010917CAE3310B4D9B4 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = PortalMacShare;
+			productName = PortalMacShare;
+			productReference = B0E78AA3DB26C5D75AD1C935 /* PortalMacShare.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		B204A2AC1F20B5E82B2E94B1 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				LastSwiftUpdateCheck = 1600;
+				LastUpgradeCheck = 1600;
+			};
+			buildConfigurationList = 15F1C81C6B1C6C1A8B26C7DC /* Build configuration list for PBXProject "Portal" */;
+			compatibilityVersion = "Xcode 3.2";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = F688E996E70DEB999163C18C;
+			minimizedProjectReferenceProxies = 0;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 4C4847ADAD6AA4DA4F551213 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				971A5C353C738CE56C676C0D /* PortalPhone */,
+				A7FC27F0CA9844E439D7C45D /* PortalPhoneShare */,
+				23F92762D6D415F69C065F90 /* PortalMac */,
+				F117ECDB042E025B0C4AF067 /* PortalMacShare */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		1BE07010917CAE3310B4D9B4 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		1F357313BA81C45C591274C7 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B2C2072F348F286F1DA1DC6D /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		F553CD41C883CCBFE1EF1AB8 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		2150B06F7E8763FB6AE9BAF2 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				93691B737C253DC86BB5ED70 /* Portal.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		2D1F0E9AA232C02C86019C88 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				4EED33AA1B6EB10426EE17A1 /* Portal.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		DF11B50D73A32BBF32A22E8B /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				C14403E155E6338F3FF7CC5F /* Portal.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		F92B85A56C5C67AAF76CB061 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				50FB4F752F8BDFBA8C734867 /* Portal.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		18BAA0D59F84C90C4EFF77E8 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = PortalMacShare;
+			target = F117ECDB042E025B0C4AF067 /* PortalMacShare */;
+			targetProxy = 26D0C3A1BB916DA09ECC3E29 /* PBXContainerItemProxy */;
+		};
+		49AEBC71FD9AFDC7545F8AB8 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = PortalPhoneShare;
+			target = A7FC27F0CA9844E439D7C45D /* PortalPhoneShare */;
+			targetProxy = A582F0367CBDA6ACFEED3D43 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		1AB601E1756F7073CD0E9C20 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ARCHS = arm64;
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_APP_SANDBOX = YES;
+				ENABLE_INCOMING_NETWORK_CONNECTIONS = YES;
+				ENABLE_OUTGOING_NETWORK_CONNECTIONS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = PortalPhone.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Portal;
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Connect to your chosen device over Wi-Fi.";
+				IPHONEOS_DEPLOYMENT_TARGET = 18.4;
+				LIBRARY_SEARCH_PATHS = "$(SRCROOT)/build/core/$(PLATFORM_NAME)";
+				MARKETING_VERSION = 0.1;
+				OTHER_LDFLAGS = (
+					"-lportal",
+					"-framework",
+					Security,
+					"-framework",
+					SystemConfiguration,
+					"-liconv",
+					"-lresolv",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = link.portalapp.PortalPhone.Share;
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = SHARE;
+				SWIFT_OBJC_BRIDGING_HEADER = Portal.h;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		2E00E70CE0F74F115E7BC08E /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ARCHS = arm64;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_APP_SANDBOX = YES;
+				ENABLE_INCOMING_NETWORK_CONNECTIONS = YES;
+				ENABLE_OUTGOING_NETWORK_CONNECTIONS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = PortalMac.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Portal;
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Connect to your chosen device over Wi-Fi.";
+				LIBRARY_SEARCH_PATHS = "$(SRCROOT)/build/core/$(PLATFORM_NAME)";
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = 0.1;
+				OTHER_LDFLAGS = (
+					"-lportal",
+					"-framework",
+					Security,
+					"-framework",
+					SystemConfiguration,
+					"-liconv",
+					"-lresolv",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = link.portalapp.PortalMac.Share;
+				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = SHARE;
+				SWIFT_OBJC_BRIDGING_HEADER = Portal.h;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 6;
+			};
+			name = Debug;
+		};
+		2FF4509C3FF6A73D9C9ABFC2 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ARCHS = arm64;
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_APP_SANDBOX = YES;
+				ENABLE_INCOMING_NETWORK_CONNECTIONS = YES;
+				ENABLE_OUTGOING_NETWORK_CONNECTIONS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = PortalPhoneHost.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Portal;
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Connect to your chosen device over Wi-Fi.";
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.4;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				LIBRARY_SEARCH_PATHS = "$(SRCROOT)/build/core/$(PLATFORM_NAME)";
+				MARKETING_VERSION = 0.1;
+				OTHER_LDFLAGS = (
+					"-lportal",
+					"-framework",
+					Security,
+					"-framework",
+					SystemConfiguration,
+					"-liconv",
+					"-lresolv",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = link.portalapp.PortalPhone;
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = HOST;
+				SWIFT_OBJC_BRIDGING_HEADER = Portal.h;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		41835244A8AB3312ADE1CA0B /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		8D86A4F281D5A62ADCEC4227 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ARCHS = arm64;
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_APP_SANDBOX = YES;
+				ENABLE_INCOMING_NETWORK_CONNECTIONS = YES;
+				ENABLE_OUTGOING_NETWORK_CONNECTIONS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = PortalPhoneHost.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Portal;
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Connect to your chosen device over Wi-Fi.";
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.4;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				LIBRARY_SEARCH_PATHS = "$(SRCROOT)/build/core/$(PLATFORM_NAME)";
+				MARKETING_VERSION = 0.1;
+				OTHER_LDFLAGS = (
+					"-lportal",
+					"-framework",
+					Security,
+					"-framework",
+					SystemConfiguration,
+					"-liconv",
+					"-lresolv",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = link.portalapp.PortalPhone;
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = HOST;
+				SWIFT_OBJC_BRIDGING_HEADER = Portal.h;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		90FD6D3FD9A8FF5ED9FD6D8D /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ARCHS = arm64;
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_APP_SANDBOX = YES;
+				ENABLE_INCOMING_NETWORK_CONNECTIONS = YES;
+				ENABLE_OUTGOING_NETWORK_CONNECTIONS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = PortalMacHost.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Portal;
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Connect to your chosen device over Wi-Fi.";
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks";
+				LIBRARY_SEARCH_PATHS = "$(SRCROOT)/build/core/$(PLATFORM_NAME)";
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = 0.1;
+				OTHER_LDFLAGS = (
+					"-lportal",
+					"-framework",
+					Security,
+					"-framework",
+					SystemConfiguration,
+					"-liconv",
+					"-lresolv",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = link.portalapp.PortalMac;
+				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = HOST;
+				SWIFT_OBJC_BRIDGING_HEADER = Portal.h;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 6;
+			};
+			name = Release;
+		};
+		BE22A4AF72372A4C11C44B3A /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"DEBUG=1",
+					"$(inherited)",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		DD8BF4248281E103E946BEEB /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ARCHS = arm64;
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_APP_SANDBOX = YES;
+				ENABLE_INCOMING_NETWORK_CONNECTIONS = YES;
+				ENABLE_OUTGOING_NETWORK_CONNECTIONS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = PortalMacHost.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Portal;
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Connect to your chosen device over Wi-Fi.";
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks";
+				LIBRARY_SEARCH_PATHS = "$(SRCROOT)/build/core/$(PLATFORM_NAME)";
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = 0.1;
+				OTHER_LDFLAGS = (
+					"-lportal",
+					"-framework",
+					Security,
+					"-framework",
+					SystemConfiguration,
+					"-liconv",
+					"-lresolv",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = link.portalapp.PortalMac;
+				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = HOST;
+				SWIFT_OBJC_BRIDGING_HEADER = Portal.h;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 6;
+			};
+			name = Debug;
+		};
+		F0DE4BD4262160EC51F63F95 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ARCHS = arm64;
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_APP_SANDBOX = YES;
+				ENABLE_INCOMING_NETWORK_CONNECTIONS = YES;
+				ENABLE_OUTGOING_NETWORK_CONNECTIONS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = PortalPhone.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Portal;
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Connect to your chosen device over Wi-Fi.";
+				IPHONEOS_DEPLOYMENT_TARGET = 18.4;
+				LIBRARY_SEARCH_PATHS = "$(SRCROOT)/build/core/$(PLATFORM_NAME)";
+				MARKETING_VERSION = 0.1;
+				OTHER_LDFLAGS = (
+					"-lportal",
+					"-framework",
+					Security,
+					"-framework",
+					SystemConfiguration,
+					"-liconv",
+					"-lresolv",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = link.portalapp.PortalPhone.Share;
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = SHARE;
+				SWIFT_OBJC_BRIDGING_HEADER = Portal.h;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		F94114BEB1F27FA5592476C1 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ARCHS = arm64;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_APP_SANDBOX = YES;
+				ENABLE_INCOMING_NETWORK_CONNECTIONS = YES;
+				ENABLE_OUTGOING_NETWORK_CONNECTIONS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = PortalMac.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Portal;
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Connect to your chosen device over Wi-Fi.";
+				LIBRARY_SEARCH_PATHS = "$(SRCROOT)/build/core/$(PLATFORM_NAME)";
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = 0.1;
+				OTHER_LDFLAGS = (
+					"-lportal",
+					"-framework",
+					Security,
+					"-framework",
+					SystemConfiguration,
+					"-liconv",
+					"-lresolv",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = link.portalapp.PortalMac.Share;
+				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = SHARE;
+				SWIFT_OBJC_BRIDGING_HEADER = Portal.h;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 6;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		15F1C81C6B1C6C1A8B26C7DC /* Build configuration list for PBXProject "Portal" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				BE22A4AF72372A4C11C44B3A /* Debug */,
+				41835244A8AB3312ADE1CA0B /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		808112213D39C8E733926194 /* Build configuration list for PBXNativeTarget "PortalMacShare" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				F94114BEB1F27FA5592476C1 /* Release */,
+				2E00E70CE0F74F115E7BC08E /* Debug */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		8340FD6647D53A7D46C546BD /* Build configuration list for PBXNativeTarget "PortalPhoneShare" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				1AB601E1756F7073CD0E9C20 /* Release */,
+				F0DE4BD4262160EC51F63F95 /* Debug */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		BC36A2A88571B57C66C41A46 /* Build configuration list for PBXNativeTarget "PortalMac" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				90FD6D3FD9A8FF5ED9FD6D8D /* Release */,
+				DD8BF4248281E103E946BEEB /* Debug */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		E2CF6626FCFBF83FB4DCCACF /* Build configuration list for PBXNativeTarget "PortalPhone" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				2FF4509C3FF6A73D9C9ABFC2 /* Release */,
+				8D86A4F281D5A62ADCEC4227 /* Debug */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = B204A2AC1F20B5E82B2E94B1 /* Project object */;
+}

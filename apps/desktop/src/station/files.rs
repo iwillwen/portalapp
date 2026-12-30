@@ -171,7 +171,7 @@ impl Upload {
         })
     }
     pub fn mark_text(&mut self) {
-        if cfg!(feature = "desktop") && self.size <= 4096 {
+        if cfg!(feature = "nearby") && self.size <= 4096 {
             self.snippet = Some(Vec::new());
         }
     }

@@ -1,0 +1,6 @@
+.gradle/
+local.properties
+xcuserdata/
+*.xcworkspace/
+bin/
+obj/

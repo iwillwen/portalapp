@@ -1,0 +1,35 @@
+buildscript {
+ repositories { google(); mavenCentral() }
+ dependencies {
+   classpath 'com.android.tools.build:gradle:8.12.0'
+   classpath 'org.jetbrains.kotlin:kotlin-gradle-plugin:2.2.0'
+   classpath 'org.jetbrains.kotlin:compose-compiler-gradle-plugin:2.2.0'
+ }
+}
+apply plugin: 'com.android.application'
+apply plugin: 'org.jetbrains.kotlin.android'
+apply plugin: 'org.jetbrains.kotlin.plugin.compose'
+android {
+ namespace 'link.portalapp.share'
+ compileSdk 36
+ defaultConfig {
+   minSdk 26; targetSdk 36; versionCode 1; versionName '0.1'
+   ndk { abiFilters 'arm64-v8a' }
+ }
+ buildFeatures { compose true }
+ sourceSets.main.jniLibs.srcDirs = ['build/native']
+ compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
+dependencies {
+ implementation 'androidx.activity:activity-compose:1.10.1'
+ implementation 'androidx.compose.material3:material3:1.3.2'
+ implementation 'net.java.dev.jna:jna:5.17.0@aar'
+}
+
+tasks.register('verifyPortalCore') {
+    doLast {
+        if (!file('build/native/arm64-v8a/libportal.so').isFile())
+            throw new GradleException('Run ../build-core.sh android before assembling Portal.')
+    }
+}
+preBuild.dependsOn verifyPortalCore

@@ -44,7 +44,7 @@ impl Station {
         {
             return Some(item.path.clone());
         }
-        #[cfg(feature = "desktop")]
+        #[cfg(feature = "nearby")]
         if let Some(link) = &s.desktop {
             return link.saved.get(file).cloned();
         }
@@ -57,7 +57,7 @@ mod tests {
     use super::super::files::Upload;
     use super::*;
 
-    #[cfg(feature = "desktop")]
+    #[cfg(feature = "nearby")]
     #[tokio::test]
     async fn text_round_trip_and_revoke() -> Result<()> {
         let tmp = tempfile::tempdir()?;

@@ -266,7 +266,10 @@ mod tests {
         .await?;
         a.connect_nearby(&target)?;
         wait_for("re-pair", || {
-            b.view()["phase"] == "pending" && a.view()["code"].is_string()
+            b.view()["phase"] == "pending"
+                && a.view()["code"]
+                    .as_str()
+                    .is_some_and(|code| code.len() == 4)
         })
         .await?;
         let fresh = b.view();
