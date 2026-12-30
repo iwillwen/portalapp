@@ -60,6 +60,7 @@ fn dispatch(cmd: Value) -> Result<Value> {
                     name: name.into(),
                     address,
                     instance: instance.into(),
+                    invitation: None,
                 })
             })
             .collect();
@@ -67,6 +68,8 @@ fn dispatch(cmd: Value) -> Result<Value> {
     let sid = cmd["id"].as_str().unwrap_or_default();
     match op {
         "start" | "view" => (),
+        "discover" => s.discover(cmd["enabled"] == true),
+        "scan" => s.scan(cmd["url"].as_str().context("无法读取二维码")?)?,
         "connect" => {
             let peer = s
                 .nearby()
@@ -96,6 +99,7 @@ fn dispatch(cmd: Value) -> Result<Value> {
         view["instance"] = json!(instance);
         view["port"] = json!(port);
     }
+    view["invite"] = json!(s.invite_url());
     view["name"] = json!(s.hostname());
     view["status"] = json!(s.status());
     view["peers"] = json!(

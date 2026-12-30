@@ -39,6 +39,7 @@ pub struct Nearby {
     pub name: String,
     address: std::net::SocketAddrV4,
     instance: String,
+    invitation: Option<String>,
 }
 struct Inner {
     cfg: Config,
@@ -51,6 +52,8 @@ struct Inner {
     local_origin: Mutex<Option<String>>,
     invite: Mutex<Option<String>>,
     nearby: Mutex<Vec<Nearby>>,
+    #[cfg(feature = "nearby")]
+    browsing: tokio::sync::watch::Sender<bool>,
     #[cfg(feature = "mobile")]
     bonjour: std::sync::OnceLock<Mutex<Option<(String, u16)>>>,
     #[cfg(feature = "nearby")]
@@ -177,6 +180,8 @@ impl Station {
             local_origin: Default::default(),
             invite: Default::default(),
             nearby: Default::default(),
+            #[cfg(feature = "nearby")]
+            browsing: tokio::sync::watch::Sender::new(false),
             #[cfg(feature = "mobile")]
             bonjour: Default::default(),
             #[cfg(feature = "nearby")]

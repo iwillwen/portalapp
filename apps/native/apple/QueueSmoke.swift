@@ -21,16 +21,33 @@ import UniformTypeIdentifiers
       NSItemProvider(object: file as NSURL),
       NSItemProvider(object: file as NSURL),
     ])
-    guard queue.files.count == 5, !queue.failed else { throw CocoaError(.fileReadUnknown) }
+    guard queue.files.count == 5, queue.failures.isEmpty else { throw CocoaError(.fileReadUnknown) }
     let contents = try queue.files.map { try Data(contentsOf: $0) }
     precondition(contents == [png, Data(text.utf8), Data(link.absoluteString.utf8), bytes, bytes])
     precondition(Set(queue.files).count == 5)
     queue.finish(false)
     precondition(queue.files.count == 5)
-    queue.finish(true)
-    precondition(queue.files.isEmpty)
+    await queue.load([NSItemProvider()])
+    precondition(queue.failures.count == 1 && queue.files.count == 5)
+    await queue.retry()
+    precondition(queue.failures.count == 1 && queue.files.count == 5)
+    let batch = queue.files
+    queue.accepted(["0","1","2","3","4"],files:batch)
+    var state = Snapshot()
+    state.phase="ready"
+    state.files=[.init(id:"0",name:"first",done:true)]
+    queue.observe(state)
+    state.phase="idle"
+    queue.observe(state)
+    precondition(queue.files.isEmpty && queue.pendingRetry.count == 4)
+    queue.restore()
+    precondition(Set(queue.files) == Set(batch.dropFirst()))
+    queue.accepted(["1","2","3","4"],files:queue.files)
+    queue.cancelTransfer()
+    queue.observe(state)
+    precondition(queue.files.isEmpty && queue.pendingRetry.isEmpty)
     queue.close()
     precondition(!FileManager.default.fileExists(atPath: queue.root.path))
-    print("PASS PNG, text, link, duplicate files, cancel, confirm once, cleanup")
+    print("PASS PNG, text, link, duplicate files, partial failure, interrupted batch, cancel, cleanup")
   }
 }

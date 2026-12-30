@@ -17,11 +17,55 @@ pub(super) struct Request {
 }
 
 impl Station {
-    pub fn connect_nearby(&self, peer: &Nearby) -> Result<()> {
+    pub fn discover(&self, enabled: bool) {
+        self.0.browsing.send_if_modified(|v| {
+            let changed = *v != enabled;
+            *v = enabled;
+            changed
+        });
+        if !enabled {
+            self.0.nearby.lock().unwrap().clear();
+        }
+    }
+    pub fn scan(&self, input: &str) -> Result<()> {
+        ensure!(input.len() <= 2048, "二维码无效");
+        let link = url::Url::parse(input.trim())?;
+        let name = link
+            .path_segments()
+            .and_then(|mut it| it.next_back())
+            .context("无设备名")?;
+        let expected = crate::public_link(&self.0.cfg.base, name)?;
+        let mut origin = link.clone();
+        origin.set_fragment(None);
         ensure!(
-            self.nearby().contains(peer)
-                && self.invite_url().is_some()
-                && self.lock().session.is_none(),
+            origin == expected && self.invite_url().as_deref() != Some(link.as_str()),
+            "请扫描另一台设备的 Portal 码"
+        );
+        let token = link.fragment().context("二维码缺少邀请")?;
+        let fields = token.split('~').collect::<Vec<_>>();
+        let ["1", host, _, _, _, _, port, _] = fields.as_slice() else {
+            anyhow::bail!("不是 Portal 邀请")
+        };
+        let ip = host.parse::<Ipv4Addr>()?;
+        let port = port.parse::<u16>()?;
+        ensure!(
+            port > 0 && (ip.is_private() || local::shared(ip)),
+            "不是局域网地址"
+        );
+        self.dial_peer(&Nearby {
+            name: name.into(),
+            address: std::net::SocketAddrV4::new(ip, port),
+            instance: String::new(),
+            invitation: Some(token.into()),
+        })
+    }
+    pub fn connect_nearby(&self, peer: &Nearby) -> Result<()> {
+        ensure!(self.nearby().contains(peer), "设备已离线");
+        self.dial_peer(peer)
+    }
+    fn dial_peer(&self, peer: &Nearby) -> Result<()> {
+        ensure!(
+            self.invite_url().is_some() && self.lock().session.is_none(),
             "设备忙"
         );
         let mut pending = self.0.dialing.lock().unwrap();
@@ -211,7 +255,9 @@ mod tests {
             Ok(s)
         };
         let a = start("PortalQA-A")?;
+        a.discover(true);
         let b = start("PortalQA-B")?;
+        b.discover(true);
         wait_for("discover", || {
             a.nearby().iter().any(|p| p.name == b.hostname())
                 && a.invite_url().is_some()

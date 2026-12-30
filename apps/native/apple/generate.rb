@@ -4,7 +4,7 @@ source = p.main_group.new_file('Portal.swift')
 [:ios,:osx].each do |os|
   mac = os == :osx
   name = mac ? 'PortalMac' : 'PortalPhone'
-  version = mac ? '14.0' : '18.4'
+  version = mac ? '14.0' : '18.0'
   app, ext = [:application,:app_extension].map do |kind|
     share = kind == :app_extension
     target = p.new_target(kind,name+(share ? 'Share' : ''),os,version)
@@ -40,6 +40,7 @@ source = p.main_group.new_file('Portal.swift')
   base={'NSBonjourServices'=>['_portal._tcp.'],'NSLocalNetworkUsageDescription'=>'Find nearby Portal devices and transfer files directly.'}
   base.merge!({'UIFileSharingEnabled'=>true,'LSSupportsOpeningDocumentsInPlace'=>true}) unless mac
   Xcodeproj::Plist.write_to_path(base.merge({'NSExtension'=>info}),name+'.plist')
+  base['NSCameraUsageDescription']='扫描另一台设备上的 Portal 二维码。' unless mac
   Xcodeproj::Plist.write_to_path(base,name+'Host.plist')
   app.add_dependency(ext)
   phase=app.new_copy_files_build_phase('Embed extensions')

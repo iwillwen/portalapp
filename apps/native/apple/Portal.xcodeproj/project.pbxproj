@@ -354,7 +354,7 @@
 				INFOPLIST_FILE = PortalPhone.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Portal;
 				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Connect to your chosen device over Wi-Fi.";
-				IPHONEOS_DEPLOYMENT_TARGET = 18.4;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				LIBRARY_SEARCH_PATHS = "$(SRCROOT)/build/core/$(PLATFORM_NAME)";
 				MARKETING_VERSION = 0.1;
 				OTHER_LDFLAGS = (
@@ -425,7 +425,7 @@
 				INFOPLIST_KEY_CFBundleDisplayName = Portal;
 				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Connect to your chosen device over Wi-Fi.";
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 18.4;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
 				LIBRARY_SEARCH_PATHS = "$(SRCROOT)/build/core/$(PLATFORM_NAME)";
 				MARKETING_VERSION = 0.1;
@@ -518,7 +518,7 @@
 				INFOPLIST_KEY_CFBundleDisplayName = Portal;
 				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Connect to your chosen device over Wi-Fi.";
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 18.4;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
 				LIBRARY_SEARCH_PATHS = "$(SRCROOT)/build/core/$(PLATFORM_NAME)";
 				MARKETING_VERSION = 0.1;
@@ -688,7 +688,7 @@
 				INFOPLIST_FILE = PortalPhone.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Portal;
 				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Connect to your chosen device over Wi-Fi.";
-				IPHONEOS_DEPLOYMENT_TARGET = 18.4;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				LIBRARY_SEARCH_PATHS = "$(SRCROOT)/build/core/$(PLATFORM_NAME)";
 				MARKETING_VERSION = 0.1;
 				OTHER_LDFLAGS = (

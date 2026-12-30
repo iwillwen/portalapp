@@ -597,13 +597,17 @@ impl Peer {
     ) -> Result<(Arc<RTCDataChannel>, mpsc::Receiver<DataChannelMessage>)> {
         let client = direct::client()?;
         let base = format!("http://{}", target.address);
-        let r = client
-            .get(format!("{base}/portal/invite/{}", target.instance))
-            .header("x-portal", "2")
-            .send()
-            .await?;
-        ensure!(r.status() == 200 && r.content_length().is_some_and(|n| n <= 1024));
-        let text = r.text().await?;
+        let text = if let Some(token) = &target.invitation {
+            token.clone()
+        } else {
+            let r = client
+                .get(format!("{base}/portal/invite/{}", target.instance))
+                .header("x-portal", "2")
+                .send()
+                .await?;
+            ensure!(r.status() == 200 && r.content_length().is_some_and(|n| n <= 1024));
+            r.text().await?
+        };
         let fields = text.split('~').collect::<Vec<_>>();
         let ["1", host, udp, user, pwd, fp, port, key] = fields.as_slice() else {
             anyhow::bail!("invite")

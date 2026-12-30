@@ -23,50 +23,71 @@ pub(super) fn start(desk: &Station, ip: Ipv4Addr, port: u16, id: String) -> Resu
         &[("name", name), ("id", &id[..]), ("v", "2")][..],
     )?;
     let full = service.get_fullname().to_owned();
-    let events = daemon.browse(KIND)?;
+    let mut enabled = desk.0.browsing.subscribe();
+    let browser = daemon.clone();
     daemon.register(service)?;
     let desk = desk.clone();
     desk.0.nearby.lock().unwrap().clear();
     let task = tokio::spawn(async move {
-        let mut peers = std::collections::BTreeMap::new();
-        while let Ok(event) = events.recv_async().await {
-            match event {
-                ServiceEvent::ServiceResolved(s) => {
-                    let Some(name) = s.get_property_val_str("name") else {
-                        continue;
-                    };
-                    if !valid_hostname(name)
-                        || s.get_property_val_str("id") == Some(&id)
-                        || s.get_property_val_str("v") != Some("2")
-                    {
-                        continue;
-                    }
-                    if let Some(ip) = s.get_addresses_v4().into_iter().find(|ip| ip.is_private()) {
-                        let Some(instance) = s.get_property_val_str("id") else {
+        loop {
+            if !*enabled.borrow_and_update() {
+                if enabled.changed().await.is_err() {
+                    break;
+                }
+                continue;
+            }
+            let Ok(events) = browser.browse(KIND) else {
+                break;
+            };
+            let mut peers = std::collections::BTreeMap::new();
+            loop {
+                let event = tokio::select! {
+                    _=enabled.changed()=>break,
+                    next=events.recv_async()=>match next {Ok(event)=>event,Err(_)=>return}
+                };
+                match event {
+                    ServiceEvent::ServiceResolved(s) => {
+                        let Some(name) = s.get_property_val_str("name") else {
                             continue;
                         };
-                        if instance.len() != 16
-                            || !instance.bytes().all(|b| b.is_ascii_hexdigit())
-                            || s.get_port() == 0
+                        if !valid_hostname(name)
+                            || s.get_property_val_str("id") == Some(&id)
+                            || s.get_property_val_str("v") != Some("2")
                         {
                             continue;
                         }
-                        peers.insert(
-                            s.get_fullname().to_owned(),
-                            Nearby {
-                                name: name.to_owned(),
-                                address: std::net::SocketAddrV4::new(ip, s.get_port()),
-                                instance: instance.into(),
-                            },
-                        );
+                        if let Some(ip) =
+                            s.get_addresses_v4().into_iter().find(|ip| ip.is_private())
+                        {
+                            let Some(instance) = s.get_property_val_str("id") else {
+                                continue;
+                            };
+                            if instance.len() != 16
+                                || !instance.bytes().all(|b| b.is_ascii_hexdigit())
+                                || s.get_port() == 0
+                            {
+                                continue;
+                            }
+                            peers.insert(
+                                s.get_fullname().to_owned(),
+                                Nearby {
+                                    name: name.to_owned(),
+                                    address: std::net::SocketAddrV4::new(ip, s.get_port()),
+                                    instance: instance.into(),
+                                    invitation: None,
+                                },
+                            );
+                        }
                     }
+                    ServiceEvent::ServiceRemoved(_, key) => {
+                        peers.remove(&key);
+                    }
+                    _ => continue,
                 }
-                ServiceEvent::ServiceRemoved(_, key) => {
-                    peers.remove(&key);
-                }
-                _ => continue,
+                *desk.0.nearby.lock().unwrap() = peers.values().cloned().collect();
             }
-            *desk.0.nearby.lock().unwrap() = peers.values().cloned().collect();
+            let _ = browser.stop_browse(KIND);
+            desk.0.nearby.lock().unwrap().clear();
         }
     });
     Ok(Discovery(daemon, full, task))
@@ -89,6 +110,8 @@ async fn discovers_other_portal_instances() -> Result<()> {
     };
     let a = create("Portal-Discovery-A")?;
     let b = create("Portal-Discovery-B")?;
+    a.discover(true);
+    b.discover(true);
     let _a = start(&a, ip, 42101, random_id()[..16].into())?;
     let _b = start(&b, ip, 42102, random_id()[..16].into())?;
     for _ in 0..100 {
