@@ -37,6 +37,12 @@ fn wechat_guide(prefix: &str) -> Response {
     .into_response()
 }
 
+#[cfg(all(feature = "mobile", not(any(feature = "desktop", feature = "cli"))))]
+fn page(_: &str) -> Response {
+    StatusCode::NOT_FOUND.into_response()
+}
+
+#[cfg(not(all(feature = "mobile", not(any(feature = "desktop", feature = "cli")))))]
 fn page(prefix: &str) -> Response {
     let shell = include_str!(concat!(env!("OUT_DIR"), "/web/index.html"));
     Html(shell.replace("=\"./", &format!("=\"{prefix}"))).into_response()

@@ -1,8 +1,14 @@
 import { Menu } from 'lucide-react'
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
-import { tr } from '../i18n'
+import en from '../i18n/privacy-en.txt?raw'
+import tw from '../i18n/privacy-zh-TW.txt?raw'
+import cn from '../i18n/privacy-zh-CN.txt?raw'
+import { currentLanguage, tr } from '../i18n'
 
 export function FooterMenu({ children }: { children: ReactNode }) {
+  const policy = useRef<HTMLDialogElement>(null)
+  const lang = currentLanguage()
+  const [label, text] = lang === 'zh-CN' ? ['隐私政策', cn] : lang === 'zh-TW' ? ['隱私政策', tw] : ['Privacy policy', en]
   const id = useId()
   const [open, setOpen] = useState(false)
   const root = useRef<HTMLDivElement>(null)
@@ -42,7 +48,12 @@ export function FooterMenu({ children }: { children: ReactNode }) {
             (event.target as Element).closest('a,button')) setOpen(false)
         }}>
           {children}
+          <button type="button" onClick={() => policy.current?.showModal()}>{label}</button>
         </nav>
+        <dialog ref={policy} aria-label={label} style={{width:'min(92vw, 42rem)',maxHeight:'82dvh',margin:'auto',border:0,borderRadius:18,padding:'1.5rem',textAlign:'left'}}>
+          <form method="dialog" style={{position:'sticky',top:0,float:'right'}}><button aria-label={tr('关闭')}>×</button></form>
+          <article style={{whiteSpace:'pre-wrap',lineHeight:1.7}}>{text}</article>
+        </dialog>
       </div>
     </div>
   )

@@ -590,19 +590,16 @@ impl Desk {
                 "请核对两端配对码，一致后再允许连接"
             })))
             .child(
-                div()
-                    .text_size(px(46.))
-                    .font_weight(FontWeight::BOLD)
-                    .text_color(rgb(0x0075bb))
-                    .child(
-                        self.snapshot["code"]
-                            .as_str()
-                            .unwrap_or("")
-                            .chars()
-                            .map(|c| c.to_string())
-                            .collect::<Vec<_>>()
-                            .join("  "),
-                    ),
+                h_flex().gap(px(10.)).children(
+                    self.snapshot["code"].as_str().unwrap_or("····").chars().enumerate().map(|(i, digit)| {
+                        div().flex().items_center().justify_center()
+                            .w(px(54.)).h(px(68.)).rounded(px(14.))
+                            .text_size(px(34.)).font_weight(FontWeight::BOLD)
+                            .text_color(rgb(if i < 2 { 0x00588e } else { 0xa34600 }))
+                            .bg(rgb(if i < 2 { 0xe4f5fc } else { 0xfff0e0 }))
+                            .child(digit.to_string())
+                    })
+                ),
             )
             .child(buttons)
             .child(caption(

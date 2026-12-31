@@ -1,0 +1,48 @@
+{
+  "color": [
+    {
+      "name": "background",
+      "value": "#FFFFFF"
+    },
+    {
+      "name": "ink",
+      "value": "#111A2B"
+    },
+    {
+      "name": "detail",
+      "value": "#606C7E"
+    },
+    {
+      "name": "tint",
+      "value": "#EDF4FF"
+    },
+    {
+      "name": "track",
+      "value": "#F3F5F8"
+    },
+    {
+      "name": "brand",
+      "value": "#0865E8"
+    },
+    {
+      "name": "divider",
+      "value": "#E8EBF0"
+    },
+    {
+      "name": "blue_bg",
+      "value": "#E4F5FC"
+    },
+    {
+      "name": "blue_fg",
+      "value": "#00588E"
+    },
+    {
+      "name": "orange_bg",
+      "value": "#FFF0E0"
+    },
+    {
+      "name": "orange_fg",
+      "value": "#A34600"
+    }
+  ]
+}

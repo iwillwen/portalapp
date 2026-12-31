@@ -166,7 +166,7 @@ impl Station {
         let (tx, mut rx) = mpsc::channel(1);
         let active = Arc::new(Mutex::new(None::<String>));
         let token = active.clone();
-        let entry = crate::public_link(&self.0.cfg.base, self.hostname())?;
+        let entry = crate::public_link(&self.0.cfg.base, &self.display_name())?;
         let app = Router::new()
             .route(
                 "/portal/answer/{key}/{reply}",
@@ -678,7 +678,7 @@ impl Native {
         let (tx, requests) = mpsc::channel(1);
         if let Some(name) = target {
             d.attach(id, name, true, tx.clone())?;
-            control(dc, json!({"op":"desktop","name":d.hostname()})).await?;
+            control(dc, json!({"op":"desktop","name":d.display_name()})).await?;
         }
         Ok(Self {
             tx,

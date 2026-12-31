@@ -13,7 +13,8 @@ impl Drop for Discovery {
 }
 pub(super) fn start(desk: &Station, ip: Ipv4Addr, port: u16, id: String) -> Result<Discovery> {
     let daemon = ServiceDaemon::new()?;
-    let name = desk.hostname();
+    let display = desk.display_name();
+    let name = display.as_str();
     let service = ServiceInfo::new(
         KIND,
         &format!("{}-{}", &name[..name.len().min(45)], id),

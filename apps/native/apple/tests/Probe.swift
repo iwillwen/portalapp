@@ -7,6 +7,7 @@ import Foundation
     while let line = await Task.detached(operation: { readLine() }).value {
       var fields = try JSONSerialization.jsonObject(with: Data(line.utf8)) as! [String: Any]
       let op = fields.removeValue(forKey: "op") as! String
+      if op == "discover" { session.setDiscovery(fields["enabled"] as? Bool == true) }
       guard session.call(op, fields), session.message.isEmpty else {
         throw NSError(domain: session.message, code: 1)
       }

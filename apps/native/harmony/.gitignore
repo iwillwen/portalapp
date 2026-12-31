@@ -1,0 +1,11 @@
+build/
+.hvigor/
+oh_modules/
+local.properties
+entry/libs/
+.cxx/
+
+.sign/
+.idea/
+.clangd
+.clang-tidy

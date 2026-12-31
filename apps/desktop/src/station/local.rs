@@ -25,8 +25,31 @@ pub(super) fn compatible(local: Ipv4Addr, peer: Ipv4Addr) -> bool {
 }
 
 pub(super) fn addresses(preferred: Option<Ipv4Addr>) -> Vec<Ipv4Addr> {
-    let mut ips = local_ip_address::list_afinet_netifas()
-        .unwrap_or_default()
+    let interfaces = local_ip_address::list_afinet_netifas().unwrap_or_default();
+    // HarmonyOS may deny netlink enumeration. A connected UDP socket resolves
+    // the outgoing interface without sending a packet to this TEST-NET address.
+    #[cfg(target_env = "ohos")]
+    let interfaces = {
+        let mut interfaces = interfaces;
+        if let Ok(socket) = std::net::UdpSocket::bind("0.0.0.0:0")
+            && socket.connect("192.0.2.1:9").is_ok()
+            && let Ok(addr) = socket.local_addr()
+        {
+            interfaces.push(("route".into(), addr.ip()));
+        }
+        interfaces
+    };
+    // Cellular and virtual adapters can precede Wi-Fi in getifaddrs.
+    #[cfg(any(target_os = "android", target_vendor = "apple", target_env = "ohos"))]
+    let preferred = preferred.or_else(|| {
+        interfaces.iter().find_map(|(name, addr)| match addr {
+            IpAddr::V4(ip)
+                if (name.starts_with("wlan") || (cfg!(target_vendor = "apple") && name.starts_with("en")))
+                    && ip.is_private() => Some(*ip),
+            _ => None,
+        })
+    });
+    let mut ips = interfaces
         .into_iter()
         .filter_map(|(_, addr)| match addr {
             IpAddr::V4(ip) if ip.is_private() || shared(ip) => Some(ip),
@@ -228,7 +251,7 @@ impl Station {
         let socket = tokio::net::TcpListener::bind((ip, 0)).await?;
         let host = socket.local_addr()?.to_string();
         let origin = format!("http://{host}");
-        let path = format!("/s/{}", self.hostname());
+        let path = format!("/s/{}", self.display_name());
         let page = format!("{origin}{path}");
         *self.0.local_origin.lock().unwrap() = Some(origin.clone());
         let site = Site {

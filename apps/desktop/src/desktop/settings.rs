@@ -119,6 +119,11 @@ impl Desk {
 
     pub(super) fn settings_panel(&self, cx: &mut Context<Self>) -> AnyElement {
         let dir = self.station.download_dir().unwrap_or_default();
+        let privacy = match language::current() {
+            1 => include_str!("../../../web/src/i18n/privacy-zh-CN.txt"),
+            2 => include_str!("../../../web/src/i18n/privacy-zh-TW.txt"),
+            _ => include_str!("../../../web/src/i18n/privacy-en.txt"),
+        };
         v_flex()
             .flex_1()
             .bg(rgb(0xffffff))
@@ -226,6 +231,17 @@ impl Desk {
                             .label(tr("恢复默认"))
                             .on_click(cx.listener(|this, _, _, cx| this.change_dir(None, cx))),
                     ),
+            )
+            .child(
+                v_flex()
+                    .id("privacy")
+                    .min_h_0()
+                    .flex_1()
+                    .overflow_y_scroll()
+                    .gap_2()
+                    .children(privacy.lines().filter(|s| !s.is_empty()).map(|line| {
+                        div().text_sm().text_color(rgb(0x304b5f)).child(line)
+                    })),
             )
             .into_any_element()
     }

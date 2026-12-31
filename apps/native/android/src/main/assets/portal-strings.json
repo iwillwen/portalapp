@@ -1,0 +1,759 @@
+{
+  "取消": [
+    "Cancel",
+    "取消"
+  ],
+  "设置": [
+    "Settings",
+    "設定"
+  ],
+  "恢复默认": [
+    "Reset",
+    "恢復預設"
+  ],
+  "关闭": [
+    "Close",
+    "關閉"
+  ],
+  "拒绝": [
+    "Decline",
+    "拒絕"
+  ],
+  "允许连接": [
+    "Allow",
+    "允許連線"
+  ],
+  "接收中": [
+    "Receiving",
+    "接收中"
+  ],
+  "手机": [
+    "Phone",
+    "手機"
+  ],
+  "添加文件": [
+    "Add files",
+    "新增檔案"
+  ],
+  "断开连接": [
+    "Disconnect",
+    "斷開連線"
+  ],
+  "已连接": [
+    "Connected",
+    "已連線"
+  ],
+  "正在连接": [
+    "Connecting",
+    "正在連線"
+  ],
+  "扫一扫": [
+    "Scan QR code",
+    "掃一掃"
+  ],
+  "连接": [
+    "Connect",
+    "連線"
+  ],
+  "扫描 Portal 二维码": [
+    "Scan a Portal QR code",
+    "掃描 Portal 二維碼"
+  ],
+  "连接设备": [
+    "Connect device",
+    "連線裝置"
+  ],
+  "对方": [
+    "Peer",
+    "對方"
+  ],
+  "本机": [
+    "You",
+    "本機"
+  ],
+  "保存": [
+    "Save",
+    "儲存"
+  ],
+  "重新连接": [
+    "Reconnect",
+    "重新連線"
+  ],
+  "连接 ": [
+    "Connect to ",
+    "連線 "
+  ],
+  " 个文件": [
+    "",
+    " 個檔案"
+  ],
+  "选择": [
+    "Select ",
+    "選擇"
+  ],
+  " 项    ": [
+    " items    ",
+    " 項    "
+  ],
+  "●  已连接": [
+    "●  Connected",
+    "●  已連線"
+  ],
+  "　　发现": [
+    "　　Nearby",
+    "　　發現"
+  ],
+  "　　扫码": [
+    "　　Scan",
+    "　　掃碼"
+  ],
+  "从图片识别": [
+    "Scan from image",
+    "從圖片識別"
+  ],
+  "传输中": [
+    "Transferring",
+    "傳輸中"
+  ],
+  "传输文件": [
+    "Transfer files",
+    "傳輸檔案"
+  ],
+  "传输记录": [
+    "Transfers",
+    "傳輸記錄"
+  ],
+  "全部接收": [
+    "Receive all",
+    "全部接收"
+  ],
+  "关于 Portal": [
+    "About Portal",
+    "關於 Portal"
+  ],
+  "分享": [
+    "Share",
+    "分享"
+  ],
+  "分享 ": [
+    "Share ",
+    "分享 "
+  ],
+  "发现": [
+    "Nearby",
+    "發現"
+  ],
+  "发送 · 已传完": [
+    "Sent · Complete",
+    "傳送 · 已傳完"
+  ],
+  "发送 · 已共享": [
+    "Sent · Shared",
+    "傳送 · 已共享"
+  ],
+  "发送与接收": [
+    "Send and receive",
+    "傳送與接收"
+  ],
+  "发送给": [
+    "Send to ",
+    "傳送給"
+  ],
+  "取消传输并断开": [
+    "Cancel transfer and disconnect",
+    "取消傳輸並斷開"
+  ],
+  "取消导入": [
+    "Cancel import",
+    "取消匯入"
+  ],
+  "取消连接": [
+    "Cancel connection",
+    "取消連線"
+  ],
+  "可以互传文件了": [
+    "Ready to transfer",
+    "可以互傳檔案了"
+  ],
+  "图片中没有二维码": [
+    "No QR code in this image",
+    "圖片中沒有二維碼"
+  ],
+  "在设备间直接传输文件。": [
+    "Transfer files directly between devices.",
+    "在裝置間直接傳輸檔案。"
+  ],
+  "对方发来的文件会显示在这里": [
+    "Files from the other device will appear here.",
+    "對方發來的檔案會顯示在這裡"
+  ],
+  "已展开": [
+    "Expanded",
+    "已展開"
+  ],
+  "已折叠": [
+    "Collapsed",
+    "已摺疊"
+  ],
+  "已清理": [
+    "Cleared",
+    "已清理"
+  ],
+  "已清理发送缓存": [
+    "Send cache cleared",
+    "已清理傳送快取"
+  ],
+  "已清理过期缓存": [
+    "Expired copies cleared",
+    "已清理過期快取"
+  ],
+  "已连接设备": [
+    "Connected device",
+    "已連線裝置"
+  ],
+  "待发送": [
+    "Ready to send",
+    "待傳送"
+  ],
+  "待发送 · ": [
+    "Ready to send · ",
+    "待傳送 · "
+  ],
+  "待发送和已接收的文件都会保留。": [
+    "Queued and received files will be kept.",
+    "待傳送和已接收的檔案都會保留。"
+  ],
+  "忽略": [
+    "Dismiss",
+    "忽略"
+  ],
+  "扫码": [
+    "Scan",
+    "掃碼"
+  ],
+  "接收": [
+    "Receive",
+    "接收"
+  ],
+  "接收 ": [
+    "Receive ",
+    "接收 "
+  ],
+  "接收 · 已保存": [
+    "Received · Saved",
+    "接收 · 已儲存"
+  ],
+  "接收 · 待接收": [
+    "Incoming · Waiting",
+    "接收 · 待接收"
+  ],
+  "接收中…": [
+    "Receiving…",
+    "接收中…"
+  ],
+  "接收失败": [
+    "Receive failed",
+    "接收失敗"
+  ],
+  "收到文件": [
+    "Incoming files",
+    "收到檔案"
+  ],
+  "收到连接请求": [
+    "Connection request",
+    "收到連線請求"
+  ],
+  "收起": [
+    "Collapse",
+    "收起"
+  ],
+  "放回待发送列表": [
+    "Return to queue",
+    "放回待傳送列表"
+  ],
+  "断开": [
+    "Disconnect",
+    "斷開"
+  ],
+  "断开后自动清空传输列表。清理将移除超过一天的闲置发送缓存，保留待发和已接收文件。": [
+    "Disconnecting clears this list. Remove unused staged copies older than a day, keeping queued and received files.",
+    "斷開後自動清空傳輸列表。清理將移除超過一天的閒置傳送快取，保留待發和已接收檔案。"
+  ],
+  "断开后自动清空本次传输列表。清理只会移除闲置的发送缓存，保留待发送和已接收的文件。": [
+    "Disconnecting clears this list. Clearing removes unused staged copies only. Queued and received files are kept.",
+    "斷開後自動清空本次傳輸列表。清理只會移除閒置的傳送快取，保留待傳送和已接收的檔案。"
+  ],
+  "断开后自动清空本次记录。清理仅移除不再使用的发送缓存，保留待发送和已接收的文件。": [
+    "Disconnecting clears this list. Clearing removes unused staged copies only. Queued and received files are kept.",
+    "斷開後自動清空本次記錄。清理僅移除不再使用的傳送快取，保留待傳送和已接收的檔案。"
+  ],
+  "无法读取分享内容": [
+    "Could not read shared items",
+    "無法讀取分享內容"
+  ],
+  "未完成扫码": [
+    "Scan cancelled",
+    "未完成掃碼"
+  ],
+  "未完成添加，请检查待发送列表": [
+    "Some items could not be added. Check the queue.",
+    "未完成新增，請檢查待傳送列表"
+  ],
+  "未找到二维码，请选择清晰的 Portal 码。": [
+    "Choose a clear Portal QR code.",
+    "未找到二維碼，請選擇清晰的 Portal 碼。"
+  ],
+  "未能识别二维码，请换一张图片": [
+    "Try a different QR image.",
+    "未能識別二維碼，請換一張圖片"
+  ],
+  "未识别到二维码，请换一张图片": [
+    "Try a different QR image.",
+    "未識別到二維碼，請換一張圖片"
+  ],
+  "本机名称": [
+    "Device name",
+    "本機名稱"
+  ],
+  "本机配对二维码": [
+    "Pairing QR code",
+    "本機配對二維碼"
+  ],
+  "本机配对二维码，请另一台设备扫描": [
+    "Pairing QR code. Scan with the other device.",
+    "本機配對二維碼，請另一臺裝置掃描"
+  ],
+  "本次传输": [
+    "This transfer",
+    "本次傳輸"
+  ],
+  "查看": [
+    "View",
+    "檢視"
+  ],
+  "查看待发送内容": [
+    "Review queue",
+    "檢視待傳送內容"
+  ],
+  "核对两台设备的连接码": [
+    "Compare both codes",
+    "核對兩臺裝置的連線碼"
+  ],
+  "核对连接码": [
+    "Check pairing code",
+    "核對連線碼"
+  ],
+  "检查 Wi-Fi": [
+    "Check Wi-Fi",
+    "檢查 Wi-Fi"
+  ],
+  "正在准备二维码": [
+    "Preparing QR code",
+    "正在準備二維碼"
+  ],
+  "正在准备二维码，请检查 Wi-Fi 连接": [
+    "Preparing QR code. Check Wi-Fi.",
+    "正在準備二維碼，請檢查 Wi-Fi 連線"
+  ],
+  "正在创建邀请…": [
+    "Creating invitation…",
+    "正在建立邀請…"
+  ],
+  "正在发送": [
+    "Sending",
+    "正在傳送"
+  ],
+  "正在取消": [
+    "Cancelling",
+    "正在取消"
+  ],
+  "正在启动": [
+    "Starting",
+    "正在啟動"
+  ],
+  "正在接收": [
+    "Receiving",
+    "正在接收"
+  ],
+  "正在查找同一网络的设备…": [
+    "Looking for devices on this network…",
+    "正在查詢同一網路的裝置…"
+  ],
+  "正在查找设备…": [
+    "Finding devices…",
+    "正在查詢裝置…"
+  ],
+  "正在读取分享内容": [
+    "Reading shared items",
+    "正在讀取分享內容"
+  ],
+  "清理": [
+    "Clear",
+    "清理"
+  ],
+  "清理发送缓存": [
+    "Clear send cache",
+    "清理傳送快取"
+  ],
+  "清理发送缓存？": [
+    "Clear send cache?",
+    "清理傳送快取？"
+  ],
+  "清空": [
+    "Clear",
+    "清空"
+  ],
+  "相机不可用。可让对方扫码，或从图片识别二维码。": [
+    "Camera unavailable. Scan from a photo or use the other device.",
+    "相機不可用。可讓對方掃碼，或從圖片識別二維碼。"
+  ],
+  "相机权限未开启，仍可让对方扫描本机二维码。": [
+    "Camera unavailable. Let the other device scan your code.",
+    "相機許可權未開啟，仍可讓對方掃描本機二維碼。"
+  ],
+  "知道了": [
+    "OK",
+    "知道了"
+  ],
+  "确认两台设备显示相同的四位数字。": [
+    "Check that both devices show the same four digits.",
+    "確認兩臺裝置顯示相同的四位數字。"
+  ],
+  "移除": [
+    "Remove",
+    "移除"
+  ],
+  "移除 ": [
+    "Remove ",
+    "移除 "
+  ],
+  "等待对方允许连接": [
+    "Waiting for approval",
+    "等待對方允許連線"
+  ],
+  "等待对方扫码": [
+    "Waiting for a scan",
+    "等待對方掃碼"
+  ],
+  "等待确认": [
+    "Waiting for approval",
+    "等待確認"
+  ],
+  "等待设备响应": [
+    "Waiting for device",
+    "等待裝置響應"
+  ],
+  "继续添加": [
+    "Add more",
+    "繼續新增"
+  ],
+  "编辑设备名称": [
+    "Edit device name",
+    "編輯裝置名稱"
+  ],
+  "设置导航": [
+    "Settings navigation",
+    "設定導航"
+  ],
+  "设置详情导航": [
+    "Settings detail",
+    "設定詳情導航"
+  ],
+  "请允许局域网访问": [
+    "Allow local network access",
+    "請允許區域網訪問"
+  ],
+  "请在另一台设备上打开 Portal，并连接同一 Wi-Fi。": [
+    "Open Portal on the other device and join the same Wi-Fi.",
+    "請在另一臺裝置上開啟 Portal，並連線同一 Wi-Fi。"
+  ],
+  "请在系统设置中允许 Portal 访问本地网络。": [
+    "Allow local network access for Portal in Settings.",
+    "請在系統設定中允許 Portal 訪問本地網路。"
+  ],
+  "请检查 Wi-Fi 连接，并允许访问本地网络。": [
+    "Check Wi-Fi and local network access.",
+    "請檢查 Wi-Fi 連線，並允許訪問本地網路。"
+  ],
+  "请检查读取权限与可用空间，再次分享": [
+    "Check file access and available space, then share again.",
+    "請檢查讀取許可權與可用空間，再次分享"
+  ],
+  "返回": [
+    "Back",
+    "返回"
+  ],
+  "连接或文件已变化，请重新确认": [
+    "Connection or files changed. Confirm again.",
+    "連線或檔案已變化，請重新確認"
+  ],
+  "连接方式": [
+    "Connection method",
+    "連線方式"
+  ],
+  "连接状态": [
+    "Connection status",
+    "連線狀態"
+  ],
+  "连接码 ": [
+    "Pairing code ",
+    "連線碼 "
+  ],
+  "部分缓存无法清理": [
+    "Some cached files could not be removed",
+    "部分快取無法清理"
+  ],
+  "重新查找设备": [
+    "Refresh nearby devices",
+    "重新查詢裝置"
+  ],
+  "重新连接 ": [
+    "Reconnect to ",
+    "重新連線 "
+  ],
+  "重试": [
+    "Retry",
+    "重試"
+  ],
+  "重试接收 ": [
+    "Retry receiving ",
+    "重試接收 "
+  ],
+  "重试未读取的项目": [
+    "Retry unread items",
+    "重試未讀取的專案"
+  ],
+  "附近的设备": [
+    "Nearby devices",
+    "附近的裝置"
+  ],
+  "附近设备": [
+    "Nearby devices",
+    "附近裝置"
+  ],
+  "限 1–32 位英文字母、数字或中间连字符": [
+    "Use 1–32 letters (A–Z), digits or internal hyphens.",
+    "限 1–32 位英文字母、數字或中間連字元"
+  ],
+  "隐私与权限": [
+    "Privacy and permissions",
+    "隱私與許可權"
+  ],
+  "语言": [
+    "Language",
+    "語言"
+  ],
+  "跟随系统": [
+    "System default",
+    "跟隨系統"
+  ],
+  "设备名称": [
+    "Device name",
+    "裝置名稱"
+  ],
+  "请等待本机二维码": [
+    "Wait for your pairing code",
+    "請等待本機二維碼"
+  ],
+  "设备已离线": [
+    "Device offline",
+    "裝置已離線"
+  ],
+  "二维码无效": [
+    "Invalid QR code",
+    "二維碼無效"
+  ],
+  "无法读取二维码": [
+    "Unable to read QR code",
+    "無法讀取二維碼"
+  ],
+  "请先断开连接": [
+    "Disconnect first",
+    "請先斷開連線"
+  ],
+  "不是 Portal 邀请": [
+    "Not a Portal invitation",
+    "不是 Portal 邀請"
+  ],
+  "请扫描另一台设备的 Portal 码": [
+    "Scan the other device’s Portal code",
+    "請掃描另一臺裝置的 Portal 碼"
+  ],
+  "部分内容无法读取，已保留其他项目": [
+    "Some items could not be read. Other items were kept.",
+    "部分內容無法讀取，已保留其他專案"
+  ],
+  "发送": [
+    "Send",
+    "傳送"
+  ],
+  "项": [
+    "items",
+    "項"
+  ],
+  "个文件": [
+    "files",
+    "個檔案"
+  ],
+  "项给": [
+    "items to",
+    "項給"
+  ],
+  "连接中断": [
+    "Disconnected",
+    "連線中斷"
+  ],
+  "项未确认传完。": [
+    "items not confirmed.",
+    "項未確認傳完。"
+  ],
+  "无法读取部分项目，请检查权限和空间。": [
+    "Check access and free space for unread items.",
+    "無法讀取部分專案，請檢查許可權和空間。"
+  ],
+  "完整隐私政策": [
+    "Full privacy policy",
+    "完整隱私政策"
+  ],
+  "选择语言": [
+    "Choose language",
+    "選擇語言"
+  ],
+  "项    ": [
+    "items    ",
+    "項    "
+  ],
+  "操作未完成，请检查连接和权限后重试。": [
+    "Check the connection and permissions, then try again.",
+    "操作未完成，請檢查連線和權限後重試。"
+  ],
+  "扫码，在设备间直接传输文件。": [
+    "Scan a QR code to transfer files directly.",
+    "掃碼，在裝置間直接傳輸檔案。"
+  ],
+  "POLICY": [
+    "Portal Privacy Policy — Review Draft\nVersion 1.0 · Drafted December 31, 2026 · Not in effect\nWhere do my files go?\nWhen you send a file it travels from your device to the device you verified. The current pairing server does not store it for you. If the devices cannot connect directly, the transfer may fail.\nWho can see it?\nYour chosen recipient can see names and sizes and save the contents. Nearby people may see your device name. When you open an invitation, the website may receive that name and your network address. Keep invitations private and compare the digits before accepting.\nHow do I delete it?\nDisconnect to clear the session list. In Settings, open Transfers to remove unused outgoing copies. Delete saved files in your file manager or browser downloads folder. Only your recipient can delete copies they saved.\nI develop Portal. Below I explain what stays on your device and what goes over the network when you use it.\n\nNames and discovery\nThe app stores the default name, custom name and language locally. Bonjour or mDNS advertises or finds names, temporary instances and ports on the local network. Nearby people may see your name. Avoid personal or contact details. Stopping browsing does not necessarily stop local service announcements.\n\nPairing and networking\nInvitation paths include device names. Your browser, website and network providers may process that path, IP address, time and request metadata. The URL fragment is normally excluded from the HTTP page request but is accessible to page scripts and may remain in history, screenshots or the clipboard. Peers receive connection information.\nNative and web clients can connect directly using WebRTC. Some web modes use Cloudflare STUN to discover network mappings. Certain local modes use LAN HTTP and depend on network security. Prefer trusted networks. Retry by scanning or cancel the connection if pairing fails.\n\nSignaling, logs and retention\nThe pairing service can forward encrypted signaling. It does not relay file contents in this implementation. The current Cloudflare Worker and D1 implementation processes temporary mailbox IDs, verification values, encrypted payloads and hashed network identifiers for rate limiting. Records expire logically after 300 seconds. Retrieval or cancellation may remove them earlier. Later writes clean up expired records. This does not guarantee physical deletion of all copies within five minutes. Never include live invitations or private files in support messages.\n\nFiles, history and deletion\nPortal processes text, links and files you select or import through sharing. Peers may see file names, sizes and transfer status and save received content. Local copies may be staged for sending. Disconnecting clears the session list. Clear unused staging copies in settings and delete saved files in your file manager. Clear site data in the browser to remove preferences such as language. Deleting local copies does not delete copies saved by a peer. On Apple devices shared Keychain preferences may survive app removal. Reset your name before uninstalling. Desktop can store the download folder and LAN preference locally. Checking for updates requests desktop-version.txt from the Portal site, which can see the network address and request time. Cache cleaning in Settings applies to native clients that provide it.\n\nPermissions and alternatives\nCamera access scans QR codes. You can instead select a QR image or let the other device scan. Network, local network and multicast access enable discovery and transfers. Denial may prevent discovery or connections. File pickers and sharing grant access to selected files. Denial can block imports.\n\nWhen you open or share through the system\nYour operating system or chosen provider handles notifications, browser history, file pickers, photos and cloud drives. The system may keep recent items and a cloud drive may sync a file. Clearing Portal’s cache does not remove those records. Manage them in the relevant service.\n\nRecipients and international processing\nSelected peers, browsers, share targets and file providers process data based on your actions. Cloudflare may provide hosting, signaling and STUN. System frameworks, ZXing, Mochi and Rust WebRTC are components. Local libraries are not necessarily data recipients. Depending on where you and your peer are, network data may cross borders.\n\nRights and minors\nYou can edit or reset the name, revoke permissions, disconnect and delete local data as described above. Minors should review this policy with a guardian and avoid sharing sensitive data.\n",
+    "Portal 隱私政策（審閱稿）\n版本 1.0 · 2026 年 12 月 31 日擬稿，尚未生效\n檔案去哪了？\n你按下傳送後，檔案從你的裝置傳到你核對過的那臺裝置。當前版本沒有用配對伺服器替你保管檔案。兩臺裝置無法直連時，傳輸可能失敗。\n誰能看到？\n你選中的接收方可以看到檔名和大小，並儲存內容。附近的人可能看到裝置名。開啟邀請網頁時，網站也可能收到裝置名和網路地址。請像保管鑰匙一樣保管邀請，核對兩邊數字再允許連線。\n怎麼刪？\n斷開連線會清空本次傳輸列表。在設定的「傳輸記錄」裡清理閒置傳送快取。已儲存的檔案請在檔案管理或瀏覽器下載目錄中刪除。對方已經儲存的副本，需要對方自己刪除。\n我是 Portal 的開發者。\n\n裝置名稱與發現\n程式會在本機儲存預設名稱、自定義名稱、語言。附近發現使用 Bonjour 或 mDNS，在區域網內公佈或查詢名稱、臨時例項資訊和埠。附近的人可能看到裝置名。請避免在名稱中填寫真實姓名或聯絡方式。關閉發現瀏覽不一定停止區域網服務公告。\n\n配對與網路\n邀請網址路徑含裝置名，瀏覽器、網站和網路服務提供方可能處理該路徑、IP 地址、時間和請求資訊。井號後的邀請材料通常不會隨頁面 HTTP 請求傳送，但可被頁面讀取，也可能儲存在瀏覽器歷史、截圖或剪貼簿中。對端會獲得建立連線所需的網路資訊。\n原生端和 Web 可用 WebRTC 建立直連。特定 Web 模式會請求 Cloudflare STUN 獲取網路對映。部分本地模式使用區域網 HTTP，安全性取決於網路環境。請優先使用可信網路。配對失敗時可重新掃碼或取消連線。\n\n信令、日誌與期限\nPortal 的配對服務可轉交加密信令，不負責轉發本實現的檔案內容。當前 Cloudflare Worker 和 D1 實現處理臨時郵箱標識、校驗值、加密內容及用於限流的來源網路雜湊。記錄邏輯有效期為 300 秒，領取或取消可提前移除，過期資料在後續寫入時清理。這不代表所有副本會在五分鐘內物理刪除。請勿在反饋中附上有效邀請或私人檔案。\n\n檔案、歷史與刪除\n僅在你選擇或透過系統分享匯入後處理相應文字、連結和檔案。對端可能看到檔名、大小及傳送狀態，並可儲存收到的內容。本機可暫存傳送副本，斷開後本次列表清空。使用設定中的清理功能移除閒置傳送快取，或在系統檔案管理中自行刪除已儲存檔案。瀏覽器可在站點資料中保留語言等偏好，可透過瀏覽器清除。刪除本機副本不會刪除對方已儲存的副本。Apple 裝置的共享鑰匙圈偏好可能在移除應用後保留，請先恢復預設名稱。 桌面版在本機記錄下載目錄與區域網路偏好。檢查更新會向 Portal 網站請求 desktop-version.txt，網站可取得網路位址與請求時間。設定中的快取清理僅適用於提供此功能的原生端。\n\n系統許可權與拒絕影響\n相機用於掃碼。拒絕後仍可從圖片識別或讓對方掃碼。網路、區域網與組播能力用於發現、配對和傳輸，拒絕可能導致裝置不可見或無法連線。檔案訪問由系統選擇器或分享授權提供，拒絕會使所選檔案無法匯入。\n\n你在系統裡開啟或分享檔案時\n掃碼通知、預設瀏覽器、檔案選擇器、照片相簿和雲盤由作業系統或你選擇的服務提供。系統可能保留最近使用專案，雲盤也可能同步該檔案。Portal 清理快取不會刪除這些記錄。請在對應服務中管理。\n\n接收方、第三方與跨境\n你指定的對端、瀏覽器、系統分享目標及檔案提供方會按操作處理相應資料。託管、信令與 STUN 服務可能由 Cloudflare 提供。客戶端使用系統框架、ZXing、Mochi、Rust WebRTC 等元件，本地庫不等同於遠端資料接收方。視雙方位置與網路路徑而定，資料可能跨境傳輸。\n\n權利與未成年人\n可在設定中更正或恢復裝置名稱，在系統設定中撤銷許可權，主動斷開連線並按上述方式刪除本機資料。未成年人應與監護人共同閱讀，避免傳送敏感資料。\n",
+    "Portal 隐私政策（审阅稿）\n版本 1.0 · 2026 年 12 月 31 日拟稿，尚未生效\n文件去哪了？\n你按下发送后，文件从你的设备传到你核对过的那台设备。当前版本没有用配对服务器替你保管文件。两台设备无法直连时，传输可能失败。\n谁能看到？\n你选中的接收方可以看到文件名和大小，并保存内容。附近的人可能看到设备名。打开邀请网页时，网站也可能收到设备名和网络地址。请像保管钥匙一样保管邀请，核对两边数字再允许连接。\n怎么删？\n断开连接会清空本次传输列表。在设置的「传输记录」里清理闲置发送缓存。已保存的文件请在文件管理或浏览器下载目录中删除。对方已经保存的副本，需要对方自己删除。\n我是 Portal 的开发者。\n\n设备名称与发现\n程序会在本机保存默认名称、自定义名称、语言。附近发现使用 Bonjour 或 mDNS，在局域网内公布或查找名称、临时实例信息和端口。附近的人可能看到设备名。请避免在名称中填写真实姓名或联系方式。关闭发现浏览不一定停止局域网服务公告。\n\n配对与网络\n邀请网址路径含设备名，浏览器、网站和网络服务提供方可能处理该路径、IP 地址、时间和请求信息。井号后的邀请材料通常不会随页面 HTTP 请求发送，但可被页面读取，也可能保存在浏览器历史、截图或剪贴板中。对端会获得建立连接所需的网络信息。\n原生端和 Web 可用 WebRTC 建立直连。特定 Web 模式会请求 Cloudflare STUN 获取网络映射。部分本地模式使用局域网 HTTP，安全性取决于网络环境。请优先使用可信网络。配对失败时可重新扫码或取消连接。\n\n信令、日志与期限\nPortal 的配对服务可转交加密信令，不负责转发本实现的文件内容。当前 Cloudflare Worker 和 D1 实现处理临时邮箱标识、校验值、加密内容及用于限流的来源网络散列。记录逻辑有效期为 300 秒，领取或取消可提前移除，过期数据在后续写入时清理。这不代表所有副本会在五分钟内物理删除。请勿在反馈中附上有效邀请或私人文件。\n\n文件、历史与删除\n仅在你选择或通过系统分享导入后处理相应文本、链接和文件。对端可能看到文件名、大小及发送状态，并可保存收到的内容。本机可暂存发送副本，断开后本次列表清空。使用设置中的清理功能移除闲置发送缓存，或在系统文件管理中自行删除已保存文件。浏览器可在站点数据中保留语言等偏好，可通过浏览器清除。删除本机副本不会删除对方已保存的副本。Apple 设备的共享钥匙串偏好可能在卸载后保留，请先恢复默认名称。 桌面端在本机记录下载目录和局域网偏好。检查更新会向 Portal 网站请求 desktop-version.txt，网站可获得网络地址和请求时间。设置中的缓存清理仅适用于提供此功能的原生端。\n\n系统权限与拒绝影响\n相机用于扫码。拒绝后仍可从图片识别或让对方扫码。网络、局域网与组播能力用于发现、配对和传输，拒绝可能导致设备不可见或无法连接。文件访问由系统选择器或分享授权提供，拒绝会使所选文件无法导入。\n\n你在系统里打开或分享文件时\n扫码通知、默认浏览器、文件选择器、照片图库和云盘由操作系统或你选择的服务提供。系统可能保留最近使用项目，云盘也可能同步该文件。Portal 清理缓存不会删除这些记录。请在对应服务中管理。\n\n接收方、第三方与跨境\n你指定的对端、浏览器、系统分享目标及文件提供方会按操作处理相应数据。托管、信令与 STUN 服务可能由 Cloudflare 提供。客户端使用系统框架、ZXing、Mochi、Rust WebRTC 等组件，本地库不等同于远程数据接收方。视双方位置与网络路径而定，数据可能跨境传输。\n\n权利与未成年人\n可在设置中更正或恢复设备名称，在系统设置中撤销权限，主动断开连接并按上述方式删除本机数据。未成年人应与监护人共同阅读，避免发送敏感资料。\n"
+  ],
+  "请输入 1 至 32 位英文字母、数字或中间连字符": [
+    "Use 1–32 letters, digits or internal hyphens.",
+    "請輸入 1 至 32 位英文字母、數字或中間連字號"
+  ],
+  "仅支持局域网": [
+    "Local network only",
+    "僅支援區域網路"
+  ],
+  "二维码缺少邀请": [
+    "The QR code has no invitation.",
+    "QR 碼缺少邀請"
+  ],
+  "上传超出声明大小": [
+    "Upload exceeded the expected size.",
+    "上傳超出宣告大小"
+  ],
+  "写入失败，请检查磁盘空间": [
+    "Write failed. Check available storage.",
+    "寫入失敗，請檢查儲存空間"
+  ],
+  "上传不完整": [
+    "Incomplete upload",
+    "上傳不完整"
+  ],
+  "请扫描本站的 Portal 码": [
+    "Scan a QR code from this Portal site.",
+    "請掃描本站的 Portal 碼"
+  ],
+  "没有可下载的文件": [
+    "No files to download",
+    "沒有可下載的檔案"
+  ],
+  "文件不存在": [
+    "File not found",
+    "找不到檔案"
+  ],
+  "下载": [
+    "Download",
+    "下載"
+  ],
+  "未选择文件": [
+    "No files selected",
+    "未選擇檔案"
+  ],
+  "设备忙": [
+    "Device busy",
+    "裝置忙碌中"
+  ],
+  "无法写入文件": [
+    "Could not write the file.",
+    "無法寫入檔案"
+  ],
+  "无法连接，请重试": [
+    "Connection failed. Try again.",
+    "無法連線，請重試"
+  ],
+  "仅支持下载": [
+    "Downloads only",
+    "僅支援下載"
+  ],
+  "请刷新设备页面后重新连接": [
+    "Refresh the device page and reconnect.",
+    "請重新整理裝置頁面後再連線"
+  ],
+  "不是局域网地址": [
+    "Invalid local network address",
+    "非區域網路位址"
+  ],
+  "请输入设备名": [
+    "Enter a device name",
+    "請輸入裝置名稱"
+  ],
+  "请等待上一个上传结束": [
+    "Wait for the current upload to finish.",
+    "請等待上次上傳結束"
+  ],
+  "文件已撤回": [
+    "File withdrawn",
+    "檔案已撤回"
+  ],
+  "请求过多，请稍后重试": [
+    "Too many requests. Try again later.",
+    "請求過多，請稍後重試"
+  ],
+  "请等待下载完成": [
+    "Wait for the download to finish.",
+    "請等待下載完成"
+  ],
+  "无法保存，请检查接收目录和磁盘空间": [
+    "Check the destination folder and available space.",
+    "無法儲存，請檢查接收目錄與儲存空間"
+  ],
+  "文件列表已变化": [
+    "The file list has changed.",
+    "檔案清單已變更"
+  ],
+  "下载中断，请检查源文件并重试": [
+    "Download interrupted. Check the original file and retry.",
+    "下載中斷，請檢查來源檔案並重試"
+  ],
+  "每次最多接收 500 个文件，共 10 GiB": [
+    "Receive up to 500 files or 10 GiB per batch.",
+    "每次最多接收 500 個檔案，共 10 GiB"
+  ],
+  "请选择文件": [
+    "Select files",
+    "請選擇檔案"
+  ],
+  "连接已结束": [
+    "Connection ended",
+    "連線已結束"
+  ],
+  "无设备名": [
+    "Missing device name",
+    "缺少裝置名稱"
+  ],
+  "无法保存临时文件": [
+    "Could not save the temporary file.",
+    "無法儲存暫存檔案"
+  ]
+}

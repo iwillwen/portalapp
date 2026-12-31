@@ -8,15 +8,28 @@
 
 /* Begin PBXBuildFile section */
 		078A90E3D6010D640C961CB0 /* Cocoa.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 3A59BBAEEEBFD76716C42855 /* Cocoa.framework */; };
+		19D15FDEECE8E51401FF432A /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = 8780E3EF781321F3FD49AD08 /* InfoPlist.strings */; };
+		30CA28A05174B26BCA895634 /* portal-strings.json in Resources */ = {isa = PBXBuildFile; fileRef = 1EE9B8FC5C9450BAEEFD7191 /* portal-strings.json */; };
+		3B5205CFAD38946FD81680EB /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = 8780E3EF781321F3FD49AD08 /* InfoPlist.strings */; };
 		4EED33AA1B6EB10426EE17A1 /* Portal.swift in Sources */ = {isa = PBXBuildFile; fileRef = 81E88ACA9750E9CB76D07919 /* Portal.swift */; };
 		50FB4F752F8BDFBA8C734867 /* Portal.swift in Sources */ = {isa = PBXBuildFile; fileRef = 81E88ACA9750E9CB76D07919 /* Portal.swift */; };
 		5D1F5ECB7620EDB3C85C4A80 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = CFF1395D742FB46A6DBFAF38 /* Foundation.framework */; };
+		5D662669A4EC17E473E6BFD4 /* portal-strings.json in Resources */ = {isa = PBXBuildFile; fileRef = 1EE9B8FC5C9450BAEEFD7191 /* portal-strings.json */; };
+		6100D3BDB737F0BECAFF5BE6 /* portal-strings.json in Resources */ = {isa = PBXBuildFile; fileRef = 1EE9B8FC5C9450BAEEFD7191 /* portal-strings.json */; };
+		6210ED6F79D3C66B3304F5F6 /* portal-strings.json in Resources */ = {isa = PBXBuildFile; fileRef = 1EE9B8FC5C9450BAEEFD7191 /* portal-strings.json */; };
+		7B4BF625864A779F23D700F3 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = 8780E3EF781321F3FD49AD08 /* InfoPlist.strings */; };
 		93691B737C253DC86BB5ED70 /* Portal.swift in Sources */ = {isa = PBXBuildFile; fileRef = 81E88ACA9750E9CB76D07919 /* Portal.swift */; };
 		98537933D3702BD71BA20D28 /* PortalPhoneShare.appex in Embed extensions */ = {isa = PBXBuildFile; fileRef = 480D5362EA342580A63D4999 /* PortalPhoneShare.appex */; };
 		9A84D8D0536EA614BF0D777D /* Cocoa.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 3A59BBAEEEBFD76716C42855 /* Cocoa.framework */; };
+		B00601203DBB88C2AB73142A /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = B00601203DBB88C2AB73142B /* Assets.xcassets */; };
+		B00601203DBB88C2AB731430 /* Brand.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = B00601203DBB88C2AB73142C /* Brand.xcassets */; };
+		B00601203DBB88C2AB731431 /* Brand.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = B00601203DBB88C2AB73142C /* Brand.xcassets */; };
+		B00601203DBB88C2AB731432 /* Brand.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = B00601203DBB88C2AB73142C /* Brand.xcassets */; };
+		B00601203DBB88C2AB731433 /* Brand.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = B00601203DBB88C2AB73142C /* Brand.xcassets */; };
 		BBC1296B8465BFE44ACBCA40 /* PortalMacShare.appex in Embed extensions */ = {isa = PBXBuildFile; fileRef = B0E78AA3DB26C5D75AD1C935 /* PortalMacShare.appex */; };
 		C14403E155E6338F3FF7CC5F /* Portal.swift in Sources */ = {isa = PBXBuildFile; fileRef = 81E88ACA9750E9CB76D07919 /* Portal.swift */; };
 		DEE984EECB32342A43ADC509 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = CFF1395D742FB46A6DBFAF38 /* Foundation.framework */; };
+		EC06B3966423DEC33380D1CD /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = 8780E3EF781321F3FD49AD08 /* InfoPlist.strings */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -63,10 +76,16 @@
 
 /* Begin PBXFileReference section */
 		055C2500410C201A17696637 /* PortalMac.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = PortalMac.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		1EE9B8FC5C9450BAEEFD7191 /* portal-strings.json */ = {isa = PBXFileReference; includeInIndex = 1; name = "portal-strings.json"; path = "../android/src/main/assets/portal-strings.json"; sourceTree = "<group>"; };
+		2444985A22F57490CB8C8239 /* zh-Hant */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.strings; name = "zh-Hant"; path = "zh-Hant.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
 		368552A243F21BBFEF3D36E5 /* PortalPhone.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = PortalPhone.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		3A59BBAEEEBFD76716C42855 /* Cocoa.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Cocoa.framework; path = Platforms/MacOSX.platform/Developer/SDKs/MacOSX15.0.sdk/System/Library/Frameworks/Cocoa.framework; sourceTree = DEVELOPER_DIR; };
 		480D5362EA342580A63D4999 /* PortalPhoneShare.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = PortalPhoneShare.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		81E88ACA9750E9CB76D07919 /* Portal.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Portal.swift; sourceTree = "<group>"; };
+		825E5D0266B8433C8729DAF1 /* en */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		A03F4CA541456FB1203BC147 /* zh-Hans */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
+		B00601203DBB88C2AB73142B /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		B00601203DBB88C2AB73142C /* Brand.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Brand.xcassets; sourceTree = "<group>"; };
 		B0E78AA3DB26C5D75AD1C935 /* PortalMacShare.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = PortalMacShare.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		CFF1395D742FB46A6DBFAF38 /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS18.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
 /* End PBXFileReference section */
@@ -149,6 +168,10 @@
 				4C4847ADAD6AA4DA4F551213 /* Products */,
 				F1C7D401A74F1363ED55D23F /* Frameworks */,
 				81E88ACA9750E9CB76D07919 /* Portal.swift */,
+				B00601203DBB88C2AB73142C /* Brand.xcassets */,
+				B00601203DBB88C2AB73142B /* Assets.xcassets */,
+				1EE9B8FC5C9450BAEEFD7191 /* portal-strings.json */,
+				8780E3EF781321F3FD49AD08 /* InfoPlist.strings */,
 			);
 			sourceTree = "<group>";
 		};
@@ -243,10 +266,10 @@
 			knownRegions = (
 				en,
 				Base,
+				"zh-Hans",
+				"zh-Hant",
 			);
 			mainGroup = F688E996E70DEB999163C18C;
-			minimizedProjectReferenceProxies = 0;
-			preferredProjectObjectVersion = 77;
 			productRefGroup = 4C4847ADAD6AA4DA4F551213 /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
@@ -264,6 +287,9 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				B00601203DBB88C2AB731432 /* Brand.xcassets in Resources */,
+				6210ED6F79D3C66B3304F5F6 /* portal-strings.json in Resources */,
+				3B5205CFAD38946FD81680EB /* InfoPlist.strings in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -271,6 +297,9 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				B00601203DBB88C2AB731433 /* Brand.xcassets in Resources */,
+				6100D3BDB737F0BECAFF5BE6 /* portal-strings.json in Resources */,
+				19D15FDEECE8E51401FF432A /* InfoPlist.strings in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -278,6 +307,9 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				B00601203DBB88C2AB731431 /* Brand.xcassets in Resources */,
+				30CA28A05174B26BCA895634 /* portal-strings.json in Resources */,
+				EC06B3966423DEC33380D1CD /* InfoPlist.strings in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -285,6 +317,10 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				B00601203DBB88C2AB731430 /* Brand.xcassets in Resources */,
+				B00601203DBB88C2AB73142A /* Assets.xcassets in Resources */,
+				5D662669A4EC17E473E6BFD4 /* portal-strings.json in Resources */,
+				7B4BF625864A779F23D700F3 /* InfoPlist.strings in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -340,12 +376,26 @@
 		};
 /* End PBXTargetDependency section */
 
+/* Begin PBXVariantGroup section */
+		8780E3EF781321F3FD49AD08 /* InfoPlist.strings */ = {
+			isa = PBXVariantGroup;
+			children = (
+				825E5D0266B8433C8729DAF1 /* en */,
+				A03F4CA541456FB1203BC147 /* zh-Hans */,
+				2444985A22F57490CB8C8239 /* zh-Hant */,
+			);
+			name = InfoPlist.strings;
+			sourceTree = "<group>";
+		};
+/* End PBXVariantGroup section */
+
 /* Begin XCBuildConfiguration section */
 		1AB601E1756F7073CD0E9C20 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ARCHS = arm64;
 				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_ENTITLEMENTS = PortalName.entitlements;
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_APP_SANDBOX = YES;
 				ENABLE_INCOMING_NETWORK_CONNECTIONS = YES;
@@ -416,6 +466,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_ENTITLEMENTS = PortalName.entitlements;
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_APP_SANDBOX = YES;
 				ENABLE_INCOMING_NETWORK_CONNECTIONS = YES;
@@ -509,6 +560,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_ENTITLEMENTS = PortalName.entitlements;
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_APP_SANDBOX = YES;
 				ENABLE_INCOMING_NETWORK_CONNECTIONS = YES;
@@ -680,6 +732,7 @@
 			buildSettings = {
 				ARCHS = arm64;
 				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_ENTITLEMENTS = PortalName.entitlements;
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_APP_SANDBOX = YES;
 				ENABLE_INCOMING_NETWORK_CONNECTIONS = YES;

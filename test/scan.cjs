@@ -40,7 +40,7 @@ const base=process.argv[2]||'http://127.0.0.1:18381/'
   await Promise.all([mobile.goto(base),host.goto(base)])
   await host.waitForSelector('#code:visible')
   await mobile.waitForSelector('#code:visible')
-  assert.ok(await host.isVisible('.scan > .lan-note:has-text("同一局域网")'))
+  assert.ok(await host.isVisible('.scan > .lan-note:has-text("同一 Wi-Fi")'))
   assert.ok(await mobile.isHidden('.scan > .lan-note'))
   const button=await mobile.locator('#scanOpen').boundingBox()
   const note=await mobile.locator('#scanOpen + .lan-note').boundingBox()

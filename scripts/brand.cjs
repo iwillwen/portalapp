@@ -21,13 +21,15 @@ const render=(size,shape=icon)=>
 fs.writeFileSync(path.join(dir,'portal.png'),render(192,`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1300 1300" width="1300" height="1300">${symbol(-62,-28,1)}</svg>`))
 for(const size of [192,512])fs.writeFileSync(path.join(dir,'portal-'+size+'.png'),render(size))
 fs.writeFileSync(path.join(dir,'portal-maskable.png'),render(512,icon.replace('rx="231"','rx="0"').replace(symbol(13,37,.7),symbol(157,164,.5))))
+// Approved native icon B. Keep the web icon and wordmark unchanged.
+const nativeIcon=icon.replace(symbol(13,37,.7),symbol(120,139,768/1396))
 const sizes=[16,24,32,48,64,128,256]
 const header=Buffer.alloc(6+16*sizes.length)
 header.writeUInt16LE(1,2)
 header.writeUInt16LE(sizes.length,4)
 let offset=header.length
 const layers=sizes.map((size,i)=>{
-  const data=render(size)
+  const data=render(size,nativeIcon)
   const pos=6+16*i
   header[pos]=header[pos+1]=size%256
   header.writeUInt16LE(1,pos+4)
@@ -42,7 +44,7 @@ if(process.platform==='darwin'){
   const folder=path.join(__dirname,'../build/Portal.iconset')
   fs.mkdirSync(folder,{recursive:true})
   for(const size of [16,32,128,256,512])for(const factor of [1,2]){
-    fs.writeFileSync(path.join(folder,`icon_${size}x${size}${factor===2?'@2x':''}.png`),render(size*factor))
+    fs.writeFileSync(path.join(folder,`icon_${size}x${size}${factor===2?'@2x':''}.png`),render(size*factor,nativeIcon))
   }
   execFileSync('iconutil',['-c','icns',folder,'-o',path.join(desktop,'Portal.icns')])
 }

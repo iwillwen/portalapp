@@ -168,6 +168,17 @@ async function invite(event?: Event, retryKey?: string, refreshed = false) {
         setLabel($('time'), '正在建立端到端连接…')
         $('code').hidden = $('invite').hidden = $('copyInvite').hidden = true
         connectionLog.note('answer received')
+        // Native phones already host a one-use Portal HTTP data channel.
+        // Keep the destination local to this deployment, never navigate to a supplied URL.
+        if (answer.startsWith('native~')) {
+          const token = answer.slice(7)
+          if (!Pair.unpack(token, 'offer').native) throw Error()
+          const destination = new URL('s/Portal', location.href)
+          destination.hash = token
+          stop()
+          location.replace(destination.href)
+          return
+        }
         const remote = Pair.unpack(answer, 'answer').description
         if (!retry) initialKey = await fallbackKey(offer + '!' + code, answer)
         if (s !== session) return

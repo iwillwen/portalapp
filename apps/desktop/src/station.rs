@@ -42,6 +42,7 @@ pub struct Nearby {
     invitation: Option<String>,
 }
 struct Inner {
+    display: Mutex<Option<String>>,
     cfg: Config,
     send_only: bool,
     _lock: fs::File,
@@ -170,6 +171,7 @@ impl Station {
             }
         }
         Ok(Self(Arc::new(Inner {
+            display: Default::default(),
             cfg,
             send_only,
             _lock: lock,
@@ -192,6 +194,9 @@ impl Station {
             dial_error: Default::default(),
             wake: Default::default(),
         })))
+    }
+    fn display_name(&self) -> String {
+        self.0.display.lock().unwrap().clone().unwrap_or_else(|| self.hostname().to_owned())
     }
     pub fn hostname(&self) -> &str {
         &self.0.cfg.hostname
